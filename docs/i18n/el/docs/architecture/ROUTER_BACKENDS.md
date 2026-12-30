@@ -84,14 +84,14 @@
 
 ## Backend δρομολόγησης ρελέ — άξονα B (πλευρά αποστολής)
 
-Μόνο η διαδρομή μεσολάβησης ρελέ `/api/v1/relay/chat/completions` επιλέγει ένα backend αποστολής. η κύρια επιφάνεια `/api/v1/chat/completions` δεν συμβουλεύεται ποτέ `routingBackend.ts`.
+Η διαδρομή του διακομιστή μεσολάβησης ρελέ `/api/v1/relay/chat/completions` επιλέγει ένα backend αποστολής. `/v1/chat/completions` και `/v1/messages` διαβάζουν την ίδια ρύθμιση μέσω `src/shared/services/bifrost/bifrostRouting.ts` και διατηρούν ορισμένα αιτήματα στην εγγενή διοχέτευση: ανατρέξτε [στα τελικά σημεία Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
-- **Επιλογή** (`resolveRelayRoutingBackend`): μια ενιαία καθολική εναλλαγή env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Αν δεν έχει οριστεί, `auto` όταν έχει ρυθμιστεί το Bifrost ενεργοποιημένο +, αλλιώς `ts`.
+- **Επιλογή** (`resolveRelayRoutingBackend`): μια ενιαία καθολική εναλλαγή env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Εάν δεν έχει οριστεί, `auto` όταν έχει ρυθμιστεί το Bifrost είναι ενεργοποιημένο +, αλλιώς `ts`.
 - **Συμπεριφορά:**
   - `bifrost` (αναγκαστικά): Αποτυχία Bifrost → σκληρό `502`, χωρίς εναλλακτική.
   - `auto`: δοκιμάστε το Bifrost, στο failure/cooldown πέφτετε σιωπηλά στον εγγενή.
   - `ts` / post-fallback: ο εγγενής αγωγός `open-sse` translator/executor.
-- **Ψύξη:** per-`baseUrl` αποτυχία ψύξης στο `bifrostCooldown.ts`.
+- **Cooldown:** per-`baseUrl` αποτυχία ψύξης στο `bifrostCooldown.ts`.
 
 Η επιλογή είναι** Όλα ή τίποτα σε επίπεδο ρελέ σήμερα** — δεν υπάρχει ανταλλαγή κινητήρα ανά πάροχο ή ανά αίτημα στο `release/v3.8.43`. Η πύλη ανά αίτημα προστίθεται από την εργασία δήλωσης sidecar ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), η οποία επιτρέπει `auto` να δρομολογεί μόνο παρόχους που πληρούν τις προϋποθέσεις για δήλωση μέσω του Bifrost.
 

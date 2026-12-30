@@ -256,7 +256,7 @@ Stanje plana SenseNova tokena izlaže samo SenseNova konzola, koja odbija ključ
 
 **Koje veze:** ugrađeni `sensenova` pružatelj i prilagođene veze kompatibilne s OpenAI ili Anthropic čiji je `providerSpecificData.baseUrl` host `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
 
-**Pohranjivanje tokena:** za to ne postoji polje nadzorne ploče. Napišite ga kroz vezu pružatelja usluga API, koja zahtijeva autorizaciju upravljanja ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) i spaja `providerSpecificData` s već pohranjenim ključevima:
+**Pohranjivanje tokena:** za to ne postoji polje nadzorne ploče. Napišite ga putem veze pružatelja usluga API, koja zahtijeva autorizaciju upravljanja ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) i spaja `providerSpecificData` s već pohranjenim ključevima:
 
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
@@ -383,7 +383,7 @@ Zadržavanje povijesti korištenja konfigurira se putem postavki baze podataka u
 
 Prema zadanim postavkama, povijest korištenja se čuva za** 90 dana** .
 
-Snimke kvota pružatelja zasebno se pregledavaju, s ugrađenim prekidom od 90 dana. Zamjenjuje je spremljena vrijednost:** Snimke kvote (dani)** u postavkama baze podataka prihvaća 1 do 365, a `retention.quotaSnapshots` u API prihvaća 1 do 3650. Svako spremanje na toj stranici nadzorne ploče također pohranjuje vrijednost prikazanu u polju.
+Snimke kvota pružatelja zasebno se pregledavaju, s ugrađenim prekidom od 90 dana. Zamjenjuje je spremljena vrijednost:** Snimke kvote (dani)** u postavkama baze podataka prihvaća 1 do 365, a `retention.quotaSnapshots` u API prihvaća 1 do 3650. Spremanje postavki baze podataka na nadzornoj ploči također pohranjuje vrijednost prikazanu u tom polju.
 
 ### Čišćenje
 
@@ -476,7 +476,7 @@ GET /api/usage/analytics?groupBy=apiKey
 ### "Nedostaju zapisi"
 
 - Provjerite DB postavke zadržavanja pod nadzornom pločom → baza podataka → čišćenje — stare zapise briše periodični zadatak čišćenja (`src/lib/db/cleanup.ts`)
-- Provjerite pogreške u `src/lib/db/usage*.ts` — DB neuspjesi pisanja se bilježe, ali se ne pojavljuju
+- Provjerite ima li pogrešaka u `src/lib/db/usage*.ts` — DB greškama pisanja se bilježe, ali se ne pojavljuju
 - Provjerite da je zahtjev stvarno stigao `chatCore` — provjerite kombinirano usmjeravanje
 
 ### "Kvota se ne provodi"

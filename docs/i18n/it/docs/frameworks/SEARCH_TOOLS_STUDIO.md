@@ -55,7 +55,7 @@ Nuova scheda per estrarre il contenuto da uno URL tramite `POST /v1/web/fetch` (
 - Invia → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` esegue il rendering dell'anteprima del markdown + attiva/disattiva raw.
 - Cap: se il corpo della risposta >** 256 KB** , UI mostra `(truncated, view raw)` e si apre grezzo in un modale Monaco (D21).
-- Pannello dei metadati: provider (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latenza, costo, dimensione della risposta, conteggio dei collegamenti.
+- Pannello dei metadati: provider (uno di `WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`), latenza, costo, dimensione della risposta, conteggio dei collegamenti.
 - Utilizza il gancio `useScrapeFetch.ts`.
 
 ### Confronta la scheda
@@ -104,7 +104,7 @@ Esegue lo stesso query/URL fino a** 4 fornitori in parallelo** (D22):
 
 ### DeepSeek Cerca e recupera
 
-IL**DeepSeek Cerca** la carta appartiene a** Cerca provider** su `/dashboard/providers`, con funzionalità di ricerca e recupero. Utilizza gli strumenti DeepSeek autonomi APIs, indipendentemente dal modello di chat DeepSeek. Aggiungi una chiave DeepSeek API a `deepseek-search` o lascia che i percorsi di ricerca e recupero riutilizzino una connessione chat `deepseek` attiva. Le restrizioni sulla connessione della chiave API si applicano ancora a quel fallback.
+IL**DeepSeek Cerca** la carta appartiene a** Cerca provider** su `/dashboard/providers`, con funzionalità di ricerca e recupero. Utilizza gli strumenti DeepSeek autonomi APIs, indipendentemente dal modello di chat DeepSeek. Aggiungi una chiave DeepSeek API a `deepseek-search` o lascia che i percorsi di ricerca e recupero riutilizzino una connessione chat `deepseek` attiva. Le restrizioni sulla connessione della chiave API continuano a applicarsi a tale fallback.
 
 `POST /v1/search` utilizza DeepSeek Search solo quando la richiesta lo nomina. Una richiesta senza `provider` continua a scegliere tra gli altri provider di ricerca, anche quando è attiva una connessione DeepSeek.
 
@@ -118,7 +118,7 @@ Ogni richiesta upstream non vuota riuscita ha un costo** $ 0,00075** , indipende
 
 `ProviderCatalog.tsx` espone l'elenco completo dei fornitori da `GET /api/search/providers` (esteso in F4 per includere i fornitori di recupero):
 
-| `kind` | `"search"` (24 fornitori) o `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, awareable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` in `open-sse/config/searchRegistry.ts`) o `"fetch"` (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) |
 
 Lo stato è** derivato al momento della richiesta** controllando se esistono credenziali e se tutte le chiavi sono attualmente in fase di raffreddamento.
 
@@ -142,7 +142,7 @@ Per questa funzionalità è stata necessaria una sola modifica al backend:
 
 `src/app/api/search/providers/route.ts` è stato esteso a:
 
-- Includere ogni provider di recupero (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) nell'array.
+- Includere ogni provider di recupero (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) nell'array.
 - Aggiungi `kind: "search" | "fetch"` a ogni articolo.
 - Aggiungi `status: "configured" | "missing" | "rate_limited"` derivato dallo stato delle credenziali attive.
 - Mantenere invariati la compatibilità con le versioni precedenti — dei campi esistenti (`id`, `name`, ecc.).

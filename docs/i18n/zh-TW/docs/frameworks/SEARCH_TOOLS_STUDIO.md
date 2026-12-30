@@ -54,7 +54,7 @@ Search Tools Studio 將 `/dashboard/search-tools` 從基本搜尋測試介面轉
 - 提交→取得→渲染`ScrapeResult.tsx`。
 - `ScrapeResult`渲染 Markdown 預覽+原始切換。
 - cap：if回應體>**第256 KB** , UI顯示`(truncated, view raw)`並以 Monaco 模式 (D21) 原始開啟。
-- 元資料面板：提供者 (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search)、延遲、成本、回應大小、連結計數。
+- 元資料面板：提供者（ `open-sse/config/webFetchProviders.ts`中的`WEB_FETCH_PROVIDERS`之一）、延遲、成本、回應大小、連結計數。
 - 使用`useScrapeFetch.ts`鉤子。
 
 ### 比較選項卡
@@ -117,7 +117,7 @@ Search Tools Studio 將 `/dashboard/search-tools` 從基本搜尋測試介面轉
 
 `ProviderCatalog.tsx`公開來自`GET /api/search/providers`的完整提供者清單（在 F4 中擴展以包含取得提供者）：
 
-| `kind` | `"search"` （24 個提供者）或`"fetch"` （firecrawl、jina-reader、tavily-search、tinyfish、nimble-search、anysearch-search、parallel-search、keenable-search） |
+| `kind` | `"search"` （ `open-sse/config/searchRegistry.ts`中的`SEARCH_PROVIDERS` ）或`"fetch"` （ `open-sse/config/webFetchProviders.ts`中的`WEB_FETCH_PROVIDERS` ） |
 
 狀態是**在請求時派生**透過檢查憑證是否存在以及所有金鑰目前是否處於冷卻狀態。
 
@@ -141,7 +141,7 @@ API 金鑰預留位置一律為 `$OMNIROUTE_API_KEY`（D11，與 Playground Stud
 
 `src/app/api/search/providers/route.ts`擴展為：
 
-- 在陣列中包含每個獲取提供者（`firecrawl`、 `jina-reader`、 `tavily-search`、 `tinyfish`、 `nimble-search`、 `anysearch-search`、 `parallel-search`、 `keenable-search`）。
+- 將每個獲取提供者（`WEB_FETCH_PROVIDERS`中的`open-sse/config/webFetchProviders.ts`）包含在陣列中。
 - 將`kind: "search" | "fetch"`加入每個項目。
 - 新增從即時憑證狀態派生的`status: "configured" | "missing" | "rate_limited"` 。
 - 保持向後相容性—現有欄位（`id`、 `name`等）不變。

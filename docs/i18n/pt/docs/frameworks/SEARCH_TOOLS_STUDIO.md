@@ -51,11 +51,11 @@ Evolui o `SearchForm` + `ResultsPanel` + `RerankPanel` existente num separador:
 
 Novo separador para extração de conteúdo de um URL via `POST /v1/web/fetch` (criado no plano 05):
 
-- Entrada: seletor de formato URL + de alternância de página inteira + (markdown/text/ HTML).
+- Entrada: URL + alternância de página inteira do selector de formato + (markdown/text/ HTML).
 - Enviar → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` renderiza visualização de marcação + alternância bruta.
 - Limite: se o corpo da resposta >** 256 KB** , UI mostra `(truncated, view raw)` e abre raw num modal Monaco (D21).
-- Painel de metadados: provider (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latência, custo, tamanho da resposta, contagem de ligações.
+- Painel de metadados: fornecedor (um de `WEB_FETCH_PROVIDERS` em `open-sse/config/webFetchProviders.ts`), latência, custo, tamanho da resposta, contagem de ligações.
 - Usa gancho `useScrapeFetch.ts`.
 
 ### Guia Comparar
@@ -118,7 +118,7 @@ Cada pedido upstream não vazio bem-sucedido custa** US$ 0,00075** , independent
 
 `ProviderCatalog.tsx` expõe a lista completa de fornecedores do `GET /api/search/providers` (alargada em F4 para incluir fornecedores de pesquisa):
 
-| `kind` | `"search"` (24 fornecedores) ou `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, paralela-search, afiado-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` em `open-sse/config/searchRegistry.ts`) ou `"fetch"` (`WEB_FETCH_PROVIDERS` em `open-sse/config/webFetchProviders.ts`) |
 
 O Estado é** derivado no momento do pedido** verificando se existem credenciais e se todas as chaves estão atualmente em espera.
 
@@ -142,7 +142,7 @@ Apenas foi necessária uma alteração de back-end para esta funcionalidade:
 
 `src/app/api/search/providers/route.ts` foi alargado para:
 
-- Inclua todos os fornecedores de pesquisa (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) na matriz.
+- Inclua todos os fornecedores de pesquisa (`WEB_FETCH_PROVIDERS` em `open-sse/config/webFetchProviders.ts`) na matriz.
 - Adicione `kind: "search" | "fetch"` a cada item.
 - Adicione `status: "configured" | "missing" | "rate_limited"` derivado do estado da credencial ativa.
 - Mantenha inalterada a compatibilidade com versões anteriores dos campos — existentes (`id`, `name`, etc.).

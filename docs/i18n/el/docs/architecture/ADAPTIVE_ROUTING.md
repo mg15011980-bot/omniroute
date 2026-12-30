@@ -228,23 +228,16 @@ RoutingEvent → QualityTracker → getQualityScore → παράγοντας π�
 Τα TTFT/ITL και η κατάσταση διακοπής μεταφέρονται στο `RoutingEvent` (`ttftMs`, `itlMs`) και
 εξάγονται ως χαρακτηριστικά span GenAI/OmniRoute από το sink OTel.
 
-## 4. Παρατηρησιμότητα OpenTelemetry / GenAI
+## 4. παρατηρησιμότητα OpenTelemetry / GenAI
 
 Αρχεία: `open-sse/services/routing/otel.ts`
 
-- Εξαγωγέας OTLP/HTTP JSON χωρίς εξαρτήσεις (χρησιμοποιεί το καθολικό `fetch`, χωρίς
-  SDK `@opentelemetry/*`).
-- Τα span ακολουθούν τις σημασιολογικές συμβάσεις GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`), μαζί με χαρακτηριστικά
-  δρομολόγησης του OmniRoute (αποτέλεσμα, κατάσταση, ttft, επαναλήψεις, εναλλακτική διαδρομή).
-- Η `record()` προσθέτει στοιχεία μόνο σε ένα οριοθετημένο buffer (O(1))· ένας χρονοδιακόπτης
-  παρασκηνίου πραγματοποιεί ασύγχρονα εκκαθάριση μέσω `POST {endpoint}/v1/traces`. Σε συνθήκες
-  υπερφόρτωσης, τα παλαιότερα συμβάντα απορρίπτονται (μετρητής `dropped`) — δεν ασκείται ποτέ
-  αντίθλιψη στο επίπεδο δεδομένων.
-- **Απενεργοποιημένο εκτός εάν έχει ρυθμιστεί.** Πρέπει να έχει οριστεί το
-  `OMNIROUTE_OTEL_ENDPOINT` (ή το `OTEL_EXPORTER_OTLP_ENDPOINT`)· διαφορετικά, το sink δεν
-  καταχωρίζεται και δεν εκτελείται καθόλου κώδικας OTel.
+- Εξαγωγέας OTLP/HTTP JSON χωρίς εξαρτήσεις (χρησιμοποιεί καθολικό `fetch`, όχι `@opentelemetry/*` SDK).
+- Τα διαστήματα ακολουθούν τις σημασιολογικές συμβάσεις GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) συν τα χαρακτηριστικά δρομολόγησης OmniRoute (έκβαση, κατάσταση, ttft, επαναλήψεις, εναλλακτική).
+- `gen_ai.usage.cache_read.input_tokens` και `gen_ai.usage.cache_creation.input_tokens` είναι μέρος του `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` είναι μέρος του `gen_ai.usage.output_tokens`. Ένα span τα έχει μόνο όταν ο πάροχος τα αναφέρει.
+- `gen_ai.request.model` είναι το όνομα μοντέλου που έστειλε ο πελάτης, για παράδειγμα ένα σύνθετο όνομα. `gen_ai.response.model` είναι το μοντέλο που κάλεσε OmniRoute. `omniroute.combo.name` είναι ο συνδυασμός που δρομολόγησε το αίτημα. Αυτά τα ονόματα είναι τα ίδια όπως στο αρχείο καταγραφής κλήσεων OTLP export (`src/lib/logExport/destinations/otlpHttp.ts`).
+- `record()` μπαίνει σε ουρά μόνο σε μια οριοθετημένη προσωρινή μνήμη (O(1)). ένα χρονόμετρο φόντου ξεπλένεται μέσω `POST {endpoint}/v1/traces` ασύγχρονα. Υπό υπερφόρτωση, τα παλαιότερα συμβάντα απορρίπτονται (`dropped` counter) — ποτέ δεν ασκεί αντίθλιψη στο επίπεδο δεδομένων.
+- **Απενεργοποιημένο εκτός εάν έχει ρυθμιστεί.** `OMNIROUTE_OTEL_ENDPOINT` (ή `OTEL_EXPORTER_OTLP_ENDPOINT`) πρέπει να οριστεί. Διαφορετικά ο νεροχύτης δεν είναι καταχωρημένος και εκτελείται ο κωδικός zero OTel.
 
 ## 5. Επεξηγησιμότητα
 

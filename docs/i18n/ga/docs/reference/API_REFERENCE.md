@@ -47,7 +47,7 @@ Freastalaíonn gach imscaradh ar a chóip féin den tsonraíocht ag `/openapi.ya
 
 ---
 
-## Comhlánuithe Comhrá
+## Críochnaithe Comhrá
 
 ```bash
 POST /v1/chat/completions
@@ -63,38 +63,41 @@ Content-Type: application/json
 }
 ```
 
-Nuair a thuairiscíonn réiteach na samhla samhail anaithnid, seolann OmniRoute `404` HTTP ar ais agus socraítear `error.code` mar `model_not_found` sula ndéanann sé teagmháil le soláthraí réamhtheachtach.
-Baineann sé seo freisin le `/v1/messages` agus `/v1/responses`.
+Nuair a thuairiscíonn réiteach múnla samhail anaithnid, cuireann OmniRoute ar ais HTTP `404` le `error.code` set to `model_not_found` sula dtéann sé i dteagmháil le soláthraí in aghaidh an tsrutha. Baineann sé seo le `/v1/messages` agus `/v1/responses` freisin.
 
 ### Ceanntásca Saincheaptha
 
-| Header                   | Direction | Description                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `X-OmniRoute-No-Cache`   | Iarratas  | Socraigh go `true` é chun an taisce a sheachaint                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `x-omniroute-no-memory`  | Iarratas  | Socraigh go `true` é chun instealladh cuimhne + scileanna a scipeáil don iarratas seo (léiríonn sé no-cache; seachnaíonn sé an forchostas comhartha/costais in aghaidh na nglaonna)                                                                                                                                                                                                                                                                    |
-| `x-omniroute-no-log`     | Iarratas  | Socraigh go `true` é chun pálastaí iarratais/freagartha a fhágáil ar lár ó logaí na nglaonna don iarratas tátail seo (gach bealach den teaghlach comhrá: Chat Completions, Responses, Messages, Completions, Gemini). Déantar an stampa ama, an tsamhail, an stádas, an fad agus comhaireamh na gcomharthaí a thaifeadadh fós. Comhcheangail le `x-omniroute-no-memory` agus `x-omniroute-no-cache` chun rogha iomlán an diúltaithe ó ábhar a dhéanamh |
-| `X-OmniRoute-Progress`   | Iarratas  | Socraigh go `true` é le haghaidh imeachtaí dul chun cinn                                                                                                                                                                                                                                                                                                                                                                                               |
-| `X-Session-Id`           | Iarratas  | Eochair seisiúin ghreamaitheach le haghaidh cleamhnacht sheisiúin sheachtraigh                                                                                                                                                                                                                                                                                                                                                                         |
-| `x_session_id`           | Iarratas  | Glactar leis an leagan le folíne freisin (HTTP díreach)                                                                                                                                                                                                                                                                                                                                                                                                |
-| `X-OmniRoute-Session-Id` | Iarratas  | Clib seisiúin/comhrá arna soláthar ag an nglaoiteoir (cothaíonn sé cuimhne freisin). Nuair a bhíonn sé i láthair, bíonn sé seasmhach focal ar fhocal in `call_logs.session_tag` le haghaidh sannadh costas in aghaidh an tseisiúin (#8249) — ní shintéisítear riamh é nuair a bhíonn sé as láthair                                                                                                                                                     |
-| `Idempotency-Key`        | Iarratas  | Eochair dhídhúblála (fuinneog 5s)                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `X-Request-Id`           | Iarratas  | Eochair dhídhúblála mhalartach                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `x-omniroute-connection` | Iarratas  | Ceangail iarratas aonmhúnla le nasc soláthraí amháin (cuntas) de réir a aitheantóra — féach [Pionnáil cuntais in aghaidh an iarratais](#account-pinning-per-request)                                                                                                                                                                                                                                                                                   |
-| `x-omniroute-priority`   | Iarratas  | Socraigh go `background` (cás-íogair) le haghaidh oibre is féidir a chur siar faoi bhrú acmhainní áitiúla. Úsáideann ceanntásc fágtha ar lár nó luach ar bith eile tosaíocht idirghníomhach.                                                                                                                                                                                                                                                           |
-| `X-OmniRoute-Cache`      | Freagra   | `HIT` nó `MISS` (neamhsruthaithe)                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `X-OmniRoute-Idempotent` | Freagra   | `true` má rinneadh dídhúbláil air                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `X-OmniRoute-Progress`   | Freagra   | `enabled` má tá rianú dul chun cinn cumasaithe                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `X-OmniRoute-Session-Id` | Freagra   | Aitheantas éifeachtach an tseisiúin a úsáideann OmniRoute                                                                                                                                                                                                                                                                                                                                                                                              |
-| `X-OmniRoute-Request-Id` | Freagra   | Aitheantas comhghaolaithe an iarratais (nuair is eol)                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Version`    | Freagra   | OmniRoute build version, ar an bhfreagra ar gach iarratas cliant API údaraithe le dintiúir bhailí, nó arna ligean isteach ar chás nach dteastaíonn eochair API. Ní fhaigheann iarratas a diúltaíodh sula sroicheann sé a bhealach é. Ní dhéantar réamheitiltí CORS, naisc WebSocket ná earráidí ón droichead API féin ach an oiread                                                                                                                    |
-| `X-OmniRoute-Cost-Saved` | Freagra   | USD a sheachain an taisce ar HIT (amas taisce amháin)                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Decision`   | Freagra   | Rian ródaithe: `strategy=<name>; provider=<alias>; latency_ms=<n>` (Is é `<name>` an straitéis teaglama, nó `single` le haghaidh iarratas neamh- teaglama). Freagraí seolta ar chríochnú, mura n-osclaíonn an freagra roimh na freagraí réamhtheachtacha (féach an nóta thíos)                                                                                                                                                                         |
+| Ceanntásc                | Treo     | Cur síos                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Iarratas | Socraigh go `true` chun an taisce a sheachbhóthar                                                                                                                                                                                                                                                                                                                                                                            |
+| `x-omniroute-no-memory`  | Iarratas | Socraigh go `true` chun instealladh scileanna + cuimhne a scipeáil don iarratas seo (scátháin gan taisce; seachnaíonn sé forchostas in aghaidh an ghlao token/cost )                                                                                                                                                                                                                                                         |
+| `x-omniroute-no-log`     | Iarratas | Socraigh mar `true` chun uaslódálacha request/response a fhágáil ar lár ó logaí glaonna don iarratas tátail seo (gach bealach comhrá-teaghlaigh: Críochnú Comhrá, Freagraí, Teachtaireachtaí, Críochnaithe, Gemini). Tá stampaí ama, samhail, stádas, fad agus comhairimh chomharthaí fós taifeadta. Comhcheangail le `x-omniroute-no-memory` agus `x-omniroute-no-cache` le haghaidh rogha an diúltaithe iomlán d’inneachar |
+| `X-OmniRoute-Progress`   | Iarratas | Socraigh go `true` le haghaidh imeachtaí dul chun cinn                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-Session-Id`           | Iarratas | Eochair seisiúin ghreamaitheach le haghaidh cleamhnas seisiún seachtrach                                                                                                                                                                                                                                                                                                                                                     |
+| `x_session_id`           | Iarratas | Glacadh leis an leagan underscore freisin ( HTTP díreach )                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Session-Id` | Iarratas | Clib session/conversation a chuirtear ar fáil don ghlaoiteoir (cothaíonn sé cuimhne freisin). Nuair a bhíonn sé i láthair, d'fhan sé focal ar fhocal go `call_logs.session_tag` le haghaidh sannadh costais in aghaidh an tseisiúin (#8249) ní shintéisíodh — riamh nuair a bhí sé as láthair                                                                                                                                |
+| `Idempotency-Key`        | Iarratas | Eochair dedup (fuinneog 5s)                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `X-Request-Id`           | Iarratas | Eochair dleachta eile                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `x-omniroute-connection` | Iarratas | Pionnáil iarratas aon-samhail chuig nasc soláthraí amháin (cuntas) ag a id — féach [feannadh cuntais in aghaidh an iarratais](#account-pinning-per-request)                                                                                                                                                                                                                                                                  |
+| `x-omniroute-priority`   | Iarratas | Socraigh go `background` (cás-íogair) le haghaidh oibre is féidir a chur siar faoi bhrú acmhainní áitiúla. Úsáideann ceanntásc fágtha ar lár nó luach ar bith eile tosaíocht idirghníomhach.                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Cache`      | Freagra  | `HIT` nó `MISS` (neamhshruthaithe)                                                                                                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Idempotent` | Freagra  | `true` má dhéantar é a dhídhúbailt                                                                                                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Progress`   | Freagra  | `enabled` má tá an dul chun cinn á rianú                                                                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Session-Id` | Freagra  | Seisiún éifeachtach ID in úsáid ag OmniRoute                                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Request-Id` | Freagra  | Iarratas comhghaolaithe (nuair is eol)                                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Version`    | Freagra  | OmniRoute build version, ar an bhfreagra ar gach iarratas cliant API údaraithe le dintiúir bhailí, nó arna ligean isteach ar chás nach dteastaíonn eochair API. Ní fhaigheann iarratas a diúltaíodh sula sroicheann sé a bhealach é. Ní dhéantar réamheitiltí CORS, naisc WebSocket ná earráidí ón droichead API féin ach an oiread                                                                                          |
+| `X-OmniRoute-Cost-Saved` | Freagra  | USD seachnaítear an taisce ar HIT (amas taisce amháin)                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Decision`   | Freagra  | Rian ródaithe: `strategy=<name>; provider=<alias>; latency_ms=<n>` (Is é `<name>` an straitéis teaglama, nó `single` le haghaidh iarratas neamh- teaglama). Freagraí seolta ar chríochnú, mura n-osclaíonn an freagra roimh na freagraí réamhtheachtacha (féach an nóta thíos)                                                                                                                                               |
 
 > **Nuair atá `X-OmniRoute-Decision` in easnamh:** iarratas sruthaithe nach bhfuil aon fhreagra tar éis 1 s (15 s do roinnt soláthraithe níos moille, agus le haghaidh Cód Claude ar `/v1/messages`) faigheann a frámaí `200` agus keepalive roimh na freagraí in aghaidh srutha, mar sin ní féidir na ceanntásca a chuireann síos ar an mbealach a sheoladh a thuilleadh. Baineann an rud céanna le hiarratas neamhshruthaithe a fhanann níos faide ná `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, atá múchta de réir réamhshocraithe. seoltar `X-OmniRoute-Version` sa dá chás.
 
+<!-- -->
+
 > **Remap iarracht:** nuair a íslíonn OmniRoute `reasoning_effort` le haghaidh sprioc Claude (`max` nó `xhigh` go `high` ar mhúnla gan é, `minimal` go `none`, rud a chiallaíonn gan smaoineamh), iompraíonn an freagra `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. Tá an ceanntásc as láthair nuair a choinnítear an iarracht mar a iarrtar.
 
-> Nóta Nginx: má bhraitheann tú ar cheanntásca ina bhfuil fo-línte (mar shampla `x_session_id`), cumasaigh `underscores_in_headers on;`.
+<!-- -->
+
+> Nóta Nginx: má tá tú ag brath ar cheannteidil béim (mar shampla `x_session_id`), cumasaigh `underscores_in_headers on;`.
 
 Faoi ardbhrú acmhainní, cuireann an tairseach isteach iarrataí cúlra agus leanann iarratais idirghníomhacha na gnáthrialacha iontrála. Faoi bhrú criticiúil, diúltaítear iarratais chúlra gan fanacht le hacmhainn. Filleann freagraí brú cúlra HTTP `503` le `error.code` socraithe go `resource_pressure`, `error.reason` socraithe go `background_shed`, agus ceanntásc `Retry-After`.
 
@@ -106,11 +109,9 @@ Maolaíonn OmniRoute freagra críochnaithe sula scaoiltear a frámaí imeachtaí
 
 Baineann an t-athimirt seo le sruthanna Gréasáin Gemini díreach incháilithe. Seachnaíonn iarratais gan logáil, gan taisce, gan stór, rianú dul chun cinn agus iarratais um chumhdach freagartha íogair an athimirt seo. Socraíonn an cliant atá ag glaoch fós cén uirlis a ghlaonn sé le feidhmiú.
 
-#### Cuntas a phinniú in aghaidh iarratais
+#### Pineáil cuntais in aghaidh an iarratais
 
-Nuair a bhíonn roinnt nasc (cuntais nó eochracha) ag soláthraí, roghnaíonn OmniRoute ceann acu
-de ghnáth trína straitéis roghnaithe cuntais. Is féidir le hiarratas nasc sonrach amháin a phinniú ina ionad sin
-leis an gceanntásc `x-omniroute-connection`:
+Nuair a bhíonn naisc éagsúla ag soláthraí (cuntais nó eochracha), de ghnáth roghnaíonn OmniRoute ceann amháin trína straitéis roghnúcháin cuntas. Is féidir le hiarratas nasc sonrach amháin a ghreamú leis an gceanntásc `x-omniroute-connection` :
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -120,22 +121,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Cá bhfaightear an t-aitheantas.** Oscail leathanach an tsoláthraí sa deais
-  (**Dashboard → Providers → <provider>**) agus cliceáil ar shlis an aitheantais `xxxxxxxx…` ar shraith naisc
-  — cóipeálfar aitheantas iomlán an naisc.
-- **Cad iad na hiarratais a thugann aird air.** Iarratais aon-mhúnla (`provider/model`) ar
-  `/v1/chat/completions`, `/v1/messages` agus `/v1/responses`. Déanann teaglamaí neamhaird den cheanntásc: pinn
-  cuntas in aghaidh chéim an teaglaim trí nasc na céime féin ina ionad.
-- **Tá an biorán dian, ní rogha é.** Úsáidtear an nasc pinnithe go heisiach. Má tharlaíonn
-  teip taobh istigh den iarratas, taifeadtar fuarú an chuntais ach ní rothlaítear chuig
-  cuntas deartháireach de chuid an tsoláthraí chéanna.
-- **Scaoileann fuarú agus cuóta an biorán.** Cé go bhfuil an nasc pinnithe á fhuarú,
-  nó nuair atá an cuóta ídithe nó bac curtha air ag beartas cuóta, téann iarratais níos déanaí ar ais chuig naisc eile an tsoláthraí, díreach cosúil le trácht gan phinniú.
-- **Teipeann ar aitheantais anaithnide nó dhíchumasaithe.** Má tá aitheantas as láthair ó chomhthiomsú gníomhach an tsoláthraí (scriosta,
-  díghníomhachtaithe, nó bainteach le soláthraí eile), ní fhágtar aon chuntas incháilithe, mar sin teipeann ar an iarratas seachas é a ródú go ciúin in áit eile.
+- **Cá háit a bhfaighidh tú an t-aitheantas.** Oscail leathanach an tsoláthraí sa deais (** Painéal na nIonstraimí → Soláthraithe → <provider>** ) agus cliceáil ar an tslis `xxxxxxxx…` id ar ró nasc — cóipeann sé an t-aitheantas nasc iomlán.
+- **Cé na hiarratais onóir é.** Iarratais aon mhúnla (`provider/model`) ar `/v1/chat/completions`, `/v1/messages` agus `/v1/responses`. Déanann combos neamhaird ar an gceanntásc: pin cuntas in aghaidh na céime teaglama trí nasc na céime féin ina ionad sin. Tugann `/v1/audio/transcriptions` ómós dó freisin d'iarratais aon-mhúnla, ach amháin nach scaoileann nasc pinned i fuarú an bioráin.
+- **Tá an bioráin dian, ní rogha.** Úsáidtear an nasc pinned go heisiach. Taifeadann teip laistigh den iarratas fuarú an chuntais ach déanann sé amhlaidh** nach bhfuil** rothlú chuig cuntas sibling leis an soláthraí céanna.
+- **Scaoileann fuarú agus cuóta an bioráin.** Cé go bhfuil an nasc pinned ag fuarú, ídithe cuóta nó bactha ag polasaí cuóta, tagann iarratais níos déanaí siar go dtí naisc eile an tsoláthraí, díreach cosúil le trácht gan phionnáil.
+- **Theip ar aitheantas anaithnid nó díchumasaithe.** Ní fhágann aitheantas nach bhfuil i gcomhthiomsú gníomhach an tsoláthraí (scriosta, díghníomhaithe nó ar le soláthraí eile é) aon chuntas incháilithe, mar sin ní theipeann ar an iarratas seachas é a ródú go ciúin in áit eile.
 
-Seolann Claude Code ceanntásca saincheaptha trí `ANTHROPIC_CUSTOM_HEADERS`. Cuir sa bhloc `env` de
-`~/.claude/settings.json` é, nó i `.claude/settings.json` ar leibhéal an tionscadail chun cuntas difriúil a phinniú in aghaidh an tionscadail:
+Seolann Cód Claude ceanntásca saincheaptha trí `ANTHROPIC_CUSTOM_HEADERS`. Cuir sa bhloc `env` de `~/.claude/settings.json`, nó i `.claude/settings.json` ag leibhéal an tionscadail chun cuntas eile a phionáil in aghaidh an tionscadail:
 
 ```jsonc
 {
@@ -147,14 +139,17 @@ Seolann Claude Code ceanntásca saincheaptha trí `ANTHROPIC_CUSTOM_HEADERS`. Cu
 }
 ```
 
-Foinse: `src/sse/handlers/chat.ts` (léamh an cheanntásca), `src/sse/services/auth.ts` agus
-`src/sse/services/sessionAffinityPin.ts` (scaoileadh an bhioráin agus an seiceáil go bhfuil sé ar iarraidh ón gcomhthiomsú).
+Foinse: `src/sse/handlers/chat.ts` (léamh ceanntásc), `src/sse/services/auth.ts` agus `src/sse/services/sessionAffinityPin.ts` (scaoileadh bioráin agus an seiceáil ar iarraidh ón linn).
 
 > **Réimsí iarratais tite:** nuair a dhiúltaíonn 400/422 in aghaidh an tsrutha réimsí iarratais agus nuair a dhéanann OmniRoute atriall gan iad, iompraíonn an freagra `X-OmniRoute-Dropped-Fields` leis na hainmneacha páirce tite, camóg-scartha agus sórtáilte (mar shampla `seed, service_tier`; réimsí in aghaidh na teachtaireachta léite `messages.*.<name>`). Liostaíonn sé ainmneacha amháin, ní luachanna riamh, agus tá sé as láthair nuair a thit aon rud. Tá freagairtí sruthaithe agus neamhshruthaithe araon leis.
 
-> **Ceanntásca teiliméadrachta costais:** iompraíonn freagraí ratha neamh-sruthaithe an tacar teiliméadrachta costais `X-OmniRoute-*` freisin — `X-OmniRoute-Response-Cost` (USD, 10 ndeachúlacha seasta; `0.0000000000` saor in aisce/gan phraghas), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, agus `X-OmniRoute-Fallback-Attempts` (nuair atá sé > 0 amháin), chomh maith le `X-OmniRoute-Request-Id` agus `X-OmniRoute-Version`. Gintear iad seo ag comhlánuithe comhrá, `/v1/responses`, `/v1/messages`, **agus ag na críochphointí meán** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, agus `/v1/moderations` (costas `0` i gcónaí). Ríomhtar costas meán in aghaidh na modúlachta (in aghaidh na híomhá, an tsoicind, an charachtair, nó an aonaid chuardaigh) nuair a bhíonn praghsáil ar fáil, agus `0` murach sin (teip oscailte).
+<!-- -->
 
-> **Séimeantaic chostais amas taisce:** ar HIT taisce séimeantach (`X-OmniRoute-Cache-Hit: true`) ní dhéantar aon ghlao réamhtheachtach, mar sin is é `0.0000000000` luach `X-OmniRoute-Response-Cost` (an costas **incriminteach** a bhaineann leis an amas a sheirbheáil). Tuairiscítear an costas bunaidh/a bheadh ann ar leithligh in `X-OmniRoute-Cost-Saved`. Ba cheart do thomhaltóirí billeála suim `X-OmniRoute-Response-Cost` a ríomh (ní chosnaíonn amas tada); is féidir le hanailísíocht taisce `X-OmniRoute-Cost-Saved` a chomhiomlánú.
+> **Ceanntásca teiliméadrachta costais:** iompraíonn freagraí ratha neamhshruthaithe freisin an tacar costas-teiliméadrachta `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, seasta 10 deachúlacha; `0.0000000000` do free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, agus `X-OmniRoute-Fallback-Attempts` (ach amháin nuair > 0), móide `X-OmniRoute-Request-Id` agus `X-OmniRoute-Version`. Astaítear iad seo ag comhlánú comhrá, `/v1/responses`, `/v1/messages`,** agus críochphointí na meán** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, agus `/v1/moderations` (costas `0` i gcónaí). Ríomhtar costas meán in aghaidh na módúlachta (in aghaidh na híomhá, in aghaidh an tsoicind, in aghaidh an charachtair, in aghaidh an aonaid chuardaigh) nuair a bhíonn praghsáil ar fáil, nó mura mbíonn `0` (teip-oscailte).
+
+<!-- -->
+
+> **Séimeantaic costais buailte le taisce:** ar thaisce shéimeantach HIT (`X-OmniRoute-Cache-Hit: true`) ní dhéantar aon ghlao in aghaidh an tsrutha, mar sin is é `X-OmniRoute-Response-Cost` `0.0000000000` (an** incriminteach** costas freastal ar an hit). Tuairiscítear an costas original/would-have-been ar leithligh i `X-OmniRoute-Cost-Saved`. Ba cheart do thomhaltóirí billeála suim `X-OmniRoute-Response-Cost` (ní chosnaíonn amas ar bith); is féidir le hanailísíocht taisce `X-OmniRoute-Cost-Saved` a chomhiomlánú .
 
 ## Léasanna Seisiúin Bhainistithe Eisiacha
 
@@ -482,21 +477,18 @@ an dá réiteach in `open-sse/handlers/ocr.ts`
 
 ---
 
-## Liosta Samhlacha
+## Múnlaí Liosta
 
 ```bash
 GET /v1/models
 Authorization: Bearer your-api-key
 
-→ Filleann sé na samhlacha comhrá, leabaithe agus íomhá go léir + teaglamaí i bhformáid OpenAI
+→ Returns all chat, embedding, and image models + combos in OpenAI format
 ```
 
 ### Praghsanna samhlacha (`pricing`)
 
-Bíonn réad `pricing` ag iontráil nuair a bhíonn praghas an tsampla ar eolas ag OmniRoute. Tagann an praghas
-ón tábla praghsanna a úsáideann cuntasaíocht chostais: réamhshocruithe ionsuite, praghsanna sioncronaithe, agus
-sáraithe atá socraithe trí `/api/pricing`. Is praghsanna liostaithe iad seo, mar sin taispeánann soláthraithe síntiúis
-praghas in aghaidh an chomhartha freisin.
+Tá rud `pricing` ag gabháil le hiontráil nuair a bhíonn praghas an mhúnla ar eolas ag OmniRoute. Tagann an praghas ón tábla praghsála a úsáideann cuntasaíocht costais: mainneachtainí ionsuite, praghsanna sioncronaithe, agus sáruithe atá socraithe trí `/api/pricing`. Is praghsanna liostaí iad seo, mar sin taispeánann soláthraithe síntiúis praghas in aghaidh an chomharthaíochta freisin.
 
 ```json
 "pricing": {
@@ -511,74 +503,62 @@ praghas in aghaidh an chomhartha freisin.
 }
 ```
 
-| Réimsí                                                          | Aonad                                           | Nótaí                                                                                                                                                                                     |
-| --------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD in aghaidh an chomhartha, teaghrán deachúil | Comhoiriúnach le OpenRouter, agus ní úsáidtear nodaireacht easpónantúil riamh. Ní bhíonn an dá réimse taisce le feiceáil ach nuair a bhíonn praghas taisce ann.                           |
-| `input`, `output`, `cached`, `cache_creation`                   | USD in aghaidh 1M comhartha, uimhir             | Réimsí ó leaganacha níos luaithe den chatalóg, coinnithe do chliaint atá ann cheana. Bíonn `reasoning` agus `long_context` le feiceáil freisin nuair a bhíonn siad sa tsraith praghsanna. |
+| Réimsí                                                          | Aonad                                             | Nótaí                                                                                                                                                                                             |
+| --------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD in aghaidh an chomhartha, teaghrán deachúlach | Comhoiriúnach le OpenRouter, ní bhíonn sé riamh i nodaireacht easpónantúil. Ní bhíonn an dá réimse taisce le feiceáil ach amháin nuair a bhíonn praghas taisce ann.                               |
+| `input`, `output`, `cached`, `cache_creation`                   | USD in aghaidh 1M comharthaí, uimhir              | Réimsí ó leaganacha níos luaithe den chatalóg, coinnithe do chliaint atá ann cheana féin. Bíonn `reasoning` agus `long_context` le feiceáil freisin nuair a bhíonn siad ag an tsraith phraghsála. |
 
-- Bíonn praghas a gcéad sprioc infheicthe ag **teaglamaí**. Roghnaíonn teaglamaí ionsuite `auto/*` sprioc
-  ag am na hiarrata, mar sin níl `pricing` acu.
-- Taispeánann **samhlacha saor in aisce** `"0"` (agus `0`) nuair is nialas a bpraghas. Taispeánann samhail nach bhfuil aon tsraith praghsanna aici
-  `"0"` freisin nuair a mharcálann an chatalóg í mar shaor in aisce (`free: true`) nó nuair a liostaítear í i gcatalóg ionsuite na samhlacha saor in aisce.
-- **Praghas anaithnid:** níl eochair `pricing` ag an iontráil.
-- Déanann **soláthraithe a thomhaistear de réir creidmheasa** (amhail Kiro) billeáil in aghaidh na hiarrata seachas in aghaidh an chomhartha. Coinníonn a n-iontrálacha
-  na réimsí uimhriúla in aghaidh 1M a bhí acu roimhe seo agus níl aon réimsí teaghráin in aghaidh an chomhartha acu.
-- Cóipeálann **leaganacha** (aitheantóirí iarrachta réasúnaíochta, ailiasanna gan smaoineamh, scátháin fionnachtana agus geataí)
-  praghas na samhla a dtreoraíonn siad chuici.
-- Ní iompraíonn na réimsí ach bunrátaí. Ní athraíonn sraitheanna comhthéacs fhada (an réimse uimhriúil `long_context`) ná
-  iolraitheoirí sraithe seirbhíse (mar shampla Codex fast nó flex) `prompt` ná `completion`.
+- **combs** iompar an praghas ar a gcéad sprioc infheicthe. Roghnaíonn combos `auto/*` ionsuite sprioc ag am iarratais, ionas nach mbeidh aon `pricing`.
+- **Múnlaí saor in aisce,** taispeáin `"0"` (agus `0`) nuair is nialas a bpraghas. Taispeánann samhail gan tsraith praghsála `"0"` freisin nuair a mharcálann an chatalóg é saor in aisce (`free: true`) nó nuair a liostaíonn an chatalóg samhlacha saor in aisce é.
+- **Praghas anaithnid:** níl aon eochair `pricing` ag an iontráil.
+- **Soláthraithe creidmheas-mhéadraithe** (mar shampla Kiro) bille in aghaidh an iarratais seachas in aghaidh an chomhartha. Coinníonn a n-iontrálacha na réimsí per-1M uimhriúla a bhí acu roimhe seo agus ní iompraíonn siad aon réimsí téad in aghaidh an chomhartha.
+- **Leaganacha** (aitheantais réasúnaíochta-iarrachta, ailiasanna gan smaoineamh, fionnachtain agus scátháin gheata) cóip a dhéanamh ar phraghas an mhúnla a dtéann siad chuici.
+- iompraíonn na réimsí bunrátaí amháin. Ní athraíonn sraitheanna comhthéacs fada (an réimse `long_context` uimhriúil) agus iolraitheoirí sraithe seirbhíse (mar shampla Codex fast nó flex) `prompt` nó `completion`.
 - Tá an réad mar an gcéanna do gach stíl fíordheimhnithe, lena n-áirítear iarratas ar stíl Antraipeach le `x-api-key` agus `anthropic-version` (fanann an freagra `{ "object": "list", "data": [...] }`). Cur i bhfeidhm: `src/app/api/v1/models/catalogPricing.ts`.
 
-### Réimíreanna aitheantóirí samhlacha (`?prefix=`)
+### réimíreanna aitheantais samhail (`?prefix=`)
 
-Fógraítear formhór na samhlacha faoi **réimír soláthraí**. Is é an bhratach ghné `MODELS_CATALOG_PREFIX_MODE` a rialaíonn cén réimír a gheobhaidh tú,
-agus is féidir é a shárú **in aghaidh na hiarrata** le paraiméadar fiosrúcháin — úsáideach do chliant atá ag iarraidh liosta glan gan an
-socrú ar fud an fhreastalaí a athrú do gach duine eile:
+Fógraítear formhór na samhlacha faoi a** réimír soláthraí** . Tá an réimír a gheobhaidh tú faoi rialú ag bratach na gné `MODELS_CATALOG_PREFIX_MODE`, agus is féidir é a shárú** in aghaidh an iarratais** le paraiméadar ceiste — úsáideach do chliant atá ag iarraidh liosta glan gan an socrú ar fud an fhreastalaí a athrú do gach duine eile:
 
 ```bash
-GET /v1/models?prefix=alias        # aitheantóir amháin in aghaidh na samhla — an réimír ghearr ailiasa
-GET /v1/models?prefix=dual         # an dá fhoirm (réamhshocrú an fhreastalaí)
-GET /v1/models?prefix=canonical    # an réimír iomlán aitheantóir-soláthraí amháin
+GET /v1/models?prefix=alias        # one id per model — the short alias prefix
+GET /v1/models?prefix=dual         # both forms (server default)
+GET /v1/models?prefix=canonical    # only the full provider-id prefix
 ```
 
-| Mód         | Astaíonn                                                   | Nótaí                                                                                                                                                                                                                                   |
-| ----------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dual`      | `cc/claude-sonnet-4-6` **agus** `claude/claude-sonnet-4-6` | **Réamhshocrú.** Treoraíonn an dá aitheantóir chuig an tsamhail chéanna; coinnítear iad ionas go leanfaidh cumraíochtaí cliant a rinne cód crua ar cheachtar foirm ag obair. Méadaíonn sé seo an chatalóg thart ar dhó.                 |
-| `alias`     | `cc/claude-sonnet-4-6`                                     | Iontráil amháin in aghaidh na samhla. Astaíonn soláthraithe nach bhfuil ailias ar leith acu a n-iontráil fós, mar sin ní chailltear tada.                                                                                               |
-| `canonical` | `claude/claude-sonnet-4-6`                                 | Iontráil amháin in aghaidh na samhla faoin réimír iomlán aitheantóir-soláthraí. Astaíonn soláthraithe nach bhfuil ailias ar leith acu (e.g. `antigravity/…`, `agy/…`) a n-aitheantóir aonair anseo freisin, mar sin ní chailltear tada. |
+| Mód         | Astaíonn                                                   | Nótaí                                                                                                                                                                                                                             |
+| ----------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dual`      | `cc/claude-sonnet-4-6`** agus** `claude/claude-sonnet-4-6` | **Réamhshocrú.** Téann an dá ID chuig an múnla céanna; coinnithe mar sin configs cliant go hardcoded ceachtar foirm a choinneáil ag obair. Thart ar dhá oiread an chatalóg.                                                       |
+| `alias`     | `cc/claude-sonnet-4-6`                                     | Iontráil amháin in aghaidh an mhúnla. Astaíonn soláthraithe nach bhfuil ailias ar leith acu a n-iontráil go fóill, mar sin ní chailltear aon rud.                                                                                 |
+| `canonical` | `claude/claude-sonnet-4-6`                                 | Iontráil amháin in aghaidh na samhla faoin réimír iomlán soláthraí-id. Astaíonn soláthraithe nach bhfuil ailias ar leith acu (m.sh. `antigravity/…`, `agy/…`) a n-aitheantas aonair anseo freisin, mar sin ní chailltear aon rud. |
 
 Is féidir scáthán `dual` -mode a aithint freisin gan pharaiméadar na ceiste: iompraíonn sé réimse `parent` atá dírithe ar an mbunaitheantas. Baineann meiteashonraí arna sainiú ag oibritheoir ar mhúnla atá ann cheana féin (mar shampla, a ainm taispeána nó a teorainneacha comharthaí) leis an dá shraith nuair a fhógraítear an dá fhoirm. Ní athraíonn sé na haitheantais foilsithe ná rialacha infheictheachta na catalóige. Is féidir leis an bhfreagra fós ainmneacha taispeána dúblacha a réimír chun na sraitheanna a insint óna chéile.
 
-Ba cheart do chliaint a thaispeánann roghnóir samhlacha `?prefix=alias` a iarraidh — seo a dhéanann an
-[breiseán OmniCopilot do VS Code](../guides/VSCODE-COPILOT.md).
+Ba cheart go n-iarrfadh cliaint a dhéanann roghnóir samhlacha `?prefix=alias` — is é seo a dhéanann an [síneadh OmniCopilot VS Code](../guides/VSCODE-COPILOT.md).
 
-### Scagairí fionnachtana (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
+### scagairí fionnachtana (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
 
-Glacann `GET /v1/models` le scagairí fionnachtana roghnacha. Gan aon cheann acu, ní athraíonn an freagra. Caolaíonn siad an chatalóg a fheiceann an glaoiteoir cheana féin (cuirtear ceadanna na heochrach API i bhfeidhm ar dtús),
-agus ritheann siad roimh leathanachú `limit` / `after` ar stíl OpenAI:
+Glacann `GET /v1/models` le scagairí fionnachtana rogha an diúltaithe. Gan aon cheann acu níl aon athrú ar an bhfreagra. Cúngaíonn siad an chatalóg a fheiceann an glaoiteoir cheana féin (baineann ceadanna API-eochair ar dtús), agus ritheann siad roimh an bpaging `limit` / `after` ar stíl OpenAI:
 
 ```bash
-GET /v1/models?capability=vision&capability=tool_calling   # caithfidh gach cumas liostaithe a bheith fíor
+GET /v1/models?capability=vision&capability=tool_calling   # every listed capability must be true
 GET /v1/models?capability=vision,reasoning&min_context=200000
-GET /v1/models?kind=embedding                              # `type` na catalóige; is `chat` iad na sraitheanna gan cheann
-GET /v1/models?q=sonnet&limit=10                           # meaitseáil gan íogaireacht do chás ar id nó ainm
+GET /v1/models?kind=embedding                              # catalog `type`; rows without one are `chat`
+GET /v1/models?q=sonnet&limit=10                           # case-insensitive match on id or name
 ```
 
-| Paraiméadar   | Luachanna                                                                                           |
+| Param         | Luachanna                                                                                           |
 | ------------- | --------------------------------------------------------------------------------------------------- |
 | `capability`  | `attachment`, `reasoning`, `structured_output`, `temperature`, `thinking`, `tool_calling`, `vision` |
-| `min_context` | slánuimhir neamhdiúltach, curtha i gcomparáid le `context_length`                                   |
+| `min_context` | slánuimhir neamh-dhiúltach, i gcomparáid le `context_length`                                        |
 | `kind`        | `chat`, `audio`, `embedding`, `image`, `moderation`, `music`, `rerank`, `video`                     |
 | `q`           | 1–200 carachtar                                                                                     |
 
-Tugann luach anaithnid, nó `min_context` nach slánuimhir neamhdiúltach é (mar shampla `1.5`),
-HTTP `400` ar ais agus liostaíonn an teachtaireacht na luachanna bailí. Cur i bhfeidhm:
-`src/app/api/v1/models/catalogFilters.ts`.
+Filleann luach anaithnid, nó `min_context` nach slánuimhir neamhdhiúltach é (mar shampla `1.5`), HTTP `400` agus liostaíonn an teachtaireacht na luachanna bailí. Cur i bhfeidhm: `src/app/api/v1/models/catalogFilters.ts`.
 
-### Gearrliosta samhlacha (`POST /v1/models/query`)
+### Gearrliosta múnla (`POST /v1/models/query`)
 
-Tugann `POST /v1/models/query` liosta gearr cinntitheach ar ais ón gcatalóg chéanna, leis an
-údarú céanna agus an infheictheacht chéanna in aghaidh na heochrach le `GET /v1/models`:
+Tugann `POST /v1/models/query` liosta gearr cinntitheach ar ais ón gcatalóg chéanna, agus an t-údar céanna agus an infheictheacht in aghaidh na heochrach agus `GET /v1/models`:
 
 ```bash
 POST /v1/models/query
@@ -591,46 +571,33 @@ Content-Type: application/json
 → { "object": "list", "data": [ ...models ] }
 ```
 
-Tá gach réimse roghnach. Glacann `capabilities` agus `exclude` le heagar nó le teaghrán camóga-scartha;
-cuireann `max_output` comparáid i gcrích le `max_output_tokens`. Sórtáiltear na torthaí de réir
-`owned_by`, ansin `id`. Is é `20` réamhshocrú `limit` agus cuirtear teorainn `100` ar luachanna
-os cionn `100`. Tugann JSON neamhbhailí, réimse anaithnid nó luach neamhbhailí HTTP `400` ar ais.
+Tá gach réimse roghnach. glacann `capabilities` agus `exclude` eagar nó téad le camóga; cuirtear `max_output` i gcomparáid le `max_output_tokens`. Déantar na torthaí a shórtáil de réir `owned_by`, ansin `id`. Tá réamhshocraithe `limit` go `20` agus luachanna os cionn `100` caipínithe ag `100`. Filleann JSON neamhbhailí , réimse anaithnid nó luach neamhbhailí HTTP `400`.
 
-### Samhlacha comhrá atá folaithe ina n-aonar
+### Samhlacha comhrá i bhfolach ina n-aonar
 
-Eisítear samhail atá marcáilte mar **I bhfolach** ar leathanach a soláthraí ón gcatalóg agus
-diúltaítear di le HTTP `404` / `model_not_found` nuair a iarrtar í go sainráite. Úsáideann an
-seiceáil an soláthraí agus an tsamhail réitithe, lena n-áirítear ailiasanna soláthraithe,
-réimíreanna nóid soláthraithe comhoiriúnacha agus réamhshocruithe na nasc. Scipeálann teaglaim
-spriocanna folaithe agus is féidir leis siblín infheicthe a úsáid; nuair nach bhfanann aon sprioc
-inrite, tugann sé an cód earráide céanna ar ais. Tiocfaidh an t-athrú ó fholaithe i bhfeidhm ar an
-gcéad iarratas eile. Ní fholaíonn sáruithe infheictheachta íomhá amháin an tsamhail chomhrá leis
-an ID céanna.
+Samhail marcáilte** i bhfolach** ar a leathanach soláthraí eisithe ón gcatalóg agus diúltaithe le HTTP `404` / `model_not_found` nuair a iarrtar go sainráite. Úsáideann an tseiceáil an soláthraí agus an tsamhail réitithe, lena n-áirítear ailiasanna soláthraithe, réimíreanna nód soláthraithe comhoiriúnacha, agus mainneachtainí ceangail. Scipeann teaglama spriocanna folaithe agus féadann sé deartháir nó deirfiúr infheicthe a úsáid; nuair nach bhfuil aon sprioc inrite fós ann, seolann sé an cód earráide céanna ar ais. Beidh éifeacht le dífholú ar an gcéad iarratas eile. Ní cheiltíonn sáruithe ar infheictheacht íomhá amháin an tsamhail chomhrá leis an ID céanna .
 
-Tá an socrú aonair samhla seo scartha ó na
-[liostaí ceadaithe/coiscthe nochta samhlacha](../routing/MODEL_EXPOSURE_LIST.md), a dhéanann fógraíocht
-na catalóige agus iarrthóirí uathródaithe a scagadh agus a choinníonn seoladh sainráite. Leanann
-ceadanna samhlacha na n-eochracha API de bheith i bhfeidhm go neamhspleách. Fanann modh réamhshocraithe
-réimír na catalóige mar `dual`.
+Tá an socrú samhla aonair seo ar leithligh ó na [liostaí samhail nochtaithe allow/deny](../routing/MODEL_EXPOSURE_LIST.md), a dhéanann scagadh ar fhógra catalóige agus ar iarrthóirí a roghnaítear go huathoibríoch agus a choinnítear seoladh follasach. Leanann ceadanna múnla eochair-API de bheith i bhfeidhm go neamhspleách. Fanann modh réimír réamhshocraithe na catalóige `dual`.
 
-### Malairtí samhlacha gan smaoineamh
+### Leaganacha samhail gan smaoineamh
 
-Maidir le samhlacha Claude atá in ann smaointeoireachta, fógraíonn `/v1/models` freisin a** gan smaoineamh** leagan a bhfuil a n-aitheantas réimír le `no-think/`:
+Maidir le samhlacha Claude atá in ann smaointeoireachta, fógraíonn `/v1/models` freisin a** gan smaoineamh** leagan a bhfuil a n-aitheantas réimírithe le `no-think/`:
 
 ```
 no-think/<provider>/<model>
 ```
 
-Nuair a roghnaítear an ID seo (mar shampla i gcumraíocht Claude Code a cheanglaíonn bloc `thinking`
-i gcónaí), réitítear ar ais chuig an bhfíor-`<provider>/<model>` é agus cuirtear an réasúnaíocht faoi
-chois — `thinking:{type:"disabled"}` ar chonair `/v1/messages`, nó baintear na réimsí
-`reasoning`/`reasoning_effort` ar chonair `/v1/chat/completions`. Ní liostaítear an mhalairt ach do
-shamhlacha de theaghlach Claude a thacaíonn le smaoineamh **agus** a thugann urraim do `disabled`
-(mar sin, eisiatar samhlacha atá oiriúnaitheach amháin agus a dhiúltaíonn do `disabled`). Is féidir
-le hoibreoirí an mhalairt a chur i bhfeidhm nó a mhúchadh in aghaidh na samhla trí
-`ModelSpec.noThinkingAlias`.
+Nuair a roghnaítear an t-aitheantas seo (m.sh. i gcumraíocht Cód Claude a cheanglaíonn bloc `thinking` i gcónaí) réitíonn sé ar ais go dtí an fíor- `<provider>/<model>` le réasúnaíocht faoi chois — `thinking:{type:"disabled"}` ar an gcosán `/v1/messages`, nó thit na réimsí `reasoning`/`reasoning_effort` ar an gcosán `/v1/chat/completions`. Níl an leagan liostaithe ach le haghaidh samhlacha teaghlaigh Claude a thacaíonn le smaointeoireacht** agus** honor `disabled` (mar sin m.sh. eisiatar samhlacha oiriúnaitheacha amháin a dhiúltaíonn `disabled` ). Is féidir le hoibreoirí an t-athróg a bhrú ar aghaidh nó as in aghaidh an mhúnla trí `ModelSpec.noThinkingAlias`.
 
 ---
+
+### Réiteach catalóg beo
+
+Is féidir le fionnachtain bheo trí chríochphointe samhlacha na clárlainne agus sa fhreagra allmhairithe samhail-nasctha `discoveryReconciliation` (m.sh. `GET /api/providers/{id}/models?refresh=true`): `providerModelCount`, `discoveredModelCount`, `excludedByPolicy`, agus `unusableModelCount`. Déanann na comhaireamh cur síos ar an toradh beo in aghaidh an tsrutha, sula gcuirtear scagairí deais nó samhlacha imported/custom leis. Is féidir le freagra beo folamh cuntais a thuairisciú fiú má chuirtear catalóg i dtaisce nó catalóg ionsuite ar ais mar chúltaca. Tuairiscíonn Tátal níos saoire agus Inferbase a n-eisiaimh bheartais aitheanta; tuairiscíonn parsálaithe clárlainne eile na hiomláin a breathnaíodh gan buille faoi thuairim a thabhairt cén fáth nach raibh sraith inúsáidte. Fágtar an diagnóis ar lár nuair nach féidir leis an parsálaí an comhaireamh in aghaidh an tsrutha a bhunú nó nuair a stopann teorainn uimhriúcháin nó leathanach athfhillteach fionnachtain roimh an deireadh. Tá samhlacha faighte ar ais fós.
+
+Is féidir le hoibreoirí `includeExcludedModelIds=true` a iarraidh ar an iarratas ar fhionnachtain bheo. Teastaíonn fíordheimhniú ón mbainistíocht chuige seo agus ní sheoltar ar ais ach múnla IDs atá oiriúnach do dhiagnóisic, ní dintiúir an tsoláthraí ná don amhfhreagairt. Má sháraíonn an toradh an teorainn dhiagnóiseach socraíonn sé `excludedModelIdsTruncated` freisin . Ní chuimsítear IDs eisiata le fionnachtain réamhshocraithe, sioncronú múnla, agus fionnachtain le `excludeHidden=true`.
+
+Cuireann `GET /v1/models?includeGenerated=true` `omniroute_generated: "effort_variant"` leis an ailiasanna réasúnaíochta-iarrachta ginte atá le feiceáil ag an nglaoiteoir cheana féin. Níl aon athrú ar an gcatalóg réamhshocraithe OpenAI-comhoiriúnach.
 
 ## Léiriú Breiseán Soláthraí
 
@@ -735,7 +702,7 @@ Conarthaí soláthraithe réamhtheachtacha: [maisíochtaí fuaime](https://eleve
 | GET  | `/api/v1/vscode/{token}/`                 | ailias catalóg OpenAI               |
 | GET  | `/api/v1/vscode/{token}/models`           | ailias samhlacha OpenAI             |
 | POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI ailias tokenized             |
-| POST | `/api/v1/vscode/{token}/responses`        | OpenAI Ailias tokenized Freagraí    |
+| POST | `/api/v1/vscode/{token}/responses`        | OpenAI Freagraí ailias tokenized    |
 | POST | `/api/v1/vscode/{token}/api/chat`         | Ollama ailias tokenized             |
 | GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama clibeanna ailias tokenized   |
 
@@ -784,43 +751,21 @@ POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Athrangaigh nóid an tsoláthraí:** `POST /v1/rerank` bealaí freisin chuig nóid soláthraithe atá comhoiriúnach le OpenAI
-> (oMLX, vLLM, Infinity, TEI taobh thiar de gheata, ...) dírithe mar `<node-prefix>/<model>`. Lúb siar
-> tá nóid (`localhost`, `127.0.0.1`, `172.16.0.0/12`) incháilithe i gcónaí, agus mar sin tá óstainmneacha an
-> liostaí oibreora i `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (m.sh. ainm seirbhíse Docker/Compose mar sin
-> `http://reranker:8080/v1`; tugtar iad seo go díreach, ní trí `HTTP(S)_PROXY` nó a
-> seachfhreastalaí pinn an cheangail). Nóid ar aon cheann eile
-> níl óstach — a LAN box nó Tailscale peer — incháilithe ach amháin nuair a chuireann an t-oibreoir ar chumas an
-> bratach gné `RERANK_REMOTE_PROVIDER_NODES`** agus** Gabhann bonn an nód URL an soláthraí
-> polasaí URL amach (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> Glaonn céim athrangú an innill chuimhne an bealach seo
-> loopback, mar sin rialaíonn an riail chéanna `rerankProviderModel` sna socruithe Cuimhne.
+> **Athrangaigh nóid an tsoláthraí:** `POST /v1/rerank` freisin bealaí chuig nóid soláthraithe OpenAI-comhoiriúnach (oMLX, vLLM, Infinity, TEI taobh thiar de gheata, ...) a ndírítear mar `<node-prefix>/<model>`. Bíonn nóid lúb droma (`localhost`, `127.0.0.1`, `172.16.0.0/12`) incháilithe i gcónaí, agus mar sin tá óstainmneacha na liostaí oibreora i `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (m.sh. ainm seirbhíse Docker/Compose mar `http://reranker:8080/v1`; tugtar iad seo go díreach, ní trí `HTTP(S)_PROXY` nó seachvótálaí pinned naisc). Níl nóid ar aon óstach eile — a LAN box nó Tailscale peer — incháilithe ach amháin nuair a chumasaíonn an t-oibreoir bratach na gné `RERANK_REMOTE_PROVIDER_NODES`** agus** Gabhann bonn an nód URL polasaí URL amach an tsoláthraí (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Glaonn céim athrangú an innill chuimhne an bealach seo thar loopback, mar sin rialaíonn an riail chéanna `rerankProviderModel` sna socruithe Cuimhne.
 >
-> **Cruthanna freastalaí áitiúil:** tugtar an nód ag `<base>/v1/rerank` agus, ar 404, ag `<base>/rerank`
-> (Infinity, TEI). Iompraíonn an corp in aghaidh srutha an dá litriú Cohere/OpenAI (`documents`,
-> `return_documents`) agus an litriú TEI (`texts`, `return_text`), agus is é an freagra in aghaidh srutha
-> normalaithe chuig an gclúdach Cohere : TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}`
-> ó gheataí tanaí, agus Voyage-style `{data: [...]}` go léir teacht ar ais chuig an gcliant mar
-> `{results: [{index, relevance_score, document?}]}`, curtha in eagar de réir scór agus teorainn ag `top_n`.
+> **Cruthanna freastalaí áitiúil:** tugtar an nód ag `<base>/v1/rerank` agus, ar 404, ag `<base>/rerank` (Infinity, TEI). Tugtar `/v1/rerank` — a bhfuil cosán faoi dhó (`…/v1/reranks/v1/rerank`) arb ionann é agus 404s ar bhonn URL a chríochnaíonn cheana féin i `/rerank` nó `/reranks`. Iompraíonn an corp in aghaidh an tsrutha an litriú Cohere/OpenAI (`documents`, `return_documents`) agus an litriú TEI (`texts`, `return_text`), agus gnáthaítear an freagra in aghaidh an tsrutha chuig an gclúdach Cohere : TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}` ó gheataí tanaí, agus Voyage-style `{data: [...]}` go léir a thagann ar ais chuig an gcliant mar `{results: [{index, relevance_score, document?}]}`, curtha in eagar ag zq , curtha in eagar ag `top_n`, curtha in eagar.
 
-> **Fionnachtain soláthraí-nód:** tá samhlacha ar nód soláthraithe atá comhoiriúnach le OpenAI le feiceáil in `GET /v1/models`
-> faoin réimír nód. Sraitheanna nach bhfuil meiteashonraí críochphointe ar bith acu (tipiciúil do liostaí áitiúla `/v1/models` )
-> faigh `apiType` an nód le hoidhreacht, mar sin is iad samhlacha nód `embeddings` `type: "embedding"` agus a
-> Is éard atá i múnlaí nód `rerank` ná `type: "rerank"` seachas comhrá a dhéanamh; sainráite
-> Tá tosaíocht fós ag `supportedEndpoints` ar shraith sioncronaithe nó a chuirtear leis de láimh.
+<!-- -->
+
+> **Fionnachtain soláthraí-nód:** tá samhlacha ar nód soláthraithe atá comhoiriúnach le OpenAI le feiceáil in `GET /v1/models` faoin réimír nód. Téann sraitheanna nach n-iompraíonn meiteashonraí críochphointe ar bith (tipiciúil do liostaí `/v1/models` áitiúla) le `apiType` an nód , mar sin is `type: "embedding"` iad múnlaí nód `embeddings` agus is `type: "rerank"` iad samhlacha nód `rerank` in ionad comhrá a dhéanamh; tá tosaíocht fós ag `supportedEndpoints` sainráite ar shraith shioncronaithe nó curtha leis de láimh.
 
 ### Cinntí Clóscríofa
 
-Freagraíonn samhlacha cinntí ceisteanna clóscríofa le dóchúlachtaí calabraithe in áit téacs a ghiniúint.
-Ní samhlacha comhrá iad riamh, agus ní aistrítear an dá fhormáid sreinge ina chéile riamh:
+Freagraíonn múnlaí cinntí ceisteanna clóscríofa le dóchúlachtaí calabraithe in ionad téacs a ghiniúint. Ní samhlacha comhrá riamh iad, agus ní aistrítear an dá fhormáid sreinge ar a chéile riamh:
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, cinntí OpenRouter, Cloudflare Oibrithe AI, Ollama áitiúil , Nace , Leacht AI, LunaRoute). Freastalaíonn Nace `nace/drex-max-v1.2` agus `nace/drex-max-finance`. Úsáideann samhlacha cinntí leachtacha AI an réimír `liquid/` (mar shampla `liquid/d1.2`), agus feidhmíonn LunaRoute `lunaroute/clef-flash` agus `lunaroute/djev` ( oibríonn `lr/` freisin). Úsáideann gach ceann acu an eochair API dá nasc féin.
-- `POST /v1/decisions` — Decisions dúchasacha OpenAI `{ model, input, questions: [...] }`, á soláthar ag
-  nasc `openai`. Is é an tsamhail `openai/gpt-6-luna` (oibríonn an `gpt-6-luna` lom freisin).
-  Tagann na freagraí ar ais in ord na gceisteanna, gan athrú.
-- `GET /v1/systemone/models` — catalóg amháin den dá chineál; ainmníonn gach sraith a `api_format`
-  (`systemone` nó `decisions`). Déanann `limit` / `after` leathanach den liosta deiridh. Léann ceanntásc
-  `X-OmniRoute-Catalog-Status` `complete`, `partial` nó `unavailable` (503).
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, cinntí OpenRouter, Cloudflare Oibrithe AI, Ollama áitiúil , Nace, Leacht AI, LunaRoute, EU-Jev , AI SENSE, Laya áitiúil). Freastalaíonn Nace `nace/drex-max-v1.2` agus `nace/drex-max-finance`. Úsáideann samhlacha cinntí leachtacha AI an réimír `liquid/` (mar shampla `liquid/d1.2`), agus feidhmíonn LunaRoute `lunaroute/clef-flash` agus `lunaroute/djev` ( oibríonn `lr/` freisin). Feidhmíonn EU-Jev `eu-jev/eu-jeff-latest`, feidhmíonn AI SENSE `aisenseapi/clef`, `aisenseapi/nimble` agus `aisenseapi/tev1`, agus feidhmíonn freastalaí Laya `laya/english`, `laya/multilingual` agus `laya/typed-decisions`. Úsáideann gach ceann acu an eochair API dá nasc féin; Oibríonn AI SENSE agus Laya freisin gan eochair.
+- `POST /v1/decisions` — dúchais OpenAI Cinntí `{ model, input, questions: [...] }`, ag freastal ar nasc `openai`. Is é an tsamhail `openai/gpt-6-luna` (oibríonn an `gpt-6-luna` lom freisin). Tagann na freagraí ar ais in ord ceisteanna, gan teagmháil.
+- `GET /v1/systemone/models` — catalóg amháin den dá chineál; ainmníonn gach sraith a `api_format` (`systemone` nó `decisions`). `limit` / `after` leathanach an liosta deiridh. Léann an ceanntásc `X-OmniRoute-Catalog-Status` `complete`, `partial` nó `unavailable` (503).
 
 ```bash
 POST /v1/decisions {
@@ -834,15 +779,7 @@ POST /v1/decisions {
 }
 ```
 
-Ar `/v1/decisions`, seiceáiltear liosta ceadaithe samhlacha eochair API, catagóir chríochphointe `decisions`, buiséad agus
-scóip an naisc sula léitear aon dintiúr. Is é an dintiúr an nasc stóráilte
-`openai` laistigh de scóip na heochrach (ní eochair timpeallachta riamh); ní thugtar aird ar bhunURL naisc ach nuair is URL
-`http(s)` é gan dintiúir, ceist ná blúire, agus nach ndíríonn sé ar an OmniRoute seo. Téann an glao amach tríd an iompar cosanta
-céanna leis an uathródóir `decision`
-([AUTO-COMBO](../routing/AUTO-COMBO.md)): garda imeachta an tsoláthraí, gan atriail, gan atreoruithe,
-teorainn ama 5 s agus teorainn freagra 64 KB (is 502 é freagra níos mó). Tá coirp iarratais teoranta do 4 MiB.
-Seolann gach glao `Idempotency-Key` nua. Ní iompraíonn earráidí ach stádas aníos, agus ní iompraíonn siad a chorp, an URL,
-an eochair ná an leid riamh.
+Ar liosta ceadaithe samhail na heochrach API `/v1/decisions` déantar catagóir críochphointe an `decisions`, an buiséad agus raon feidhme an naisc a sheiceáil sula léitear aon eolas. Is é an dintiúir an nasc `openai` stóráilte taobh istigh de raon feidhme na heochrach (ní eochair timpeallachta riamh); ní thugtar onóir do bhonn ceangail URL ach amháin nuair is `http(s)` URL é gan dintiúir, ceist nó blúire nach ndíríonn ar an OmniRoute seo. Fágann an glao tríd an iompar cosanta céanna leis an ródaire uathoibríoch `decision` ( [Uath-COMBO](../routing/AUTO-COMBO.md) ): garda amach an tsoláthraí, gan aon atriail, gan atreorú, teorainn ama 5 s agus caipín freagra 64 KB (freagra níos mó ná 502). Tá comhlachtaí iarratais teoranta do 4 MiB. Seoltar `Idempotency-Key` úr le gach glao. Earráidí a iompar an stádas in aghaidh an tsrutha amháin, ní a chorp, an URL, an eochair nó an leid.
 
 ### Cúlra agus Freagraí Marthanacha
 
@@ -867,7 +804,7 @@ Chun freagra óna id a leanúint, cruthaigh le `background: true` agus gan sruth
 
 Ní féidir le heochair API ach na freagraí a chruthaigh sé a léamh, a chealú nó a stiúradh; cuireann aon id eile ar ais 404. Téann glaonna chuig an nasc a chruthaigh an freagra agus ní thagann siad chuig cuntas eile riamh. Stórálann OmniRoute meiteashonraí ródaithe do na freagraí seo, ní an leid, an t-aschur nó na dintiúir.
 
-### Bealaí Tiomnaithe Soláthraithe
+### Bealaí Soláthraí Tiomnaithe
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -875,7 +812,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Cuirtear réimír an tsoláthraí leis go huathoibríoch má tá sé ar iarraidh. Tugann samhlacha nach bhfuil comhoiriúnach `400` ar ais.
+Cuirtear an réimír soláthraí leis go huathoibríoch má tá sé in easnamh. Tugann samhlacha mímheaitseála ar ais `400`.
 
 ---
 
@@ -1066,33 +1003,25 @@ aghaidh an toraidh a chuirtear ar ais nuair a shocraítear `contents.summary`. T
 
 ---
 
-## API Fetch Gréasáin
+## Gréasáin Faigh API
 
-Bain ábhar as URL trí sholáthraí cumraithe fetch gréasáin (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
+Sliocht ábhar ó URL trí sholáthraí gréasáin-fetch cumraithe (Firecrawl, Jina Reader, Tavily Extract, TinyFish Fetch, AnySearch, Context7, Sliocht Nimble, Sliocht Comhuaineach, Fetch Inmhianaithe, DeepSeek Fetch, AI/ML API, Scrape Outcrawl, fastCRW Scrape).
 
-Ní thugann Parallel Extract (`parallel-search`, an eochair API chéanna le Parallel Search) ach Markdown ar ais — is `400` é aon `format` eile — agus cuireann sé teorainn leis an ábhar ag 100,000 carachtar. Nuair nach féidir an spriocleathanach féin a bhaint, tuairiscíonn an córas réamhtheachtach é taobh istigh de HTTP 200; cuireann OmniRoute é sin i láthair mar `422` le teachtaireacht sheasta.
+Tugann Sliocht Comhthreomhar (`parallel-search`, eochair API céanna le Cuardach Comhuaineach) ar ais Markdown amháin — is `400` — é aon `format` eile agus cuireann sé caipín ar 100,000 carachtar. Nuair nach féidir an leathanach sprice féin a bhaint as, tuairiscíonn an réamhtheachtaire é laistigh de HTTP 200; dromchlaí OmniRoute sin mar `422` le teachtaireacht seasta.
 
-Ní thugann Keenable Fetch (`keenable-search`) ach Markdown ar ais freisin (is `400` é aon `format` eile) agus cuireann sé teorainn leis an ábhar ag 100,000 carachtar. Oibríonn sé gan eochair: úsáideann iarratas follasach `provider: "keenable-search"` gan nasc críochphointe gan eochair Keenable (teorainneacha ráta in aghaidh IP). Ní bhaineann eochair chumraithe ach na teorainneacha sin; ní úsáideann auto-select Keenable ach nuair atá eochair cumraithe.
+Filleann Keenable Fetch (`keenable-search`) Markdown amháin freisin (is `400` é aon `format` eile) agus cuireann sé caipín ar 100,000 carachtar. Oibríonn sé gan eochair: úsáideann iarratas sainráite `provider: "keenable-search"` gan aon nasc críochphointe gan eochair Keenable (teorainneacha an ráta in aghaidh an IP). Ní thógann eochair chumraithe ach na teorainneacha sin; Úsáideann auto-roghnú Keenable ach amháin nuair a bhíonn eochair cumraithe.
 
-| Modh | Conair          | Cur síos                                                     |
-| ---- | --------------- | ------------------------------------------------------------ |
-| POST | `/v1/web/fetch` | Faigh/scrios URL — bailíochtaíonn `v1WebFetchSchema` an corp |
+Ní fhilleann Epochal Fetch (`epochal-search`, eochair API céanna le Epochal Search) ach Markdown (is `400` é aon `format` eile) agus cuireann sé teorainn ar an ábhar ag caipín beir 100,000 carachtar OmniRoute( ceadaíonn sé suas le 1,000,000 `max_characters` in aghaidh an tsrutha). Seolann sé `Cache-Control: max-age=0, stale-if-error=0` agus mar sin iarrann sé léamh beo úr gan aon chúltaca stale; tagann léamh beo ar theip air ar ais mar `status: "error"` (neamhbhilleáilte in aghaidh an tsrutha) agus léarscáileanna chuig `502`. Tuairiscíonn sé an URL deiridh tar éis athsheolaidh (`final_url`, arna bhailíochtú mar HTTP( S ) ) mar `url`. I uathroghnú, téann `402` agus `429` (agus cineálacha `403` ar leibhéal an chuntais `spend_limit_reached`/`organization_suspended`, ath-mhapáilte go `402`) go dtí an chéad soláthraí eile; Ní thagann iarratais shainráite `provider` ar ais sa chomhthiomsú riamh, agus ní bhíonn bloic URL (`403 url_not_allowed`) ann. Cosnaíonn Cuardach Epochal $5/1k suas le 10 dtoradh móide $1/1k in aghaidh an toraidh os cionn 10 (`includedResults: 10`, `extraResultCost: 0.001`, `maxMaxResults: 20`, `defaultMaxResults: 5`) .
 
-**Fíordheimhniú:** Eochair API Bearer (`extractApiKey` + `isValidApiKey`). Cuirtear an beartas i bhfeidhm trí `enforceApiKeyPolicy`.
+| Modh | Conair          | Cur síos                                                              |
+| ---- | --------------- | --------------------------------------------------------------------- |
+| POST | `/v1/web/fetch` | comhlacht Fetch/scrape a URL — arna bhailíochtú ag `v1WebFetchSchema` |
 
-Úsáideann teaglamaí ainmnithe an [chonradh ródaithe `model`](#named-searchfetch-combinations)
-thuas, agus coimeádann siad na roghanna agus na freagraí a bhaineann go sonrach le fetch.
+**Údar:** Eochair API iompróra (`extractApiKey` + `isValidApiKey`). Beartas curtha i bhfeidhm trí `enforceApiKeyPolicy`.
 
-**Cúltaca feasach ar chuóta (#8297):** nuair nach dtugtar `provider` ná `model`, siúiltear an linn
-(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search` → `keenable-search`) in ord tosaíochta seasta (líon-ar-tús) — seachnaítear soláthraí atá teoranta ó thaobh ráta de ach atá cumraithe
-seachas an t-iarratas a ghearradh gearr, agus téann teip réamhtheachtach in-athdhéanta/cuóta
-(HTTP 429 i gcónaí; 402/403 i gcás sraitheanna saor in aisce ar nós cuóta Firecrawl/Tavily/TinyFish —
-ní hamhlaidh do Jina Reader, agus ní tharlaíonn sé riamh i gcás iarratas simplí 400 neamhbhailí) ar aghaidh chuig an
-chéad soláthraí inchreidiúnaithe eile nár triaileadh ag am an iarratais. Nuair a bhíonn gach soláthraí sa
-linn ídithe, seolann an críochphointe `429` amháin (le ceanntásc `Retry-After`)
-seachas an `400` cineálach a bhí ann roimhe seo. Nuair a iarrtar `provider` follasach, níl aon chúltaca ciúin ann — taispeánann soláthraí follasach atá teoranta ó thaobh ráta de nó atá ag teip a earráid féin (`429` má tá sé teoranta ó thaobh ráta de, nó stádas an chórais réamhtheachtaigh ar shlí eile).
+Úsáideann teaglamaí ainmnithe an [conradh ródaithe `model`](#named-searchfetch-combinations) thuas, chun roghanna agus freagraí a bhaineann go sonrach le beir a chaomhnú.
+
+**Quota-aware fallback (#8297):** when neither `provider` nor `model` is given, the pool (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `anysearch-search` → `nimble-search` → `parallel-search` → `keenable-search` → `deepseek-search` → `outcrawl` → `fastcrw`; `context7` and `aimlapi` answer only when a request names them) is walked in fixed priority order (fill-first) — a rate-limited-but-configured provider is skipped instead of short-circuiting the request, and a retryable/quota upstream failure (HTTP 429 always; 402/403 for Firecrawl/Tavily/TinyFish quota-style free tiers — not for Jina Reader, and never for a plain 400 bad request) falls through to the next untried credentialed provider at request time. When every provider in the pool is exhausted, the endpoint returns a single `429` (with a `Retry-After` header) instead of the previous generic `400`. When an explicit `provider` is requested, there is **no** silent fallback — a rate-limited or failing explicit provider surfaces its own error (`429` if rate-limited, otherwise the upstream status).
 
 ---
 
@@ -1372,53 +1301,42 @@ Freagraíonn OmniRoute do na trí chríochphointe bhainistíochta [CLIProxyAPI](
 
 ---
 
-## Deais & Bainistíocht
+## Painéal & Bainistíocht
 
-Níl bealaí bainistíochta (`/api/*` seachas auth/login poiblí) údaraithe ag
-gnáth-eochracha API tátail. Teaghlaigh dintiúr, scóip agus samplaí curl:
-[Bainistíocht Fhíordheimhnithe](../guides/MANAGEMENT-AUTH.md).
+Is iad bealaí bainistíochta (`/api/*` seachas auth/login poiblí ).** nach bhfuil** údaraithe ag eochracha API gnáth-thátal. Teaghlaigh dintiúir, scóip, agus samplaí curl: [Fíordheimhniú Bainistíochta](../guides/MANAGEMENT-AUTH.md).
 
 ### Fíordheimhniú
 
-| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                                                               |
-| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Logáil isteach                                                                                                                                                                                                                                                                                                                                            |
-| `/api/auth/logout`            | POST     | Logáil amach                                                                                                                                                                                                                                                                                                                                              |
-| `/api/settings/require-login` | GET/POST | Stádas logála isteach (GET, poiblí). Socraíonn POST an focal faire / athraíonn sé an socrú logála isteach: don oibreoir amháin nuair atá focal faire ann (seisiún deais, CLI logánta, nó logáil isteach díchumasaithe — faigheann eochracha API agus comharthaí `oma_` `403`); seolann seisiún deais `currentPassword` chun an focal faire a athsholáthar |
+| Críochphointe                 | Modh     | Cur síos                                                                                                                                                                                                                                                                                                                                            |
+| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | Logáil isteach                                                                                                                                                                                                                                                                                                                                      |
+| `/api/auth/logout`            | POST     | Lógó amach                                                                                                                                                                                                                                                                                                                                          |
+| `/api/settings/require-login` | GET/POST | Stádas logáil isteach (GET, poiblí). socraíonn POST an focal faire / scoránaigh logáil isteach: oibreoir-ach amháin nuair a bhíonn focal faire ann (seisiún painéal, CLI áitiúil , nó logáil isteach faoi mhíchumas — API eochracha agus `oma_` comharthaí a fháil `403`); seolann seisiún deais `currentPassword` chun an pasfhocal a athsholáthar |
 
-### Bainistíocht Soláthraithe
+### Bainistíocht Soláthraí
 
-| Endpoint                                | Method                    | Description                                                                                                                                                                    |
-| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/providers`                        | GET/POST                  | Liostaigh / cruthaigh soláthraithe                                                                                                                                             |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Bainistigh soláthraí                                                                                                                                                           |
-| `/api/providers/[id]/test`              | POST                      | Tástáil nasc an tsoláthraí                                                                                                                                                     |
-| `/api/providers/[id]/models`            | GET                       | Liostaigh samhlacha an tsoláthraí                                                                                                                                              |
-| `/api/providers/validate`               | POST                      | Bailíochtaigh cumraíocht an tsoláthraí                                                                                                                                         |
-| `/api/providers/bulk`                   | POST                      | Cuir eochracha API leis an mórchóir do sholáthraí AMHÁIN                                                                                                                       |
-| `/api/providers/import`                 | POST                      | Iompórtáil liosta ilchineálach soláthraithe ó chomhad CSV/JSON parsáilte (#6836); torthaí páirteacha teipe in aghaidh an ró                                                    |
-| `/api/provider-nodes*`                  | Various                   | Bainistíocht nóid soláthraithe                                                                                                                                                 |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Samhlacha saincheaptha agus sáruithe in aghaidh na samhla (cur leis, nuashonrú, folaigh/taispeáin, scrios)                                                                     |
-| `/api/provider-models/validate-and-add` | POST                      | Bailíochtú dian naisc, atá roghnach agus fíordheimhnithe ag bainistíocht, agus clárú adamhach samhla saincheaptha; féach [Bailíochtú samhlacha](../guides/MODEL-VALIDATION.md) |
+| Críochphointe                           | Modh                      | Cur síos                                                                                                                                                               |
+| --------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Liostaigh / cruthaigh soláthraithe                                                                                                                                     |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Bainistigh soláthraí                                                                                                                                                   |
+| `/api/providers/[id]/test`              | POST                      | Nasc soláthraí tástála                                                                                                                                                 |
+| `/api/providers/[id]/models`            | GET                       | Liostaigh samhlacha soláthraithe                                                                                                                                       |
+| `/api/providers/validate`               | POST                      | Bailíochtaigh cumraíocht an tsoláthraí                                                                                                                                 |
+| `/api/providers/bulk`                   | POST                      | Bulc-cuir eochracha API le haghaidh soláthraí ONE                                                                                                                      |
+| `/api/providers/import`                 | POST                      | Iompórtáil soláthraí ilchineálach LIST ó chomhad CSV/JSON parsáilte (#6836); torthaí páirt-theip in aghaidh an tsraithe                                                |
+| `/api/provider-nodes*`                  | Éagsúla                   | Bainistíocht nód soláthraí                                                                                                                                             |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Samhlacha saincheaptha agus sáruithe in aghaidh an mhúnla (cuir leis, nuashonraigh, hide/show, scrios)                                                                 |
+| `/api/provider-models/validate-and-add` | POST                      | Bailíochtú docht-naisc atá fíordheimhnithe ag an mbainistíocht agus clárú samhail-saincheaptha adamhach; féach [Samhail bailíochtaithe](../guides/MODEL-VALIDATION.md) |
 
-Maidir le Google AI Studio (`gemini`), ní athraíonn ainm samhla saincheaptha láimhe an lipéad taispeána ar an
-tsamhail chomhoiriúnach in `GET /v1/models` ach amháin nuair a fhógraíonn catalóg ghníomhach na fionnachtana í
-cheana féin. Ní fhoilsíonn lipéad a chur leis samhail atá ar iarraidh agus ní athraíonn sé na críochphointí ná na teorainneacha comharthaí atá ar fáil di.
+Maidir le Google AI Studio (`gemini`), athraíonn ainm samhail láimhe saincheaptha an lipéad taispeána ar an tsamhail chomhoiriúnaithe i `GET /v1/models` ach amháin nuair a fhógraíonn an chatalóg fionnachtana gníomhach é cheana féin. Má chuirtear lipéad leis, ní fhoilsítear samhail atá in easnamh ná ní athraíonn sé na críochphointí atá ar fáil ná na teorainneacha comharthaí.
 
-Maidir le samhlacha sioncronaithe/allmhairithe, glacann `PUT /api/provider-models` le `provider`, `modelId`, agus
-`maxOutputTokenOverride`: socraíonn slánuimhir dhearfach an uasteorainn aschuir comharthaí láimhe, agus glanann `null`
-í chun an réamhshocrú a athbhunú. Filleann `GET /api/provider-models?provider=<provider>` na luachanna seo in `modelOutputOverrides`, lena n-áirítear samhlacha gan ró shamhla saincheaptha. Úsáideann an sárú cumas rite `max_output_tokens` agus maireann sé tar éis athshioncrónaithe samhla. Cuireann leathanach an tsoláthraí atá comhoiriúnach le OpenAI na rialuithe céanna eagarthóireachta/glanta ar fáil agus marcálann sé samhlacha a bhfuil tacaíocht fhollasach fís acu.
+I gcás samhlacha synced/imported, glacann `PUT /api/provider-models` le `provider`, `modelId`, agus `maxOutputTokenOverride`: socraíonn slánuimhir dhearfach an caipín comhartha aschuir láimhe, agus glanann `null` é chun an réamhshocrú a athbhunú. Tugann `GET /api/provider-models?provider=<provider>` na luachanna seo ar ais i `modelOutputOverrides`, lena n-áirítear samhlacha gan tsraith shaincheaptha. Úsáideann an sáraithe an cumas am rite `max_output_tokens` agus maireann sé athshioncronú samhail. Tugann leathanach an tsoláthraí atá comhoiriúnach le OpenAI na samhlacha rialuithe agus marcanna edit/clear céanna le tacaíocht fís sainráite.
 
-Ar nód soláthraí comhoiriúnach, stórálann na cosáin scríofa (`POST`, `PUT`, `PATCH`, `DELETE` agus
-`/api/provider-models/validate-and-add`) aitheantóir na samhla mar aitheantóir lom aníos: má ghreamaítear aitheantóir ó liostú réimírthe, comhdhlúthaítear aon chruach tosaigh de réimíreanna an nóid féin, agus macallaíonn na freagraí an t-aitheantóir stóráilte. Stóráiltear aitheantóirí slaiseáilte na soláthraithe chanónacha (e.g. `nvidia/nemotron-…`) focal ar fhocal. Ní astaíonn `/v1/models` aitheantóir cruachta `<prefix>/<prefix>/<model>` riamh.
+Ar nód soláthraí comhoiriúnach, stórálann na cosáin scríobh (`POST`, `PUT`, `PATCH`, `DELETE` agus `/api/provider-models/validate-and-add`) an t-aitheantas samhail mar an t-aitheantas lom in aghaidh an tsrutha: tá id a greamaíodh ó liostú réimírithe tar éis titim ar aon chairn tosaigh de réimír an nód féin, agus macalla na freagraí an t-aitheantas stóráilte. Stóráiltear aitheantais slais na soláthraithe canónacha (m.sh. `nvidia/nemotron-…`) focal ar fhocal. Ní astaíonn `/v1/models` id `<prefix>/<prefix>/<model>` cruachta riamh.
 
-Glacann nóid shaincheaptha Chat Completions roghanna díliostála réasúnaíochta follasacha agus cuireann siad in oiriúint iad don inneall cúléadanach réamhtheachtach. Roghnaíonn tástáil naisc rathúil rialtáin theimpléad comhrá go huathoibríoch do gach aitheantas beacht samhla
-a bhfuil luach aitheanta `owned_by` cruthaithe ag a iontráil `/models`: `vllm`, `sglang`, nó `llamacpp`.
-Féadfaidh cumhdaigh thrédhearcacha atá comhoiriúnach le OpenAI an iontráil bhunaidh samhla a choinneáil taobh istigh d’ábhar neadaithe
-`openai`; leanann an bhrath suas le trí cinn de na cumhdaigh sin. Coinníonn samhlacha a bhfuil úinéireacht ar iarraidh, anaithnid nó contrártha acu iompar gnáth OpenAI. Athúsáideann an bhrath an t-iarratas catalóige atá ann cheana,
-ní ghineann sí aon chomharthaí comhlánaithe, agus déantar í neamhbhailí nuair a athraíonn críochphointe an naisc.
+Déanann nóid Críochnaithe Comhrá Saincheaptha roghanna diúltaithe réasúnaíochta follasacha a oiriúnú don inneall réamhtheachtacha. Roghnaíonn tástáil naisc rathúil rialuithe comhrá-teimpléad go huathoibríoch do gach samhail chruinn ID a gcruthaíonn a iontráil `/models` luach `owned_by` aitheanta: `vllm`, `sglang`, nó `llamacpp`. Féadfaidh cumhdaigh thrédhearcacha atá comhoiriúnach le OpenAI iontráil bhunaidh na samhla a chaomhnú taobh istigh de réad neadaithe `openai` ; leanann braite suas le trí chlúdach den sórt sin. Coinníonn múnlaí le húinéireacht in easnamh, anaithnid nó contrártha iompar gnáth OpenAI. Déanann braite an t-iarratas catalóige reatha a athúsáid, ní ghineann sé aon chomharthaí críochnaithe, agus déantar é a neamhbhailiú nuair a athraíonn críochphointe an cheangail.
 
-Chun an t-iompar a shocrú d’inneall cúléadanach nach nochtann na meiteashonraí sin, bain úsáid as an API nuashonraithe soláthraí pháirtigh atá ann cheana:
+Chun an t-iompar a phionnáil le haghaidh inneall nach nochtar na meiteashonraí sin, úsáid an nuashonrú páirtsholáthraí reatha API:
 
 ```json
 {
@@ -1428,94 +1346,91 @@ Chun an t-iompar a shocrú d’inneall cúléadanach nach nochtann na meiteashon
 }
 ```
 
-Seol an corp sin le `PUT /api/providers/<connection-id>`. Ar an nasc sin, seoltar iarracht réasúnaíochta fhollasach de `none` mar `chat_template_kwargs.thinking=false` agus
-`chat_template_kwargs.enable_thinking=false`. Fanann luachanna teimpléid dhúchasacha follasacha mar údarásach
-mura gcuireann riail réasúnaíochta ar thaobh an fhreastalaí iarracht i bhfeidhm. Ní chuirtear an socrú i bhfeidhm ach nuair a sheolann nasc saincheaptha atá comhoiriúnach le OpenAI corp Chat Completions; coinníonn iarratais Responses agus gnáthsholáthraithe a gcruth iarratais dúchais. Socraigh `reasoningControl` go `openai` chun gnáthsheachadadh `reasoning_effort` OpenAI a fhorchur, nó fág ar lár é/socraigh go `null` é chun brath uathoibríoch a úsáid.
+Seol an corp sin le `PUT /api/providers/<connection-id>`. Ar an nasc sin, seoltar iarracht réasúnaíochta sainráite `none` mar `chat_template_kwargs.thinking=false` agus `chat_template_kwargs.enable_thinking=false`. Fanann luachanna teimpléad dúchasacha sainráite údarásach ach amháin má chuireann riail réasúnaíochta ar thaobh an fhreastalaí iarracht. Ní bheidh feidhm ag an socrú ach amháin nuair a sheolann nasc saincheaptha OpenAI-comhoiriúnach comhlacht Críochnaithe Comhrá; Coinníonn iarratais ar fhreagraí agus gnáthsholáthraithe a gcruth iarratais dúchais. Socraigh `reasoningControl` go `openai` chun pas a fháil gnáth- OpenAI `reasoning_effort`, nó fág ar lár it/set go `null` chun brath uathoibríoch a úsáid.
 
-Díchumasaítear smaointeoireacht dhúchasach de réir réamhshocraithe in iarratais aicmitheora uathmhóid Claude Code nuair nach bhfuil rialtáin réasúnaíochta follasacha iontu. Úsáideann an bhrath marcóir córais an aicmitheora in iarratais i bhformáid Claude, seachas ainmneacha samhlacha nó teorainneacha comhlánaithe. Coinníonn rialtáin fhollasacha choirp, ceanntásca iarrachta/smaointeoireachta tacaithe, rialacha ródaithe, agus iarracht réitithe na samhla a dtosaíochtaí reatha. Coinníonn an dá chéim aicmitheora a leideanna, a dteorainneacha comhlánaithe, a seichimh stad, agus fíorbhreithiúnais cheada an innill chúléadaigh; is féidir leis an dara céim fós a réasúnaíocht infheicthe iarrtha a tháirgeadh mar ghnáth-théacs.
+Iarrann aicmitheoir uathmhód Claude Cód smaointeoireacht dhúchasach réamhshocraithe do dhaoine faoi mhíchumas nuair nach bhfuil aon rialuithe soiléire réasúnaíochta iontu. Úsáideann braite marcóir córais an aicmitheora in iarratais i bhformáid Claude, ní ainmneacha samhlacha nó teorainneacha críochnaithe. Coinníonn rialuithe comhlachta sainráite, ceanntásca effort/thinking tacaithe, rialacha ródaithe, agus iarracht samhail réitithe an tosaíocht atá acu faoi láthair. Coinníonn an dá chéim aicmitheora a leideanna, teorainneacha críochnaithe, seichimh stadanna, agus fíoraisc cheada réamhtheachtacha; is féidir leis an dara céim an réasúnaíocht infheicthe iarrtha a thabhairt ar aird mar ghnáth-théacs.
 
-### Sreafaí OAuth
+### OAuth Sreabhadh
 
-| Críochphointe                    | Modh    | Cur síos                                       |
-| -------------------------------- | ------- | ---------------------------------------------- |
-| `/api/oauth/[provider]/[action]` | Éagsúil | OAuth a bhaineann go sonrach leis an soláthraí |
+| Críochphointe                    | Modh    | Cur síos                                  |
+| -------------------------------- | ------- | ----------------------------------------- |
+| `/api/oauth/[provider]/[action]` | Éagsúla | OAuth a bhaineann go sonrach le soláthraí |
 
-### Ródú agus Cumraíocht
+### Ródú & Cumraíocht
 
-| Críochphointe         | Modh     | Cur síos                                 |
-| --------------------- | -------- | ---------------------------------------- |
-| `/api/models`         | GET/PUT  | Liosta samhlacha / nuashonrú ailias      |
-| `/api/models/alias`   | GET/POST | Ailiasanna samhlacha                     |
-| `/api/models/catalog` | GET      | Gach samhail de réir soláthraí + cineáil |
-| `/api/combos*`        | Éagsúil  | Bainistiú teaglamaí                      |
-| `/api/keys*`          | Éagsúil  | Bainistiú eochracha API                  |
-| `/api/pricing`        | GET      | Praghsáil samhlacha                      |
+| Críochphointe         | Modh           | Cur síos                                      |
+| --------------------- | -------------- | --------------------------------------------- |
+| `/api/models`         | GET/PUT        | Liosta samhail / nuashonrú ailias             |
+| `/api/models/alias`   | GET/PUT/DELETE | Ailiasanna múnla                              |
+| `/api/models/catalog` | GET            | Gach samhlacha de réir an tsoláthraí cineál + |
+| `/api/combos*`        | Éagsúla        | Bainistíocht teaglama                         |
+| `/api/keys*`          | Éagsúla        | API bainistíochta eochair                     |
+| `/api/pricing`        | GET            | Praghsanna samhail                            |
 
-#### Bunús teorainneacha na samhla
+#### Foinse teorainn mhúnla
 
-Cuireann `GET /api/models?withLimits=1` (agus `true` freisin; coinníonn `0`/`false` nó é a fhágáil ar lár an pálasta réamhshocraithe gan athrú) `contextWindow`, `maxInputTokens`, `maxOutputTokens` agus réad `capsSource` le gach ró samhla. Ainmníonn `capsSource` an riail a sholáthair gach teorainn, ionas gur féidir teorainn iontasach (mar shampla 128k ar shamhail 1M) a rianú go dtí a bunús. Is ionann na luachanna réitithe agus na cinn a úsáideann an ródú; ní chuireann an bhratach ach réimsí leis agus ní athraíonn sí luach ar bith riamh. Diúltaítear d’aon luach eile de `withLimits` le `400`.
+`GET /api/models?withLimits=1` ( freisin `true`; `0`/`false` nó má fhágtar ar lár é coinníonn sé an pálasta réamhshocraithe gan athrú) cuireann `contextWindow`, `maxInputTokens`, `maxOutputTokens` agus `capsSource` réad le gach sraith samhail. Ainmníonn `capsSource` an riail a sholáthair gach teorainn, mar sin is féidir teorainn iontasach (mar shampla 128k ar mhúnla 1M) a rianú dá bhunús. Is ionann na luachanna réitithe agus úsáidí ródaithe; ní chuireann an bhratach ach réimsí agus ní athraíonn sé luach riamh. Diúltaítear aon luach `withLimits` eile le `400`.
 
-| Luach `capsSource`                           | Bunús                                                                 |
-| -------------------------------------------- | --------------------------------------------------------------------- |
-| `override:context`                           | Sárú marthanach ar fhuinneog chomhthéacs (`model_context_overrides`)  |
-| `override:max_input` / `override:max_output` | Sárú cumais marthanach `max_input_tokens` / `max_output_tokens`       |
-| `static-authoritative:<provider>/<model>`    | Tábla statach údarásach na bhfuinneog comhthéacs                      |
-| `synced:<provider>/<model>`                  | Ró cumais sioncronaithe ó models.dev                                  |
-| `registry:<provider>/<model>`                | Iontráil i gclárlann an tsoláthraí                                    |
-| `spec:<model>`                               | Sonraíocht statach na samhla                                          |
-| Réimír `effort-base:`                        | Ró a fuarthas ar iasacht ó bhunsamhail leagain a bhfuil iarracht inti |
-| `none`                                       | Ní dhearbhaíonn aon fhoinse an teorainn (is é `null` an luach)        |
+| luach `capsSource`                           | Bunús                                                                |
+| -------------------------------------------- | -------------------------------------------------------------------- |
+| `override:context`                           | Sárú comhthéacs-fuinneog fós (`model_context_overrides`)             |
+| `override:max_input` / `override:max_output` | Sáraíonn cumas `max_input_tokens` / `max_output_tokens` fós          |
+| `static-authoritative:<provider>/<model>`    | Comhthéacs-fuinneog tábla údarásach statach                          |
+| `synced:<provider>/<model>`                  | samhlacha.dev as a chéile cumas sioncronaithe                        |
+| `registry:<provider>/<model>`                | Iontráil clárlainne soláthraí                                        |
+| `spec:<model>`                               | Sonrú múnla statach                                                  |
+| réimír `effort-base:`                        | As a chéile a fuarthas ar iasacht ón mbunmhúnla d'athróg iarmhírithe |
+| `none`                                       | Ní dhearbhaíonn foinse ar bith an teorainn ( `null` an luach )       |
 
-Cur i bhfeidhm: `getResolvedModelCapabilitiesWithLimitSources()` in `src/lib/modelCapabilities.ts`
-agus na slabhraí tosaíochta in `src/lib/modelCapabilityLimits.ts`.
+Cur i bhfeidhm: `getResolvedModelCapabilitiesWithLimitSources()` i `src/lib/modelCapabilities.ts` agus na slabhraí tosaíochta i `src/lib/modelCapabilityLimits.ts`.
 
-### Úsáid agus Anailísíocht
+### Úsáid & Anailísíocht
 
-| Críochphointe                    | Modh            | Cur síos                                                                                                                                                                                                                                                                                                                                                        |
-| -------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | Stair úsáide                                                                                                                                                                                                                                                                                                                                                    |
-| `/api/usage/logs`                | GET             | Logaí úsáide                                                                                                                                                                                                                                                                                                                                                    |
-| `/api/usage/request-logs`        | GET             | Logaí ar leibhéal na n-iarratas                                                                                                                                                                                                                                                                                                                                 |
-| `/api/usage/[connectionId]`      | GET             | Úsáid in aghaidh an naisc                                                                                                                                                                                                                                                                                                                                       |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Buiséid teorainneacha comhartha in aghaidh eochrach API                                                                                                                                                                                                                                                                                                         |
-| `/api/usage/model-latency-stats` | GET             | Comhiomlán rollach ar mhoilleanna in aghaidh an tsoláthraí/an mhúnla (meán/p50/p95/p99, ráta ratha); scagairí: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                  |
-| `/api/usage/cache-health`        | GET             | Achoimre ar shláinte taisce na leideanna thar `call_logs` — cóimheas scríofa/léite, dáileadh mhéid na scríbhinní p50/p90/p99, tiúchan na scríbhinní troma, miondealú in aghaidh an mhúnla, agus breithiúnas `healthy`/`degraded`/`thrash`/`no-data`; paraiméadair iarratais `range` (`1h`\|`24h`\|`7d`\|`30d`, réamhshocrú `24h`) agus `model` roghnach (#8827) |
+| Críochphointe                    | Modh            | Cur síos                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Stair úsáide                                                                                                                                                                                                                                                                                                                        |
+| `/api/usage/logs`                | GET             | Logaí úsáide                                                                                                                                                                                                                                                                                                                        |
+| `/api/usage/request-logs`        | GET             | Logaí leibhéal iarratais                                                                                                                                                                                                                                                                                                            |
+| `/api/usage/[connectionId]`      | GET             | Úsáid in aghaidh an naisc                                                                                                                                                                                                                                                                                                           |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Per-API-eochair-buiséid-teorainn comharthaí                                                                                                                                                                                                                                                                                         |
+| `/api/usage/model-latency-stats` | GET             | Comhiomlán latency per-provider/model rollta (avg/p50/p95/p99, ráta ratha); scagairí: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                               |
+| `/api/usage/cache-health`        | GET             | Achoimre sláinte pras-taisce thar chóimheas `call_logs` — write/read, dáileadh méid scríofa p50/p90/p99, tiúchan trom-scríobh, scoilt in aghaidh an mhúnla, agus fíorasc `healthy`/`degraded`/`thrash`/`no-data` ; paraiméadair cheiste `range` (`1h`\| `24h`\| `7d`\| `30d`, `24h` réamhshocraithe ) agus `model` roghnach (#8827) |
 
-### Ceadanna eochrach API
+### API eochair ceadanna
 
-Nuashonraíonn `PATCH /api/keys/{id}` ceadanna eochrach atá ann cheana. Cosúil le gach bealach `/api/keys*`, teastaíonn údarú bainistíochta uaidh (féach [Fíordheimhniú Bainistíochta](../guides/MANAGEMENT-AUTH.md)), ní eochair thátail. Ná seol ach na réimsí is mian leat a athrú; diúltaítear d’iarratas nach bhfuil aon cheann acu ann le `No valid fields to update`. Sainmhínítear na réimsí inghlactha le `updateKeyPermissionsSchema` in `src/shared/validation/schemas/keys.ts`.
+Déanann `PATCH /api/keys/{id}` ceadanna eochrach reatha a nuashonrú. Cosúil le gach bealach `/api/keys*` teastaíonn údarú bainistíochta uaidh (féach [Fíordheimhniú Bainistíochta](../guides/MANAGEMENT-AUTH.md) ), ní eochair tátail. Ná seol ach na réimsí is mian leat a athrú; ní dhiúltaítear iarratas nach bhfuil aon cheann acu le `No valid fields to update`. Sainmhínítear na réimsí glactha ag `updateKeyPermissionsSchema` in `src/shared/validation/schemas/keys.ts`.
 
-| Réimse                                      | Cineál                                                                        | Nótaí                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | teaghrán, 1-200 carachtar                                                     |                                                                                                                                                                                                                                                                                                                                              |
-| `isActive`                                  | boolean                                                                       |                                                                                                                                                                                                                                                                                                                                              |
-| `isBanned`                                  | boolean                                                                       |                                                                                                                                                                                                                                                                                                                                              |
-| `expiresAt`                                 | dáta agus am ISO 8601 nó `null`                                               | Glanann `null` an t-éaga                                                                                                                                                                                                                                                                                                                     |
-| `modelAccessMode`                           | `all` \| `restricted`                                                         | Caithfidh `allowedModels` a bheith folamh nuair atá an mód `all`                                                                                                                                                                                                                                                                             |
-| `allowedModels`, `blockedModels`            | eagar teaghrán, suas le 1000                                                  |                                                                                                                                                                                                                                                                                                                                              |
-| `allowedCombos`                             | sraith teaghráin, suas le 500                                                 | Is féidir geataí a cheanglaíonn an eochair a ghlaoch; tá samhlacha díreacha á rialú ag `modelAccessMode` / `allowedModels`. Lasmuigh de chríochphointí comhrá, ní dhíolmhaíonn léarscáiliú samhail-go-comb samhail ó `allowedModels`                                                                                                         |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                         | Caithfidh `allowedConnections` a bheith neamhfholamh nuair atá `restricted` agus folamh nuair atá `all`                                                                                                                                                                                                                                      |
-| `allowedConnections`                        | eagar UUIDanna, suas le 100                                                   |                                                                                                                                                                                                                                                                                                                                              |
-| `allowAutoCombos`                           | boolean                                                                       | Diúltaíonn `false` d’iarratais ar shamhlacha `auto/*` leis an eochair seo; ceadaítear eochracha nár shocraigh é riamh                                                                                                                                                                                                                        |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                                 | An méid a liostaíonn `GET /v1/models` don eochair seo (teaglamaí amháin, samhlacha amháin, nó an dá cheann); ní athraíonn sé na rudaí a fhéadfaidh an eochair a ghlaoch                                                                                                                                                                      |
-| `forcedModel`                               | teaghrán suas le 300 carachtar, nó `null`                                     | Treoraíonn sé iarratais chomhrá chuig an tsamhail/teaglaim seo, in áit `X-Route-Model` agus `body.model`; tá feidhm fós ag teorainneacha na heochrach                                                                                                                                                                                        |
-| `noLog`, `autoResolve`                      | boolean                                                                       |                                                                                                                                                                                                                                                                                                                                              |
-| `throttleDelayMs`                           | slánuimhir, 0-300000                                                          |                                                                                                                                                                                                                                                                                                                                              |
-| `maxSessions`                               | slánuimhir, 0-10000                                                           |                                                                                                                                                                                                                                                                                                                                              |
-| `rateLimits`                                | eagar de `{ limit, window }` (slánuimhreacha dearfacha, suas le 50) nó `null` | Glanann `null` na teorainneacha                                                                                                                                                                                                                                                                                                              |
-| `accessSchedule`                            | réad sceidil nó `null`                                                        | Glanann `null` an sceideal                                                                                                                                                                                                                                                                                                                   |
-| `scopes`                                    | eagar teaghrán, suas le 32                                                    |                                                                                                                                                                                                                                                                                                                                              |
-| `allowedEndpoints`                          | eagar teaghrán, suas le 20                                                    |                                                                                                                                                                                                                                                                                                                                              |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                            |                                                                                                                                                                                                                                                                                                                                              |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                          | Féach [Seachbhóthar taisce in aghaidh na heochrach](#per-key-cache-bypass)                                                                                                                                                                                                                                                                   |
-| `compressionEnabled`                        | booleach                                                                      |                                                                                                                                                                                                                                                                                                                                              |
-| `codexServiceMode`                          | ceann de mhóid seirbhíse Codex                                                |                                                                                                                                                                                                                                                                                                                                              |
-| `disableNonPublicModels`                    | booleach                                                                      |                                                                                                                                                                                                                                                                                                                                              |
-| `allowUsageCommand`                         | booleach                                                                      |                                                                                                                                                                                                                                                                                                                                              |
-| `usageLimitEnabled`                         | booleach                                                                      |                                                                                                                                                                                                                                                                                                                                              |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | uimhir >= 0 nó `null`                                                         |                                                                                                                                                                                                                                                                                                                                              |
-| `fiveHourUsageLimitUsd`                     | uimhir >= 0 nó `null`                                                         | Buiséad rollach USD 5 huaire an chloig, curtha i bhfeidhm ar nós na dteorainneacha laethúla agus seachtainiúla (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). Is é `retry-after` an t-am a rachaidh an caiteachas is sine sa bhfuinneog in éag, rud a d’fhéadfadh eochair atá i bhfad os cionn a teorann a choinneáil blocáilte fós. |
-| `chaosModeEnabled`                          | booleach                                                                      |                                                                                                                                                                                                                                                                                                                                              |
+| Réimse                                      | Cineál                                                                 | Nótaí                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`                                      | teaghrán, 1-200 chars                                                  |                                                                                                                                                                                                                                                                                                                                                                    |
+| `isActive`                                  | Boole                                                                  |                                                                                                                                                                                                                                                                                                                                                                    |
+| `isBanned`                                  | Boole                                                                  |                                                                                                                                                                                                                                                                                                                                                                    |
+| `expiresAt`                                 | am dáta ISO 8601 nó `null`                                             | Glanann `null` an dul in éag                                                                                                                                                                                                                                                                                                                                       |
+| `modelAccessMode`                           | `all` \| `restricted`                                                  | Caithfidh `allowedModels` a bheith folamh nuair atá an modh `all`                                                                                                                                                                                                                                                                                                  |
+| `allowedModels`, `blockedModels`            | sraith teaghráin, suas le 1000                                         |                                                                                                                                                                                                                                                                                                                                                                    |
+| `allowedCombos`                             | sraith teaghráin, suas le 500                                          | Is féidir geataí a cheanglaíonn an eochair a ghlaoch; tá samhlacha díreacha á rialú ag `modelAccessMode` / `allowedModels`. Lasmuigh de chríochphointí comhrá, ní dhíolmhaíonn léarscáiliú samhail-go-comb samhail ó `allowedModels`                                                                                                                               |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                  | Caithfidh `allowedConnections` a bheith neamhfholamh nuair a `restricted` agus folamh nuair a `all`                                                                                                                                                                                                                                                                |
+| `allowedConnections`                        | sraith UUIDs, suas le 100                                              |                                                                                                                                                                                                                                                                                                                                                                    |
+| `allowAutoCombos`                           | Boole                                                                  | diúltaíonn `false` iarratais ar mhúnlaí `auto/*` leis an eochair seo; ní cheadaítear eochracha nár shocraigh riamh é                                                                                                                                                                                                                                               |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                          | Cad a liostaíonn `GET /v1/models` don eochair seo (combos amháin, samhlacha amháin, nó an dá cheann); ní athraíonn sé cad a ghlaonn an eochair                                                                                                                                                                                                                     |
+| `forcedModel`                               | teaghrán suas le 300 chars, nó `null`                                  | Iarratais comhrá Bealaí chuig an model/combo, thar `X-Route-Model` agus `body.model`; tá teorainneacha na heochrach fós i bhfeidhm                                                                                                                                                                                                                                 |
+| `noLog`, `autoResolve`                      | Boole                                                                  |                                                                                                                                                                                                                                                                                                                                                                    |
+| `throttleDelayMs`                           | slánuimhir, 0-300000                                                   |                                                                                                                                                                                                                                                                                                                                                                    |
+| `maxSessions`                               | slánuimhir, 0-10000                                                    |                                                                                                                                                                                                                                                                                                                                                                    |
+| `rateLimits`                                | sraith de `{ limit, window }` (sláine dearfacha, suas le 50) nó `null` | Glanann `null` na teorainneacha                                                                                                                                                                                                                                                                                                                                    |
+| `accessSchedule`                            | réad sceideal nó `null`                                                | Glanann `null` an sceideal                                                                                                                                                                                                                                                                                                                                         |
+| `scopes`                                    | sraith teaghráin, suas le 32                                           |                                                                                                                                                                                                                                                                                                                                                                    |
+| `allowedEndpoints`                          | sraith teaghráin, suas le 20                                           |                                                                                                                                                                                                                                                                                                                                                                    |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                     |                                                                                                                                                                                                                                                                                                                                                                    |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                   | Féach [seachbhóthar taisce Per-eochair](#per-key-cache-bypass)                                                                                                                                                                                                                                                                                                     |
+| `compressionEnabled`                        | Boole                                                                  |                                                                                                                                                                                                                                                                                                                                                                    |
+| `codexServiceMode`                          | ceann de na modhanna seirbhíse Codex                                   |                                                                                                                                                                                                                                                                                                                                                                    |
+| `disableNonPublicModels`                    | Boole                                                                  |                                                                                                                                                                                                                                                                                                                                                                    |
+| `allowUsageCommand`                         | Boole                                                                  |                                                                                                                                                                                                                                                                                                                                                                    |
+| `usageLimitEnabled`                         | Boole                                                                  |                                                                                                                                                                                                                                                                                                                                                                    |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | uimhir >= 0 nó `null`                                                  |                                                                                                                                                                                                                                                                                                                                                                    |
+| `fiveHourUsageLimitUsd`                     | uimhir >= 0 nó `null`                                                  | Buiséad USD 5 uair an chloig rollta, arna fhorfheidhmiú cosúil leis na teorainneacha laethúla agus seachtainiúla (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). Is éard atá i gceist le `retry-after` ná nuair a théann an caiteachas is sine sa bhfuinneog in aois, rud a fhágann gur féidir eochair a fhágáil i bhfad os cionn na teorann fós faoi bhac. |
+| `chaosModeEnabled`                          | Boole                                                                  |                                                                                                                                                                                                                                                                                                                                                                    |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1526,185 +1441,169 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Socruithe
 
-| Críochphointe                         | Modh          | Cur síos                                                                                                                                                                                                                                                                                                                               |
-| ------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | Socruithe ginearálta. Teastaíonn `currentPassword` agus dintiúr oibreora ó eochracha an bheartais slándála (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) — faigheann eochracha API agus comharthaí `oma_` `403`; teastaíonn scóip rochtana `admin` ón gcomhartha rochtana le haghaidh gach athraithe |
-| `/api/settings/proxy`                 | GET/PUT       | Cumraíocht seachfhreastalaí líonra                                                                                                                                                                                                                                                                                                     |
-| `/api/settings/proxy/test`            | POST          | Tástáil a dhéanamh ar an nasc leis an seachfhreastalaí                                                                                                                                                                                                                                                                                 |
-| `/api/settings/ip-filter`             | GET/PUT       | Liosta ceadaithe/liosta blocála IP                                                                                                                                                                                                                                                                                                     |
-| `/api/settings/thinking-budget`       | GET/PUT       | Mód athscríofa **iarratais** smaointeoireachta/réasúnaithe (pas tríd / uathbhaint / saincheaptha / oiriúnaitheach). Neamhspleách ar chomhbhrú. Féach [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                                               |
-| `/api/settings/system-prompt`         | GET/PUT       | Leid chórais dhomhanda                                                                                                                                                                                                                                                                                                                 |
-| `/api/settings/compression`           | GET/PUT       | Cumraíocht chomhbhrúite dhomhanda                                                                                                                                                                                                                                                                                                      |
-| `/api/settings/purge-request-history` | POST          | Glan sraitheanna loga na n-iarratas agus déantáin loga glaonna áitiúla                                                                                                                                                                                                                                                                 |
+| Críochphointe                         | Modh          | Cur síos                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | Socruithe ginearálta. Is gá eochracha slándála-polasaí (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) `currentPassword` agus oibreoir dintiúir — API eochracha agus comharthaí `oma_` a fháil `403`; Teastaíonn raon feidhme comharthaí rochtana `admin` do gach sóchán |
+| `/api/settings/proxy`                 | GET/PUT       | Cumraíocht seachfhreastalaí líonra                                                                                                                                                                                                                                                                       |
+| `/api/settings/proxy/test`            | POST          | Tástáil nasc seachfhreastalaí                                                                                                                                                                                                                                                                            |
+| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                                                                   |
+| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** iarraidh** modh athscríobh (passthrough / auto-stiall / saincheaptha / oiriúnaitheach). Neamhspleách ar chomhbhrú. Féach [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                        |
+| `/api/settings/system-prompt`         | GET/PUT       | Córas domhanda leid                                                                                                                                                                                                                                                                                      |
+| `/api/settings/compression`           | GET/PUT       | Cumraíocht dhomhanda comhbhrú                                                                                                                                                                                                                                                                            |
+| `/api/settings/purge-request-history` | POST          | Glan sraitheanna loga iarratais agus déantáin loga glaonna áitiúla                                                                                                                                                                                                                                       |
 
-### Comhthéacs agus Comhbhrú
+### Comhthéacs & Comhbhrú
 
 | Críochphointe                          | Modh           | Cur síos                                                                                                  |
 | -------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | Réamhamharc ar chomhbhrú as/éadrom/caighdeánach/ionsaitheach/ultra/RTK/cruachta                           |
-| `/api/compression/language-packs`      | GET            | Liosta de na pacáistí teanga Caveman atá ar fáil                                                          |
-| `/api/compression/rules`               | GET            | Liosta de mheiteashonraí rialacha Caveman                                                                 |
-| `/api/context/caveman/config`          | GET/PUT        | Ailias do shocruithe a bhaineann go sonrach le Caveman                                                    |
-| `/api/context/rtk/config`              | GET/PUT        | Socruithe a bhaineann go sonrach le RTK, lena n-áirítear scagairí saincheaptha agus coinneáil aschuir amh |
-| `/api/context/rtk/filters`             | GET            | Catalóg scagairí RTK agus diagnóisic scagairí saincheaptha                                                |
-| `/api/context/rtk/test`                | POST           | Réamhamharc/tástáil RTK a rith i gcoinne pálasta téacs                                                    |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Aschur amh coinnithe agus athdhéanta a léamh de réir aitheantóir pointeora                                |
-| `/api/context/combos`                  | GET/POST       | Liosta/cruthú teaglamaí comhbhrúite                                                                       |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Sonraí nuashonraithe/scriosta teaglama comhbhrúite                                                        |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Teaglamaí comhbhrúite a shannadh do theaglamaí ródaithe                                                   |
-| `/api/context/analytics`               | GET            | Ailias anailísíochta comhbhrúite                                                                          |
+| `/api/compression/preview`             | POST           | Réamhamharc comhbhrú off/lite/standard/aggressive/ultra/RTK/stacked                                       |
+| `/api/compression/language-packs`      | GET            | Déan liosta de na pacáistí teanga Caveman atá ar fáil                                                     |
+| `/api/compression/rules`               | GET            | Liostaigh meiteashonraí riail Caveman                                                                     |
+| `/api/context/caveman/config`          | GET/PUT        | Ailias socruithe a bhaineann go sonrach le Caveman                                                        |
+| `/api/context/rtk/config`              | GET/PUT        | Socruithe a bhaineann go sonrach le RTK, lena n-áirítear scagairí saincheaptha agus coinneáil amh-aschuir |
+| `/api/context/rtk/filters`             | GET            | catalóg scagaire RTK agus diagnóisic saincheaptha-scagaire                                                |
+| `/api/context/rtk/test`                | POST           | Rith RTK preview/test i gcoinne ualach pá téacs                                                           |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Léigh an t-aschur amh athcheartaithe le haitheantas an phointeora                                         |
+| `/api/context/combos`                  | GET/POST       | Comhbhrú teaglama list/create                                                                             |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Comhbhrú teaglama detail/update/delete                                                                    |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Sann combos comhbhrú do combos ródaithe                                                                   |
+| `/api/context/analytics`               | GET            | Ailias anailíse comhbhrú                                                                                  |
 
 ### Monatóireacht
 
-| Críochphointe                        | Modh       | Cur síos                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Rianú seisiún gníomhach                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/rate-limits`                   | GET        | Teorainneacha ráta in aghaidh an chuntais                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/monitoring/health`             | GET        | Seiceáil sláinte + achoimre soláthraithe (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Áirítear sa radharc bainistíochta `credentialHealth`: scálairí taisce na dtástálacha, `failedConnections` nuair a bhíonn `failed>0`, agus `staleDbNonOkCount` (`test_status` greamaitheach SQLite, ní an tomhsaire). Féach [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | Staitisticí taisce / glanadh                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `/api/modality-bridge/stats`         | GET        | `attempts`, rathuithe/`bridged`, teipeanna, amas taisce, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` arna shloinneadh i samplaí, agus am na húsáide deiridh (athshocraítear ar atosú; fíordheimhniú bainistíochta)                                                                                                                                                                                                                   |
-| `/api/modality-bridge/video/runtime` | GET        | Seiceáil dhian ar loopback iontaofa roimh fhíordheimhniú/bhriogadh bainistíochta; infhaighteacht agus leaganacha FFmpeg/ffprobe glanta (no-store)                                                                                                                                                                                                                                                                                               |
-| `/api/modality-bridge/video/extract` | POST       | Bróicéir beart inmheánach fíordheimhnithe ar loopback iontaofa; ionchur 50 MiB, scuaine theoranta/aschur 32 MiB, toilleadh `503`, dícheangal `499`, spriocam `504`; ní API uaslódála poiblí é                                                                                                                                                                                                                                                   |
+| Críochphointe                        | Modh       | Cur síos                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/sessions`                      | GET        | Rianú seisiún gníomhach                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `/api/rate-limits`                   | GET        | Teorainneacha ráta in aghaidh an chuntais                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/monitoring/health`             | GET        | Seiceáil sláinte achoimre soláthraí + (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Áirítear leis an dearcadh bainistíochta `credentialHealth`: scálaí taiscéalaíochta-taisce, `failedConnections` nuair a bhíonn `failed>0`, agus `staleDbNonOkCount` (SQLite `test_status` greamaitheach , ní an tslat tomhais). Féach [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | Staitisticí taisce / soiléir                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `/api/modality-bridge/stats`         | GET        | `attempts` i gcuimhne , rath /`bridged`, teipeanna, amais taisce, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` ainmnithe samplach , agus am úsáide deireanaí (athshocrú ar atosú; údarás bainistíochta)                                                                                                                                                                                                                                      |
+| `/api/modality-bridge/video/runtime` | GET        | Seiceáil dhian iontaofa-lúb roimh an mbainistíocht auth/probe; infhaighteacht agus leaganacha sláintíochta FFmpeg/ffprobe (gan siopa)                                                                                                                                                                                                                                                                                                                  |
+| `/api/modality-bridge/video/extract` | POST       | Bróicéir beart iontaofa-lúb-loopback fíordheimhnithe; 50 ionchur MiB, aschur teorannaithe queue/32 MiB, cumas `503`, dícheangal `499`, spriocdháta `504` ; Ní uaslódáil poiblí API                                                                                                                                                                                                                                                                     |
 
 Áirítear leis an bhfreagra sláinte bainistíochta `resourcePressure` le déine agus cúis an gharda, na cóimheasa cuimhne sampláilte is déanaí agus luachanna PSI `avg10`, comhaireamh marthanach-sampla, agus tairseacha éifeachtacha.
 
-### Miondealú frámaí físeáin
+### Íoslódáil an fráma físeán
 
-Léann `GET /api/v1/video-bridge/drilldown` hanla teimhneach atá ceangailte le tionónta agus a chuirtear ar ais in
-`x-omniroute-video-drilldown` tar éis iarratas ar an Droichead Físeáin a thoilíodh go sainráite.
-Éilíonn léamha agus `DELETE` araon eochair API bhailí agus cead neamhspleách
-`modalityBridgeVideoDrilldownRemoteEnabled` an oibreora i gcónaí. Éilíonn coinneáil táirgeachta chomh maith
-`modalityBridgeVideoDrilldownEnabled` agus `drilldown: true` dian in aghaidh na coda.
-Má tá liosta ceadaithe críochphointí neamhfholamh ag an eochair, caithfidh sé `video` a áireamh do GET agus DELETE araon, is cuma cé acu a úsáideann an glaoiteoir `/v1` nó `/api/v1`.
+Léann `GET /api/v1/video-bridge/drilldown` láimhseáil teimhneach atá faoi cheangal ag tionónta a cuireadh ar ais i `x-omniroute-video-drilldown` tar éis iarratas ar Dhroichead Físeáin a thoilíodh go sainráite. Teastaíonn eochair API bhailí agus cead neamhspleách `modalityBridgeVideoDrilldownRemoteEnabled` an oibreora i gcónaí don léann agus `DELETE` araon. Éilíonn coinneáil táirgeachta freisin `modalityBridgeVideoDrilldownEnabled` agus docht in aghaidh na coda `drilldown: true`. Má tá críochphointí neamhfholamh ag an eochair, caithfidh sé `video` a áireamh le haghaidh GET agus DELETE, cibé acu a úsáideann an glaoiteoir `/v1` nó `/api/v1`.
 
-Ceist GET: `handle` riachtanach; `variant` roghnach (`preview`, `standard`, `detail`),
-`limit` (1–8; glactar le `frames` le hoidhreacht ach ní féidir é a chomhcheangal le `limit`),
-`page` bunaithe ar nialas, agus soicindí `start`/`end`. Nuair a sholáthraítear an dá theorainn
-fhócais, caithfidh `end` a bheith níos mó ná `start`. Diúltaítear d’eochracha ceiste dúblacha/neamhaithnidiúla.
-Bíonn `derivation`, `durationSeconds`, `frames`,
-`hasMore`, `page`, `variant`, agus `focusWindow` roghnach sna freagraí rathúla; tá JSON no-store teoranta do 32 MiB lena n-áirítear Base64. Filleann aschur rómhór 413; iarr níos lú frámaí.
+ceist GET : `handle` riachtanach; `variant` roghnach (`preview`, `standard`, `detail`), `limit` (1–8; glactar le oidhreacht `frames` ach ní féidir é a chomhcheangal le `limit`), `page` bunaithe ar nialas , agus `start`/`end` soicind. Nuair a sholáthraítear an dá theorainn fócais, caithfidh `end` a bheith níos mó ná `start`. diúltaítear d'eochracha ceiste Duplicate/unknown. I measc na bhfreagraí rathúla tá `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant`, agus `focusWindow` roghnach; tá teorainn 32 JSON gan stór ar bith MiB lena n-áirítear Base64. Tuairisceáin aschur ró-mhór 413; níos lú frámaí a iarraidh.
 
-Filleann `DELETE /api/v1/video-bridge/drilldown?handle=...` `{ "removed": 0|1 }`.
-Ní féidir idirdhealú a dhéanamh idir GETanna anaithnide, éagtha agus tras-eochrach: freagraí 404 iad uile; ní féidir le DELETE tras-eochrach iontráil an úinéara a bhaint. Filleann rochtain díchumasaithe 403, fíordheimhniú ar iarraidh nó neamhbhailí 401, ceisteanna neamhbhailí 400, cealú 499 agus earráidí sealadacha 503.
-Tá hanlaí logánta don phróiseas, téann siad in éag tar éis deich nóiméad, agus ní mhaireann siad tar éis atosaithe.
-Úsáideann hanlaí nua `v1.` agus comhartha randamach Base64URL 32 beart; ní choinnítear ach haisheanna na gcomharthaí.
-Fanann comharthaí oidhreachta 64-heicsidheachúlacha inléite go comhréireach ar mhaithe le comhoiriúnacht.
-Féach [cosaintí an Droichid Físeáin](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)
-le haghaidh sonraí faoi thoiliú, cuótaí agus díorthú malartach.
+Filleann `DELETE /api/v1/video-bridge/drilldown?handle=...` `{ "removed": 0|1 }`. Tá GETs anaithnid, imithe in éag agus tras-eochair do-aitheanta 404 freagairt; Ní féidir le cross-key DELETE iontráil an úinéara a bhaint. Tuairisceáin rochtana faoi mhíchumas 403, fíordheimhniú missing/invalid 401, ceisteanna neamhbhailí 400, cealú 499 agus earráidí sealadacha 503. Tá na láimhseálacha próiseas-áitiúil, téann siad in éag tar éis deich nóiméad, agus ní mhaireann siad atosú. Úsáideann lámha nua `v1.` móide comhartha Base64URL randamach 32 beart; ní choinnítear ach hashes chomhartha. Fanann comharthaí oidhreachta 64 heicsidheachúlach inléite go comhréir le haghaidh comhoiriúnachta. Féach [ráillí cosanta físdroichead](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) le haghaidh toiliú, cuótaí agus sonraí díorthaithe athraitheach.
 
-### Cúltaca & Easpórtáil/Iompórtáil
+### Cúltaca & Export/Import
 
-| Endpoint                    | Method | Description                                                                                                    |
-| --------------------------- | ------ | -------------------------------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | Liostaigh cúltacaí atá ar fáil                                                                                 |
-| `/api/db-backups`           | PUT    | Cruthaigh cúltaca láimhe                                                                                       |
-| `/api/db-backups`           | POST   | Athchóirigh ó chúltaca sonrach                                                                                 |
-| `/api/db-backups`           | PATCH  | Sábháil socruithe coinneála cúltacaí (oibreoir amháin)                                                         |
-| `/api/db-backups`           | DELETE | Glan cúltacaí stóráilte de réir na socruithe coinneála (oibreoir amháin)                                       |
-| `/api/db-backups/export`    | GET    | Íoslódáil an bunachar sonraí mar chomhad .sqlite                                                               |
-| `/api/db-backups/import`    | POST   | Uaslódáil comhad .sqlite chun an bunachar sonraí a athsholáthar (`?dryRun=true` ní dhéanann sé ach bailíochtú) |
-| `/api/db-backups/exportAll` | GET    | Íoslódáil cúltaca iomlán mar chartlann .tar.gz                                                                 |
+| Críochphointe               | Modh   | Cur síos                                                                                      |
+| --------------------------- | ------ | --------------------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | Liostaigh na cúltacaí atá ar fáil                                                             |
+| `/api/db-backups`           | PUT    | Cruthaigh cúltaca láimhe                                                                      |
+| `/api/db-backups`           | POST   | Athchóirigh ó chúltaca ar leith                                                               |
+| `/api/db-backups`           | PATCH  | Sábháil socruithe coinneála cúltaca (oibreoir amháin)                                         |
+| `/api/db-backups`           | DELETE | Gearr na cúltacaí stóráilte chuig na socruithe coinneála (oibreoir amháin)                    |
+| `/api/db-backups/export`    | GET    | Íoslódáil bunachar sonraí i sqlite                                                            |
+| `/api/db-backups/import`    | POST   | Uaslódáil comhad .sqlite chun bunachar sonraí a ionadú (bailíochtaíonn `?dryRun=true` amháin) |
+| `/api/db-backups/exportAll` | GET    | Íoslódáil cúltaca iomlán mar chartlann .tar.gz                                                |
 
-Tugann `/api/db-backups/export`, `/api/db-backups/exportAll` agus `/api/settings/export-json` gach dintiúr stóráilte amach, agus mar sin teastaíonn seisiún an deais nó an CLI logánta uathu (nó ní mór logáil isteach a bheith díchumasaithe). Faigheann eochracha API d'aon raon feidhme agus comharthaí rochtana `oma_` `403`. Tá an teorainn chéanna i bhfeidhm maidir le hathchóirithe: athsholáthraíonn `POST /api/db-backups/import` (`dryRun=true` san áireamh), `POST /api/db-backups` (athchóirigh de réir aitheantóra) agus `POST /api/settings/import-json` an bunachar sonraí beo nó na socruithe, mar sin faigheann dintiúr meaisín `403` ansin freisin; seolann `omniroute sync import` dintiúr an CLI logánta. Baineann an rud céanna le `DELETE /api/db-backups` (cúltacaí stóráilte a ghlanadh) agus `PATCH /api/db-backups` (socruithe coinneála: spreagann na luachanna marthanacha an glanadh uathoibríoch tar éis gach cúltaca). Coinníonn liostú (`GET`) agus cruthú cúltaca láimhe (`PUT`) gnáthfhíordheimhniú bainistíochta.
+`/api/db-backups/export`, `/api/db-backups/exportAll` agus `/api/settings/export-json` lámh amach gach dintiúir stóráilte, mar sin éilíonn siad an seisiún deais nó an CLI áitiúil (nó logáil isteach faoi mhíchumas). Faigheann eochracha API aon scóip agus comharthaí rochtana `oma_` `403`. Tá an teorainn chéanna ag na hathchóirithe: `POST /api/db-backups/import` (`dryRun=true` san áireamh), `POST /api/db-backups` (athchóirigh le id) agus `POST /api/settings/import-json` ionad an bhunachar sonraí nó na socruithe beo, agus mar sin faigheann meaisín dintiúir `403` ann freisin; Seolann `omniroute sync import` an dintiúir CLI áitiúil. Mar sin déan `DELETE /api/db-backups` (cúltacaí stóráilte a ghearradh) agus `PATCH /api/db-backups` (socruithe coinneála: is iad na luachanna marthanacha a thiomáineann an bearradh uathoibríoch tar éis gach cúltaca). Coimeádann liostú (`GET`) agus cúltaca láimhe a chruthú (`PUT`) gnáth-údarás bainistíochta.
 
-Ullmhaíonn an freastalaí easpórtáil bunachar sonraí amháin ag an am. Cé go bhfuil cóip á ullmhú le haghaidh `/api/db-backups/export` nó `/api/db-backups/exportAll`, faigheann iarratas chuig ceachtar acu `429` le `Retry-After: 60` agus an corp `{ "error": "Another database export is already running" }`. Críochnaíonn an teorainn nuair a bhíonn an comhad réidh le seoladh, ní nuair a chríochnaíonn an íoslódáil. Níl aon teorainn den sórt sin ag `/api/settings/export-json`.
+Ullmhaíonn an freastalaí easpórtáil bunachar sonraí amháin ag an am. Cé go bhfuil cóip á ullmhú le haghaidh `/api/db-backups/export` nó `/api/db-backups/exportAll`, faigheann iarratas chuig ceachtar acu `429` le `Retry-After: 60` agus an comhlacht `{ "error": "Another database export is already running" }`. Críochnaíonn an teorainn nuair a bhíonn an comhad réidh le seoladh, ní nuair a chríochnaíonn an íoslódáil. Níl aon teorainn den sórt sin ag `/api/settings/export-json`.
 
-Is é an eisceacht amháin do "gach dintiúr stóráilte" ná rún eochair API ar le córas í (`source = "system"`): cuireann an dá íoslódáil bunachair sonraí marcóir neamh-rúnda ina hionad, agus fágtar an eochair ar lár in easpórtáil JSON na socruithe. Dá bhrí sin, fágann athchóiriú comhaid íoslódáilte eochracha córais neamh-inúsáidte; coinníonn athchóiriú cúltaca freastalaí de réir aitheantóra (`POST /api/db-backups`) iad.
+Is é an t-aon eisceacht do “gach dintiúr stóráilte” ná rún na heochrach API faoi úinéireacht an chórais (`source = "system"`): cuireann an dá íoslódálacha bunachar sonraí marcóir neamhrúnda ina áit, agus fágann na socruithe easpórtáil JSON an eochair amach. Dá bhrí sin ní féidir eochracha an chórais a úsáid má dhéantar comhad íoslódála a athchóiriú; coinníonn athbhunú cúltaca freastalaí le id (`POST /api/db-backups`) iad.
 
-### Sioncronú Scamall
+### Cloud Sync
 
-| Endpoint               | Method  | Description                       |
+| Críochphointe          | Modh    | Cur síos                          |
 | ---------------------- | ------- | --------------------------------- |
-| `/api/sync/cloud`      | Various | Oibríochtaí sioncronaithe scamall |
-| `/api/sync/initialize` | POST    | Tosaigh an sioncronú              |
-| `/api/cloud/*`         | Various | Bainistíocht scamall              |
+| `/api/sync/cloud`      | Éagsúla | Oibríochtaí sioncronaithe scamall |
+| `/api/sync/initialize` | POST    | Tosaigh sioncronú                 |
+| `/api/cloud/*`         | Éagsúla | Bainistíocht scamall              |
 
 ### Tolláin
 
-| Endpoint                   | Method | Description                                                                    |
-| -------------------------- | ------ | ------------------------------------------------------------------------------ |
-| `/api/tunnels/cloudflared` | GET    | Léigh stádas suiteála/ama rite Cloudflare Quick Tunnel don deais               |
-| `/api/tunnels/cloudflared` | POST   | Cumasaigh nó díchumasaigh an Cloudflare Quick Tunnel (`action=enable/disable`) |
-| `/api/tunnels/ngrok`       | GET    | Léigh stádas ama rite an tolláin ngrok don deais                               |
-| `/api/tunnels/ngrok`       | POST   | Cumasaigh nó díchumasaigh an tollán ngrok (`action=enable/disable`)            |
+| Críochphointe              | Modh | Cur síos                                                                      |
+| -------------------------- | ---- | ----------------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET  | Read Cloudflare Quick Tunnel install/runtime status for the dashboard         |
+| `/api/tunnels/cloudflared` | POST | Cumasaigh nó díchumasaigh an Tollán Tapa Cloudflare (`action=enable/disable`) |
+| `/api/tunnels/ngrok`       | GET  | Léigh stádas am rite ngrok Tollán don deais                                   |
+| `/api/tunnels/ngrok`       | POST | Cumasaigh nó díchumasaigh an Tollán ngrok (`action=enable/disable`)           |
 
-### Uirlisí CLI
+### CLI
 
-| Endpoint                           | Method | Description            |
-| ---------------------------------- | ------ | ---------------------- |
-| `/api/cli-tools/claude-settings`   | GET    | Stádas Claude CLI      |
-| `/api/cli-tools/codex-settings`    | GET    | Stádas Codex CLI       |
-| `/api/cli-tools/droid-settings`    | GET    | Stádas Droid CLI       |
-| `/api/cli-tools/openclaw-settings` | GET    | Stádas OpenClaw CLI    |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | Am rite ginearálta CLI |
+| Críochphointe                      | Modh | Cur síos              |
+| ---------------------------------- | ---- | --------------------- |
+| `/api/cli-tools/claude-settings`   | GET  | Claude CLI            |
+| `/api/cli-tools/codex-settings`    | GET  | Codex CLI             |
+| `/api/cli-tools/droid-settings`    | GET  | Stádas droid CLI      |
+| `/api/cli-tools/openclaw-settings` | GET  | OpenClaw CLI          |
+| `/api/cli-tools/runtime/[toolId]`  | GET  | Am rite cineálach CLI |
 
-Áirítear i bhfreagraí CLI: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
+I measc na bhfreagraí CLI tá: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
 ### Gníomhairí ACP
 
-| Endpoint          | Method | Description                                                            |
-| ----------------- | ------ | ---------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | Liostaigh gach gníomhaire braite (ionsuite + saincheaptha) lena stádas |
-| `/api/acp/agents` | POST   | Cuir gníomhaire saincheaptha leis nó athnuaigh taisce na braite        |
-| `/api/acp/agents` | DELETE | Bain gníomhaire saincheaptha de réir pharaiméadar fiosraithe `id`      |
+| Críochphointe     | Modh   | Cur síos                                                                       |
+| ----------------- | ------ | ------------------------------------------------------------------------------ |
+| `/api/acp/agents` | GET    | Déan liosta de na gníomhairí braite go léir (insuite + saincheaptha) le stádas |
+| `/api/acp/agents` | POST   | Cuir gníomhaire saincheaptha leis nó athnuachan taisce braite                  |
+| `/api/acp/agents` | DELETE | Bain gníomhaire saincheaptha trí `id` query param                              |
 
-Áirítear sa bhfreagra GET `agents[]` (id, name, binary, version, installed, protocol, isCustom) agus `summary` (total, installed, notFound, builtIn, custom).
+Áirítear le freagra GET `agents[]` (id, ainm, dénártha, leagan, suiteáilte, prótacal, isCustom) agus `summary` (iomlán, suiteáilte, notFound, builtIn, saincheaptha).
 
-### Athléimneacht agus Teorainneacha Ráta
+### Athléimneacht & Teorainneacha Ráta
 
-| Endpoint                          | Method    | Cur síos                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Faigh nuashonraigh scuaine iarratas, fuarú nasc, briseoir soláthraí, agus socruithe feithimh                                                                                                                                                                                                                                                                                                                                                 |
-| `/api/resilience/reset`           | POST      | Athshocraigh briseoirí ciorcaid soláthraithe                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `/api/resilience/model-cooldowns` | GET       | Liostaigh glasálacha gníomhacha in aghaidh (soláthraí, nasc, samhail), curtha in ord de réir an ama atá fágtha                                                                                                                                                                                                                                                                                                                               |
-| `/api/resilience/model-cooldowns` | DELETE    | Glan glasáil samhla — corp `{provider, model}` nó `{all: true}` chun gach rud a scriosadh                                                                                                                                                                                                                                                                                                                                                    |
-| `/api/rate-limits`                | GET/POST  | Stádas teorann ráta in aghaidh an chuntais (GET) nó cosaint teorann ráta do nasc a scoránú (POST `{connectionId, enabled}`). Conair scríofa tacaithe do `rateLimitProtection` (ní dhéantar é a mhodhnú riamh trí `PUT /api/providers/[id]`). Nóta: díchumasaíonn `enabled: false` cosaint shainráite ach ní roghnaíonn sé nasc gníomhach eochair API amach as an líon sábháilteachta uathchumasaithe domhanda (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET       | Cumraíocht dhomhanda teorann ráta (dímheasta; ailias chuig `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                               |
+| Críochphointe                     | Modh      | Cur síos                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | scuaine iarratais Get/update, fuarú naisc, briseadh soláthraí, agus socruithe feithimh                                                                                                                                                                                                                                                                                                                               |
+| `/api/resilience/reset`           | POST      | Athshocraigh scoradáin chiorcaid an tsoláthraí                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/resilience/model-cooldowns` | GET       | Liostaigh frithdhúnadh gníomhach in aghaidh an-(soláthraí, nasc, múnla), sórtáilte de réir an ama atá fágtha                                                                                                                                                                                                                                                                                                         |
+| `/api/resilience/model-cooldowns` | DELETE    | Glan frithdhúnadh múnla — body `{provider, model}` nó `{all: true}` chun gach rud a ghlanadh                                                                                                                                                                                                                                                                                                                         |
+| `/api/rate-limits`                | GET/POST  | Stádas teorann ráta in aghaidh an chuntais (GET) nó scoránaigh cosaint teorann ráta do nasc (POST `{connectionId, enabled}`). Cosán scríobh tacaithe do `rateLimitProtection` (níor athraíodh é trí `PUT /api/providers/[id]`). Nóta: díchumasaíonn `enabled: false` cosaint shainráite ach ní roghnaíonn sé nasc gníomhach API-eochair as an líontán sábhála domhanda um uathchumasú (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | Cumraíocht theorainn ráta dhomhanda (neamhlaghdaithe; ailias go `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                  |
 
-> Teastaíonn **fíordheimhniú bainistíochta** (`requireManagementAuth`) ó na ceithre bhealach `/api/resilience/*` go léir. Féach ar [Athléimneacht (mionsonraithe)](#resilience-extended) le haghaidh miondealú iomlán ar bhriseoir an tsoláthraí, ar fhuarú an naisc agus ar ghlasáil na samhla.
+> Éilíonn na ceithre bhealach `/api/resilience/*` go léir** údarás bainistíochta** (`requireManagementAuth`). Féach [Athléimneacht (sínte)](#resilience-extended) le haghaidh miondealú iomlán ar bhriseadh soláthróir vs fuarú nasc vs frithdhúnadh samhail.
 
-### Meastóireachtaí
+### Eilís
 
-| Endpoint     | Method   | Cur síos                                                |
-| ------------ | -------- | ------------------------------------------------------- |
-| `/api/evals` | GET/POST | Liostaigh seisiúin mheastóireachta / rith meastóireacht |
+| Críochphointe | Modh     | Cur síos                                             |
+| ------------- | -------- | ---------------------------------------------------- |
+| `/api/evals`  | GET/POST | Liostaigh ríomhshvuíteanna / reáchtáil meastóireacht |
 
 ### Polasaithe
 
-| Endpoint        | Method          | Cur síos                       |
-| --------------- | --------------- | ------------------------------ |
-| `/api/policies` | GET/POST/DELETE | Bainistigh polasaithe ródaithe |
+| Críochphointe   | Modh     | Cur síos                                                                                                                               |
+| --------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/policies` | GET/POST | Liostaigh aitheantóirí glasáilte amach trí iarrachtaí ar theip orthu (GET) nó díghlasáil ceann (POST `{action: "unlock", identifier}`) |
 
 ### Comhlíonadh
 
-| Endpoint                    | Method | Cur síos                               |
-| --------------------------- | ------ | -------------------------------------- |
-| `/api/compliance/audit-log` | GET    | Log iniúchta comhlíonta (N deireanach) |
+| Críochphointe               | Modh | Cur síos                                |
+| --------------------------- | ---- | --------------------------------------- |
+| `/api/compliance/audit-log` | GET  | Loga iniúchta comhlíonta (N deireanach) |
 
-### v1beta (Comhoiriúnach le Gemini)
+### v1beta (Gemini-comhoiriúnach)
 
-| Endpoint                   | Method | Cur síos                               |
-| -------------------------- | ------ | -------------------------------------- |
-| `/v1beta/models`           | GET    | Liostaigh samhlacha i bhformáid Gemini |
-| `/v1beta/models/{...path}` | POST   | Críochphointe Gemini `generateContent` |
+| Críochphointe              | Modh | Cur síos                                  |
+| -------------------------- | ---- | ----------------------------------------- |
+| `/v1beta/models`           | GET  | Íosluchtaigh samhlacha i bhformáid Gemini |
+| `/v1beta/models/{...path}` | POST | críochphointe Gemini `generateContent`    |
 
-Déanann na críochphointí seo formáid API Gemini a scáthánú do chliaint a bhfuil comhoiriúnacht dhúchasach SDK Gemini ag teastáil uathu.
+Scáthaíonn na críochphointí seo formáid Gemini' API do chliaint atá ag súil le comhoiriúnacht dhúchasach Gemini SDK.
 
-### APIanna Inmheánacha / Córais
+### Inmheánach / Córas APIs
 
-| Endpoint                 | Method | Cur síos                                                             |
-| ------------------------ | ------ | -------------------------------------------------------------------- |
-| `/api/init`              | GET    | Tosaigh seirbhísí sioncronaithe cúlra (fíordheimhniú bainistíochta)  |
-| `/api/tags`              | GET    | Liosta clibeanna Ollama seasta oidhreachta; úsáid `/v1/api/tags`     |
-| `/api/restart`           | POST   | Spreag atosú galánta an fhreastalaí                                  |
-| `/api/shutdown`          | POST   | Spreag múchadh galánta an fhreastalaí                                |
-| `/api/system/env/repair` | POST   | Deisigh athróga timpeallachta soláthraithe OAuth                     |
-| `/api/system/version`    | GET    | Leagan reatha/is déanaí, stádas nuashonraithe, cainéal eisiúna       |
-| `/api/system/version`    | POST   | Tosaigh nuashonrú atá feasach ar imscaradh chuig an leagan is déanaí |
+| Críochphointe            | Modh | Cur síos                                                                  |
+| ------------------------ | ---- | ------------------------------------------------------------------------- |
+| `/api/init`              | GET  | Cuir tús le seirbhísí sioncronaithe cúlra (údar bainistíochta)            |
+| `/api/tags`              | GET  | Liosta clibeanna Ollama seasta oidhreachta; úsáid `/v1/api/tags`          |
+| `/api/restart`           | POST | Truicear atosú freastalaí galánta                                         |
+| `/api/shutdown`          | POST | Truicear múchadh freastalaí galánta                                       |
+| `/api/system/env/repair` | POST | Athróga timpeallachta soláthraí OAuth a dheisiú                           |
+| `/api/system/version`    | GET  | leagan Current/latest, stádas nuashonraithe, cainéal scaoileadh           |
+| `/api/system/version`    | POST | Cuir tús le nuashonrú atá feasach ar imscaradh go dtí an leagan is déanaí |
 
-> **Nóta:** Úsáideann an córas na críochphointí seo go hinmheánach nó ar mhaithe le comhoiriúnacht le cliaint Ollama. De ghnáth ní ghlaonn úsáideoirí deiridh orthu.
+> **Nóta:** Úsáideann an córas na críochphointí seo go hinmheánach nó le haghaidh comhoiriúnacht cliant Ollama. De ghnáth ní thugann úsáideoirí deiridh iad.
 
-### Deisiú Timpeallachta OAuth _(v3.6.1+)_
+### Deisiúchán Comhshaoil OAuth _(v3.6.1 +)_
 
 ```bash
 POST /api/system/env/repair
@@ -1715,7 +1614,7 @@ Content-Type: application/json
 }
 ```
 
-Deisíonn sé athróga timpeallachta OAuth atá ar iarraidh nó truaillithe do sholáthraí sonrach. Filleann sé:
+Athróga timpeallachta OAuth in easnamh nó truaillithe do sholáthraí ar leith a dheisiú. Filleann:
 
 ```json
 {
@@ -1725,16 +1624,13 @@ Deisíonn sé athróga timpeallachta OAuth atá ar iarraidh nó truaillithe do s
 }
 ```
 
-### Cainéal Leagain agus Eisiúna
+### Leagan agus Cainéal Eisiúna
 
 ```bash
 GET /api/system/version
 ```
 
-Bealach bainistíochta atá teoranta do loopback (fíordheimhniú riarthóra). Filleann sé an leagan atá á rith, an leagan is déanaí
-a foilsíodh agus stádas an nuashonraithe uathoibríoch. Is réimsí breise iad `releaseChannel` agus `channels` (rail 3.8.54); coinníonn
-`channel` a bhrí — an modh imlonnaithe a úsáideann nuashonraitheoir an deais
-(`npm`, `source` nó `docker-compose`).
+Bealach bainistíochta lúb-ais-amháin (údar admin). Filleann sé an leagan reatha, an leagan foilsithe is déanaí agus an stádas uath-nuashonraithe. is réimsí breiseáin iad `releaseChannel` agus `channels` (iarnród 3.8.54); Coinníonn `channel` a bhrí — an modh imlonnaithe a úsáideann an nuashonróir deais (`npm`, `source` nó `docker-compose`).
 
 ```json
 {
@@ -1750,30 +1646,16 @@ a foilsíodh agus stádas an nuashonraithe uathoibríoch. Is réimsí breise iad
 }
 ```
 
-- `releaseChannel` — cainéal npm an fhoirgnimh atá á rith: `nightly` le haghaidh leaganacha `-nightly.*`,
-  `next` le haghaidh réamh-eisiúintí eile (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` le haghaidh leagan cobhsaí de
-  mhórleagan níos sine ná `channels.latest`, agus `latest` i ngach cás eile. Na rialacha céanna le
-  `scripts/release/dist-tag.mjs`, a roghnaíonn an npm dist-tag tráth na foilsithe.
-- `channels` — ceann foilsithe gach dist-tag, ó `npm view omniroute dist-tags` (le cúltaca HTTP na clárlainne), i dtaisce
-  leis an TTL 10 nóiméad céanna le `latest`. Bíonn `latest` i láthair i gcónaí
-  (titeann sé siar go dtí an réimse `latest`, ansin go dtí `"unavailable"`); ní bhíonn `next`, `nightly` agus `lts` le feiceáil
-  ach nuair a bhíonn an dist-tag sin ann. Déanann iarratas `Cache-Control: no-cache` an dá chuardach a athnuachan.
+- `releaseChannel` — npm cainéal na tógála reatha: `nightly` le haghaidh leaganacha `-nightly.*`, `next` le haghaidh réamh-eisiúintí eile (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` le haghaidh leagan cobhsaí de mhórscéalta níos sine ná `channels.latest`, ar shlí eile `latest`. Na rialacha céanna le `scripts/release/dist-tag.mjs`, a roghnaíonn an dist-chlib npm ag am foilsithe.
+- `channels` — ceann foilsithe gach dist-chlib, ó `npm view omniroute dist-tags` (registry HTTP fallback), i dtaisce leis an gcéanna 10-nóiméad TTL mar `latest`. `latest` i gcónaí i láthair (titeann ar ais go dtí an réimse `latest`, ansin `"unavailable"`); Ní bhíonn `next`, `nightly` agus `lts` le feiceáil ach amháin nuair atá an dist-chlib sin ann. Athnuachann iarratas `Cache-Control: no-cache` an dá chuardach.
 
-Nuair atá `MANAGED_UPDATE_ROLLBACK_ENABLED` cumasaithe, filleann `GET /api/system/version?operationId=<uuid>` breithiúnas
-buan nuashonraithe bainistithe ina áit (fíordheimhniú bainistíochta, `Cache-Control: no-store`; 400 le haghaidh aitheantóra
-míchumtha, 404 le haghaidh aitheantóra anaithnid). Is é `status` ceann de `running`, `updated`, `rolled-back`,
-`manual-recovery` nó `unsupported`, agus áirítear leis `phase`, an dá leagan, `runningVersion`, agus, le haghaidh
-`manual-recovery`, `snapshotPath` agus `recovery.steps`. Freagraíonn an `POST` comhfhreagrach le `202` agus an
-`operationId` sin nuair a bhíonn an t-óstach laistigh den scóip (suiteáil npm dhomhanda ar Linux faoin tseirbhís atá á
-bainistiú ag an CLI); murach sin, iompraíonn sé féin mar a rinneadh roimhe seo. Féach
-`docs/guides/CLI-INTEGRATIONS.md` don sreabhadh agus dá theorainneacha.
+Le `MANAGED_UPDATE_ROLLBACK_ENABLED` ar aghaidh, cuireann `GET /api/system/version?operationId=<uuid>` ar ais an fíorasc buan de nuashonrú bainistithe ina ionad sin (údar bainistíochta, `Cache-Control: no-store`; 400 le haghaidh aitheantais mhíchumtha, 404 i gcás ceann anaithnid). Is é `status` `running`, `updated`, `rolled-back`, `manual-recovery` nó `unsupported`, le `phase`, an dá leagan , `runningVersion`, agus , le haghaidh `manual-recovery`, `snapshotPath` agus `recovery.steps`. Freagraíonn an `POST` meaitseála `202` leis an `operationId` sin nuair a bhíonn an t-óstach i raon feidhme (suiteáil npm domhanda ar Linux faoin tseirbhís atá á bhainistiú ag CLI); ar shlí eile iompraíonn sé mar a bhí roimhe. Féach `docs/guides/CLI-INTEGRATIONS.md` don sreabhadh agus a theorainneacha.
 
-Tá cur síos ar mhúnla na gcainéal (`latest` = v3 go dtí an GA 4.0, `next` = rc, `nightly` = foirgnimh `develop`,
-`lts` = paistí v3 tar éis an GA 4.0) in `docs/ops/RELEASE_STRATEGY.md`.
+Déantar cur síos ar an tsamhail cainéal (`latest` = v3 go dtí an 4.0 GA, `next` = rc , `nightly` = `develop`, paistí `lts` = v3 tar éis an 4.0 GA) i `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
-## Tras-scríobh Fuaime
+## Trascríobh Fuaime
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1781,29 +1663,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Tras-scríobh comhaid fuaime ag úsáid aon soláthraí STT cumraithe. Roghnaíonn an chéad mhír
-den chosán an soláthraí dúchais (`openai/…`, `deepgram/…`). Úsáideann geataí a
-athonnmhairíonn samhail ó dhíoltóir eile aitheantas cáilithe
-(`openrouter/deepgram/nova-3`).
+Trascríobh comhaid fuaime le haon soláthraí STT cumraithe. Roghnaíonn an chéad mhír chosáin an soláthraí dúchais (`openai/…`, `deepgram/…`). Úsáideann geataí a ath-onnmhairítear samhail díoltóra eile aitheantas cáilithe (`openrouter/deepgram/nova-3`).
 
-Roghnaigh **Codex Transcribe (OAuth)** sa chluaisín **Urlabhra go Téacs**, nó seol
-`model=cx/transcribe` (oibríonn `codex/transcribe` freisin). Athúsáideann OmniRoute
-nasc OAuth Codex atá ann cheana agus seolann sé an taifeadadh chuig críochphointe
-inmheánach tras-scríofa ChatGPT.
+Roghnaigh**Codex (OAuth)** sna** Óráid go Téacs** tab, nó seol `model=cx/transcribe` ( oibríonn `codex/transcribe` freisin). Déanann OmniRoute nasc Codex OAuth atá ann cheana a athúsáid agus seolann sé an taifeadadh chuig críochphointe trascríobh inmheánach ChatGPT.
 
-> **Críochphointe neamhoifigiúil.** Ní API OpenAI doiciméadaithe é seo. Seoltar an fhuaim chuig
-> OpenAI faoi chuntas OAuth Codex (tríd an seachfhreastalaí cumraithe don nasc), agus
-> is féidir leis an gcríochphointe athrú nó stopadh ag obair gan fógra. Is rogha é a
-> chaithfear a chumasú de réir na samhla amháin:
-> `cx/transcribe` ní roghnaítear go huathoibríoch riamh é. Ná húsáid é ach le haghaidh
-> fuaime a bhfuil údarú agat í a sheoladh chuig OpenAI.
+> **Críochphointe neamhoifigiúil.** Ní OpenAI API doiciméadaithe é seo . Seoltar an fhuaim chuig OpenAI faoin gcuntas Codex OAuth (trí sheachfhreastalaí cumraithe an cheangail), agus is féidir leis an gcríochphointe athrú nó stop a chur ag obair gan fógra. Is rogha an diúltaithe de réir samhla amháin é: ní roghnaítear go huathoibríoch `cx/transcribe` riamh. Bain úsáid as é ach amháin le haghaidh fuaime a bhfuil tú údaraithe a sheoladh chuig OpenAI.
 
-Glacann an tsamhail seo le `file` ilpháirteach suas le 25 MiB agus 120 soicind. Is é
-`json` an `response_format` roghnach (réamhshocrú, le réimse `text`) nó `text`.
-Ní thacaítear le teanga, le leideanna, le stampaí ama ná le formáidí fotheideal.
-Tiontaíonn FFmpeg an fhuaim go háitiúil ina WAV PCM16 monai 16 kHz. Caithfidh FFmpeg
-a bheith ar `PATH`: ní chuimsíonn íomhá réamhshocraithe Docker é, mar sin tóg leis
-`--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Gan FFmpeg, teipeann ar an iarratas le 503.
+Glacann an tsamhail seo `file` multipart suas le 25 MiB agus 120 soicind. Is é an `response_format` roghnach `json` (réamhshocraithe, le réimse `text` ) nó `text`. Ní thacaítear le teanga, leideanna, stampaí ama ná formáidí fotheideal. Tiontaíonn FFmpeg an fhuaim go háitiúil go mona 16 kHz PCM16 WAV. Caithfidh FFmpeg a bheith ar `PATH`: ní chuimsíonn an íomhá Docker réamhshocraithe é, mar sin tóg le `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Gan FFmpeg theipeann ar an iarratas le 503.
 
 **Iarratas:**
 
@@ -1811,7 +1677,7 @@ a bheith ar `PATH`: ní chuimsíonn íomhá réamhshocraithe Docker é, mar sin 
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Freagra:**
@@ -1819,28 +1685,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Samplaí d’aitheantais samhlacha:** `openai/whisper-1` (éilíonn eochair OpenAI),
-`openrouter/deepgram/nova-3` (éilíonn eochair OpenRouter),
-`deepgram/nova-3` (éilíonn eochair dhúchasach Deepgram). Ní úsáideann iarratas
-lom ar `deepgram/nova-3` OpenRouter.
+**Aitheantas samhail samplach:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Roghnaíonn an réimír an soláthraí. Nuair nach bhfuil eochair ag an soláthraí sin, téann an t-iarratas chuig an gcéad soláthraí nasctha a liostaíonn an tsamhail chéanna agus nach gcuireann d'eochair API bac ar, mar sin téann `deepgram/nova-3` trí OpenRouter mura bhfuil ach eochair ag OpenRouter. Fanann an fhuaim do sholáthraí saincheaptha leis an soláthraí sin.
 
 **Formáidí tacaithe:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** tras-scríobh i mód comhaid thar
-WebSocket Gemini Live (éilíonn eochair API Gemini). Tiontaítear an uaslódáil go PCM
-monai 16 kHz le `ffmpeg` (caithfidh sé a bheith ar `PATH`, mura bhfuil an comhad ina
-WAV PCM monai 16 kHz cheana féin), sruthaítear chuig an seisiún é agus seoltar an téacs
-críochnaithe ar ais mar `{ "text": "..." }`. Cuirtear na réimsí foirme roghnacha
-`language` agus `prompt` ar aghaidh. Teorainneacha: freagraíonn uaslódálacha os cionn
-25 MiB nó fuaim dhíchódaithe níos faide ná 10 nóiméad le `413`; maraítear tiontú a
-ritheann níos faide ná 60 s agus freagraíonn sé le `504`. Seoltar an eochair API sa
-cheanntásc `x-goog-api-key` amháin, agus ní sheoltar riamh í in URL an WebSocket.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** úsáid an fhormáid `json` le `gpt-transcribe`. Glacann sé réimsí foirm `languages[]` agus `keywords[]` arís agus arís eile; cuirtear `language` amháin ar aghaidh mar `languages[]`. Le haghaidh stampaí ama, `verbose_json`, `srt` nó `vtt`, úsáid `whisper-1`, a stopann OpenAI síos ar 2027-02-26 mar aon le `/v1/audio/translations`.
+
+**Gemini Beo (`gemini/gemini-3.5-transcribe-live`):** trascríobh modh comhaid thar an Gemini Live WebSocket (tá eochair Gemini API ag teastáil). Tiontaítear an t-uaslódáil go 16 kHz mona PCM le `ffmpeg` (ní mór é a bheith ar `PATH`, ach amháin má tá an comhad ina 16 kHz mono PCM WAV), sruthaithe chuig an seisiún agus cuirtear an téacs críochnaithe ar ais mar `{ "text": "..." }`. Cuirtear réimsí roghnacha foirm `language` agus `prompt` ar aghaidh. Teorainneacha: uaslódála os cionn 25 MiB nó fuaime díchódaithe níos faide ná 10 nóiméad freagair `413`; maraítear tiontú a ritheann níos faide ná 60 s agus freagraíonn sé `504`. Seoltar an eochair API sa cheanntásc `x-goog-api-key` amháin, ní sa WebSocket URL.
 
 ---
 
@@ -1923,10 +1778,10 @@ GET /api/telemetry/summary
 ## Buiséad
 
 ```bash
-# Faigh stádas an bhuiséid do na heochracha API go léir
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Socraigh nó nuashonraigh buiséad
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1940,7 +1795,9 @@ Content-Type: application/json
 }
 ```
 
-> **Nótaí faoin scéimre** (`setBudgetSchema`): tá `apiKeyId` riachtanach; caithfidh ceann amháin ar a laghad de `dailyLimitUsd`, `weeklyLimitUsd`, nó `monthlyLimitUsd` a bheith níos mó ná nialas. Réimsí roghnacha: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Seolann an cruth oidhreachta `{keyId, limit, period}` `400 Bad Request`.
+> **Nótaí scéimre** (`setBudgetSchema`): `apiKeyId` ag teastáil; caithfidh ar a laghad ceann amháin de `dailyLimitUsd`, `weeklyLimitUsd`, nó `monthlyLimitUsd` a bheith níos mó ná nialas. Réimsí roghnacha: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Filleann an oidhreacht cruth `{keyId, limit, period}` `400 Bad Request`.
+
+<!-- -->
 
 > Cuirtear gach teorainn os cionn náid i bhfeidhm thar a thréimhse féin (lá, seachtain ag tosú Dé Luain, mí féilire; UTC, arna aistriú ag `resetTime`). roghnaíonn `resetInterval` an tréimhse ar a bhfuil an achoimre agus an tuarascáil rabhaidh. Tá riail amháin níos sine fós i bhfeidhm ar an mbarr: nuair is `resetInterval` `weekly` nó `monthly` agus teorainn na tréimhse sin náid, déantar `dailyLimitUsd` a sheiceáil freisin i gcoinne chaiteachas na tréimhse iomlán. Is é `Retry-After` iarratas diúltaithe ná athshocrú na teorann a dhiúltaíonn dó; nuair a dhéanann roinnt, a dhéanaí.
 
@@ -2066,24 +1923,24 @@ curl -X POST http://localhost:20128/api/v1/agents/tasks \
 
 ---
 
-## Seachfhreastalaithe Bainistíochta
+## Proxies Bainistíochta
 
-Seachfhreastalaithe HTTP(S)/SOCKS amach is féidir a shannadh do sholáthraithe, do chuntais, nó go domhanda.
+Seachfhreastalaí amach HTTP(S)/SOCKS is féidir a shannadh do sholáthraithe, do chuntais nó go domhanda.
 
-| Method | Path                                         | Description                                                                                                                                                                                         |
-| ------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/management/proxies`                 | Liostaigh seachfhreastalaithe (seolann `?id=` ceann amháin; le `?id=&where_used=1` seolann sé graf na sannachán)                                                                                    |
-| POST   | `/api/v1/management/proxies`                 | Cruthaigh seachfhreastalaí — bailíochtaithe ag `createProxyRegistrySchema`                                                                                                                          |
-| PATCH  | `/api/v1/management/proxies`                 | Nuashonraigh seachfhreastalaí — bailíochtaithe ag `updateProxyRegistrySchema` (teastaíonn `id`)                                                                                                     |
-| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Scrios seachfhreastalaí (úsáid `force=1` chun sannacháin a dhícheangal)                                                                                                                             |
-| GET    | `/api/v1/management/proxies/assignments`     | Liostaigh sannacháin — is féidir scagadh a dhéanamh de réir `proxy_id`, `scope`, `scope_id`; cuir `resolve_connection_id=<id>` ar aghaidh chun an seachfhreastalaí gníomhach do cheangal a réiteach |
-| PUT    | `/api/v1/management/proxies/assignments`     | Sann — bailíochtaithe ag `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Glanann sé taisce an tseoltóra                                                                                    |
-| PUT    | `/api/v1/management/proxies/bulk-assign`     | Sann ar an mórchóir — bailíochtaithe ag `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                                                                               |
-| GET    | `/api/v1/management/proxies/health?hours=24` | Sláinte chomhiomlán an tseachfhreastalaí (comhairimh ratha/teipe, foighne) thar thréimhse                                                                                                           |
+| Modh   | Conair                                       | Cur síos                                                                                                                                                                      |
+| ------ | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/management/proxies`                 | Liostaigh seachfhreastalaí (le `?id=` ar ais ceann amháin; le `?id=&where_used=1` seolann graf an taisc ar ais)                                                               |
+| POST   | `/api/v1/management/proxies`                 | Cruthaigh seachfhreastalaí — comhlacht arna bhailíochtú ag `createProxyRegistrySchema`                                                                                        |
+| PATCH  | `/api/v1/management/proxies`                 | Nuashonraigh seachfhreastalaí comhlacht — arna bhailíochtú ag `updateProxyRegistrySchema` (gá `id`)                                                                           |
+| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Scrios seachfhreastalaí (úsáid `force=1` chun tascanna a dhícheangal)                                                                                                         |
+| GET    | `/api/v1/management/proxies/assignments`     | Déan liosta de thascanna — in-scagtha ag `proxy_id`, `scope`, `scope_id`; pas `resolve_connection_id=<id>` chun an seachfhreastalaí gníomhach le haghaidh ceangail a réiteach |
+| PUT    | `/api/v1/management/proxies/assignments`     | Sann comhlacht — arna bhailíochtú ag `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Glanann taisce an tseoltóra                                                     |
+| PUT    | `/api/v1/management/proxies/bulk-assign`     | Bulc-shannadh corpas — arna bhailíochtú ag `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                                                      |
+| GET    | `/api/v1/management/proxies/health?hours=24` | Sláinte seachfhreastalaí comhiomlán (success/fail count, latency) thar fhuinneog                                                                                              |
 
-**Fíordheimhniú:** seisiún/eochair API bainistíochta ar gach bealach (`requireManagementAuth`).
+**Údar:** eochair bainistíochta session/API ar gach bealach (`requireManagementAuth`).
 
-> Freastalaíonn na bealaí comhréidhe `/assignments` agus `/health` a thaispeántar thuas ar thuairisc an taisc `POST /api/v1/management/proxies/[id]/assignments` agus `POST /api/v1/management/proxies/[id]/health` — níl aon fho-bhealaí in aghaidh an aitheantais sa bhunachar cód.
+> Níl aon fobhealaí per-id. Bain úsáid as na bealaí cothrom `/assignments` agus `/health` thuas.
 
 ---
 
@@ -2124,22 +1981,21 @@ Le haghaidh na tagartha coincheapúla iomláine agus réamhshocruithe na mbriseo
 
 ## Scileanna
 
-Creat scileanna chun OmniRoute a leathnú le láimhseálaithe saincheaptha inrite, mar aon le comhtháthuithe margadh.
+Creat scileanna chun OmniRoute a leathnú le láimhseálaithe inrite saincheaptha, chomh maith le comhtháthú margadh.
 
-| Modh   | Conair                            | Cur síos                                                                                                                            |
-| ------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/skills`                     | Liostaigh na scileanna suiteáilte — in-scagtha le `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, le leathanachú |
-| GET    | `/api/skills/[id]`                | Aisghabh scil amháin                                                                                                                |
-| PUT    | `/api/skills/[id]`                | Nuashonraigh scil (ainm, cur síos, mód, scéimre, láimhseálaí, clibeanna)                                                            |
-| DELETE | `/api/skills/[id]`                | Díshuiteáil scil                                                                                                                    |
-| POST   | `/api/skills/install`             | Suiteáil scil ó léiriú amh — corp: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}`                   |
-| GET    | `/api/skills/executions`          | Liostaigh na forghníomhuithe is déanaí de scileanna (rian iniúchta le hionchuir/aschuir/fhad)                                       |
-| GET    | `/api/skills/marketplace?q=...`   | Liosta cuardaigh/coitianta ó mhargadh SkillsMP (teastaíonn socrú `skillsmpApiKey`)                                                  |
-| POST   | `/api/skills/marketplace/install` | Suiteáil scil de réir aitheantóra ó SkillsMP                                                                                        |
-| GET    | `/api/skills/skillssh?q=&limit=`  | Cuardaigh clárlann skills.sh                                                                                                        |
-| POST   | `/api/skills/skillssh/install`    | Suiteáil scil de réir aitheantóra ó skills.sh                                                                                       |
+| Modh   | Conair                            | Cur síos                                                                                                                             |
+| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/api/skills`                     | Déan liosta de na scileanna suiteáilte — filterable ag `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, leathanach |
+| PUT    | `/api/skills/[id]`                | Cumasaigh nó díchumasaigh scil, nó socraigh modh (`enabled`, `mode`)                                                                 |
+| DELETE | `/api/skills/[id]`                | Díshuiteáil scil                                                                                                                     |
+| POST   | `/api/skills/install`             | Suiteáil scil ó chorp — follasach amh: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}`                |
+| GET    | `/api/skills/executions`          | Liostaigh na scileanna a rinneadh le déanaí ( rian iniúchta le inputs/outputs/duration)                                              |
+| GET    | `/api/skills/marketplace?q=...`   | liosta Search/popular ón margadh SkillsMP (tá socrú `skillsmpApiKey` ag teastáil)                                                    |
+| POST   | `/api/skills/marketplace/install` | Suiteáil scil ag id ó SkillsMP                                                                                                       |
+| GET    | `/api/skills/skillssh?q=&limit=`  | Cuardaigh an skills.sh registry                                                                                                      |
+| POST   | `/api/skills/skillssh/install`    | Suiteáil scil ag id ó skills.sh                                                                                                      |
 
-**Fíordheimhniú:** seisiún/eochair API bainistíochta. Glacann bealaí cuardaigh an mhargaidh le fíordheimhniú bainistíochta nó le heochair API Bearer (`isAuthenticated`).
+**Údar:** Bainistíochta session/API eochair. Glacann bealaí cuardaigh áit an mhargaidh le húdar bainistíochta nó le hiompróir API eochair (`isAuthenticated`).
 
 ---
 
@@ -2236,22 +2092,24 @@ Tugann sé cárta poiblí an ghníomhaire A2A ar ais (ainm, tuairisc, cumais, ca
 
 ---
 
-## Scamall, Meastóireachtaí & Measúnú
+## Scamall, Evals & Déan measúnú
 
-| Modh | Cosán | Cur síos |
+| Modh | Conair | Cur síos |
 | ------ | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| POST | `/api/cloud/auth` | Fíoraigh eochair Bearer agus tabhair naisc soláthraithe chumhdaigh + ailiasanna samhlacha ar ais do chliaint sioncronaithe scamall |
-| POST | `/api/cloud/credentials/update` | Nuashonraigh dintiúir chriptithe do sholáthraí sioncronaithe scamall |
-| POST | `/api/cloud/model/resolve` | Réitigh aitheantóir samhla loighciúil go soláthraí/samhail nithiúil ag úsáid an tábla ródaithe áitiúil |
-| GET | `/api/cloud/models/alias` | Liostaigh ailiasanna samhlacha mar a nochtar iad do shioncronú scamall |
-| GET | `/api/assess` | Léigh na catagóirithe measúnaithe is déanaí (in aghaidh an tsoláthraí/samhla) |
-| POST | `/api/assess` | Rith measúnú — corp: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
-| GET | `/api/evals` | Liostaigh tacair mheastóireachta ionsuite + na rith is déanaí |
-| POST | `/api/evals` | Tionscain rith meastóireachta |
-| POST | `/api/evals/suites` | Cruthaigh tacar saincheaptha meastóireachta — bailíochtaíonn `evalSuiteSaveSchema` an corp |
-| GET | `/api/evals/suites/[id]` | Aisghabh tacar saincheaptha meastóireachta |
+| POST | `/api/cloud/auth` | Fíoraigh eochair Iompróir agus cuir ar ais naisc sholáthraí maiscithe ailiasanna samhail + do chliaint sioncronaithe néil |
+| PUT | `/api/cloud/credentials/update` | Nuashonraigh dintiúir criptithe do sholáthraí sioncronaithe néal |
+| POST | `/api/cloud/model/resolve` | Réitigh samhail aitheantais loighciúil le provider/model coincréite ag baint úsáide as an tábla áitiúil ródaithe |
+| GET | `/api/cloud/models/alias` | Liostaigh ailiasanna samhail mar a nochtar do shioncronú néil |
+| GET | `/api/assess` | Léigh na catagóirí measúnaithe is déanaí (per-provider/model) |
+| POST | `/api/assess` | Rith comhlacht measúnaithe — : `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
+| GET | `/api/evals` | Liostaigh seomraí eval ionsuite + na ritheanna is déanaí |
+| POST | `/api/evals` | Truicear rith eval |
+| POST | `/api/evals/suites` | Cruthaigh corpas saincheaptha eval suite — arna bhailíochtú ag `evalSuiteSaveSchema` |
+| GET | `/api/evals/suites/[id]` | Faigh sraith mheastacháin saincheaptha |
 
-**Fíordheimhniú:** déanann `/api/cloud/auth` eochair Bearer a bhailíochtú go díreach agus ní thugann sé eochair chumhdaigh ná `projectId` gach naisc ar ais ach amháin d’eochair a bhfuil raon `manage` / `admin` aici; teastaíonn seisiún/eochair API bainistíochta ó na bealaí eile `/api/cloud/*`, `/api/evals/*`, agus `/api/assess`. Úsáideann POST `/api/assess` `validateBody` le scéim réimse idirdhealaitheach-aontais.
+**Údar:** déanann `/api/cloud/auth` eochair Iompróra a bhailíochtú go díreach agus cuireann sé ar ais an eochair chumhdaigh agus `projectId` de gach nasc ach amháin le haghaidh eochair leis an scóip `manage` / `admin` ; Éilíonn na bealaí eile `/api/cloud/*`, `/api/evals/*`, agus `/api/assess` bainistíochta session/API eochair. Úsáideann `/api/assess` POST `validateBody` le scéimre scóip ceardchumainn idirdhealaithe.
+
+---
 
 ## Bainistiú ACP (Agent Client Protocol)
 
@@ -2410,41 +2268,39 @@ Críochphointí do riarthóirí amháin le haghaidh bainistíocht oibríochtúil
 
 ---
 
-## Bainistíocht Uirlisí CLI
+## CLI Bainistíocht Uirlisí
 
-Bainistigh uirlisí CLI a chomhtháthaíonn le OmniRoute (antigravity, commandCode,
-devin-cli, etc.). Féach [Tagairt Soláthraithe](./PROVIDER_REFERENCE.md) don liosta iomlán.
+Bainistigh uirlisí CLI a chomhtháthaíonn le OmniRoute (anti domhantarraingt, commandCode, devin-cli, etc.). Féach [Tagairt Soláthraí](./PROVIDER_REFERENCE.md) don liosta iomlán.
 
-| Modh | Conair                                  | Cur síos                                                                                                                                                                     |
-| ---- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET  | `/api/cli-tools/all-statuses`           | Stádas na n-uirlisí CLI go léir (suiteáilte, leagan, an uair dheireanach a chonacthas)                                                                                       |
-| GET  | `/api/cli-tools/status`                 | Sonraí stádais d'uirlis CLI amháin (ceist `?tool=`)                                                                                                                          |
-| POST | `/api/cli-tools/apply`                  | Scríobh cumraíocht ghinte uirlise (`dryRun` réamhamharc; `422` + `containerEphemeralTarget` nuair atá sí i gcoimeádán; tugann `migration` faoi deara YAML Codex oidhreachta) |
-| GET  | `/api/cli-tools/backups`                | Liosta de chúltacaí cumraíochta uirlisí CLI                                                                                                                                  |
-| POST | `/api/cli-tools/backups`                | Cruthaigh cúltaca de chumraíochtaí uile na n-uirlisí CLI                                                                                                                     |
-| POST | `/api/cli-tools/backups`                | Athchóirigh: athchóiríonn an críochphointe céanna leis `{tool, backupId}` sa chorp an cúltaca sin                                                                            |
-| GET  | `/api/cli-tools/antigravity-mitm`       | Stádas seachfhreastalaí MITM Antigravity (an uirlis CLI "antigravity-mitm")                                                                                                  |
-| POST | `/api/cli-tools/antigravity-mitm/alias` | Cumraigh ailiasanna antigravity-mitm                                                                                                                                         |
+| Modh | Conair                                  | Cur síos                                                                                                                                                                  |
+| ---- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET  | `/api/cli-tools/all-statuses`           | Stádas gach uirlis CLI (suiteáilte, leagan, le feiceáil go deireanach)                                                                                                    |
+| GET  | `/api/cli-tools/status`                 | Sonraí stádais le haghaidh uirlis CLI amháin (ceist `?tool=` )                                                                                                            |
+| POST | `/api/cli-tools/apply`                  | Scríobh cumraíocht ginte uirlise ( réamhamhairc `dryRun` ; `422` + `containerEphemeralTarget` nuair a coimeádtar é; tugann `migration` oidhreacht Codex YAML faoi deara ) |
+| GET  | `/api/cli-tools/backups`                | Liostaigh cúltacaí cumraíochta uirlis CLI                                                                                                                                 |
+| POST | `/api/cli-tools/backups`                | Cruthaigh cúltaca de gach cumraíocht uirlisí CLI                                                                                                                          |
+| POST | `/api/cli-tools/backups`                | Athchóirigh: cuireann críochphointe céanna le `{tool, backupId}` sa chorp an cúltaca sin ar ais                                                                           |
+| GET  | `/api/cli-tools/antigravity-mitm`       | stádas seachfhreastalaí Antigravity MITM (an uirlis "antigravity-mitm" CLI )                                                                                              |
+| GET  | `/api/cli-tools/antigravity-mitm/alias` | Liostaigh ailiasanna antagravity-mitm (teorann `?tool=` iad d'uirlis amháin)                                                                                              |
+| PUT  | `/api/cli-tools/antigravity-mitm/alias` | Cumraigh ailiasanna antagravity-mitm                                                                                                                                      |
 
-**Fíordheimhniú:** Éilítear seisiún bainistíochta.
+**Údar:** Teastaíonn seisiún bainistíochta.
 
 ---
 
-## Scileanna Gníomhairí
+## Scileanna Gníomhaire
 
-Bainistigh scileanna gníomhairí AI (cosúil le GPTanna saincheaptha OpenAI ach do ghníomhairí).
+Catalóg de chomhaid `SKILL.md` a mhúineann gníomhairí seachtracha conas OmniRouteREST agus CLIAPI úsáid. Tá an chatalóg inléite amháin tríd an API: ní féidir leat scil a chruthú, a chur in eagar nó a scriosadh anseo. Le haghaidh scileanna a ritheann taobh istigh de OmniRoute, féach [Scileanna](#skills). Treoir: [Catalóg Scileanna Gníomhaire](../frameworks/AGENT-SKILLS.md).
 
-| Modh   | Conair                       | Cur síos                                                                                            |
-| ------ | ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| GET    | `/api/agent-skills`          | Liostaigh gach scil ghníomhaire (ionsuite + saincheaptha)                                           |
-| GET    | `/api/agent-skills/[id]`     | Faigh scil ghníomhaire ar leith                                                                     |
-| POST   | `/api/agent-skills`          | Cruthaigh scil ghníomhaire saincheaptha — corp: `{name, description, prompt, model?, temperature?}` |
-| PUT    | `/api/agent-skills/[id]`     | Nuashonraigh scil ghníomhaire saincheaptha                                                          |
-| DELETE | `/api/agent-skills/[id]`     | Scrios scil ghníomhaire saincheaptha                                                                |
-| GET    | `/api/agent-skills/[id]/raw` | Faigh leid amh + meiteashonraí (gan fhorghníomhú)                                                   |
-| POST   | `/api/agent-skills/generate` | Gin scil nua le AI ó thuairisc i dteanga nádúrtha                                                   |
+| Modh | Conair                       | Cur síos                                                                                                                                                                                                                                                                                      |
+| ---- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET  | `/api/agent-skills`          | Liostaigh an chatalóg. Scagairí: `?category=api\|cli\|config`, `?area=`                                                                                                                                                                                                                       |
+| GET  | `/api/agent-skills/[id]`     | Meiteashonraí scil amháin                                                                                                                                                                                                                                                                     |
+| GET  | `/api/agent-skills/[id]/raw` | Tá an scil `SKILL.md` mar `text/markdown`                                                                                                                                                                                                                                                     |
+| GET  | `/api/agent-skills/coverage` | Cé mhéad scil catalóige atá ag comhad `SKILL.md` ar an bhfreastalaí seo                                                                                                                                                                                                                       |
+| POST | `/api/agent-skills/generate` | Athghin na comhaid `SKILL.md`. Comhlacht: `{dryRun?, prune?, onlyIds?}`. mainneachtainí `dryRun` go `true`; scriosann `prune: true` le `dryRun: false` gach fillteán sa chomhadlann aschuir nach bhfuil a ainm ina chatalóg ID, le `SKILL.md` nó gan é ; Ní chuireann `onlyIds` teorainn leis |
 
-**Fíordheimhniú:** Éilítear seisiún bainistíochta nó eochair API a bhfuil raon feidhme bainistíochta aici.
+**Údar:** Seisiún bainistíochta, eochair API scóip bainistíochta nó comhartha rochtana CLI. Nuair a bhíonn logáil isteach an deais múchta, tá na ceithre bhealach GET oscailte. Éilíonn `generate` i gcónaí é.
 
 ---
 
@@ -2467,38 +2323,40 @@ Bainistigh an taisce shéimeantach agus an taisce réasúnaithe.
 
 ## Córas Cuimhne
 
-Bainistigh cuimhne bhuan (FTS5 + leabuithe veicteora).
+Bainistigh cuimhne mharthanach ( leabaithe veicteoir FTS5 + ).
 
-| Modh   | Conair             | Cur síos                                                                                          |
-| ------ | ------------------ | ------------------------------------------------------------------------------------------------- |
-| GET    | `/api/memory`      | Liostaigh iontrálacha cuimhne (scag de réir scóipe, cineáil, cheist chuardaigh)                   |
-| POST   | `/api/memory`      | Cruthaigh iontráil chuimhne nua — corp: `{scope, type, content, metadata?}`                       |
-| GET    | `/api/memory/[id]` | Faigh iontráil chuimhne ar leith                                                                  |
-| PUT    | `/api/memory/[id]` | Nuashonraigh iontráil chuimhne                                                                    |
-| DELETE | `/api/memory/[id]` | Scrios iontráil chuimhne                                                                          |
-| GET    | `/api/memory?q=`   | Cuardaigh sa chuimhne (FTS5 + veicteoir) — cuirtear na staitisticí san áireamh sa fhreagra céanna |
+| Modh   | Conair             | Cur síos                                                                          |
+| ------ | ------------------ | --------------------------------------------------------------------------------- |
+| GET    | `/api/memory`      | Liostaigh iontrálacha cuimhne (scag de réir scóip, cineál, ceist chuardaigh)      |
+| POST   | `/api/memory`      | Cruthaigh corp — iontrála cuimhne nua: `{scope, type, content, metadata?}`        |
+| GET    | `/api/memory/[id]` | Faigh iontráil chuimhne ar leith                                                  |
+| PUT    | `/api/memory/[id]` | Nuashonraigh iontráil chuimhne                                                    |
+| DELETE | `/api/memory/[id]` | Scrios iontráil chuimhne                                                          |
+| GET    | `/api/memory?q=`   | Cuimhne chuardaigh ( veicteoir FTS5 + ) Tá stats — san áireamh sa fhreagra céanna |
 
-**Fíordheimhniú:** Teastaíonn seisiún bainistíochta nó eochair API a bhfuil scóip bainistíochta aici.
+**Údar:** Teastaíonn seisiún bainistíochta nó eochair API bainistíochta-scoped.
 
 ---
 
-## Crúcaí Gréasáin
+<a id="webhooks-1"></a>
 
-Bainistigh síntiúis crúcaí gréasáin le haghaidh imeachtaí.
+## Síntiúis gréasáin agus seachadtaí
 
-| Modh   | Conair                          | Cur síos                                                                     |
-| ------ | ------------------------------- | ---------------------------------------------------------------------------- |
-| GET    | `/api/webhooks`                 | Liostaigh gach síntiús crúca gréasáin                                        |
-| POST   | `/api/webhooks`                 | Cruthaigh síntiús crúca gréasáin — corp: `{url, events[], secret?, active?}` |
-| GET    | `/api/webhooks/[id]`            | Faigh síntiús crúca gréasáin ar leith                                        |
-| PUT    | `/api/webhooks/[id]`            | Nuashonraigh síntiús crúca gréasáin                                          |
-| DELETE | `/api/webhooks/[id]`            | Scrios síntiús crúca gréasáin                                                |
-| GET    | `/api/webhooks/[id]/deliveries` | Liostaigh stair seachadta crúca gréasáin (log ratha/teipe)                   |
-| POST   | `/api/webhooks/[id]/test`       | Seol imeacht tástála chuig crúca gréasáin                                    |
+Bainistigh síntiúis cuaille gréasáin le haghaidh imeachtaí.
 
-**Fíordheimhniú:** Teastaíonn seisiún bainistíochta.
+| Modh   | Conair                          | Cur síos                                                                  |
+| ------ | ------------------------------- | ------------------------------------------------------------------------- |
+| GET    | `/api/webhooks`                 | Liostaigh gach síntiús cuaille gréasáin                                   |
+| POST   | `/api/webhooks`                 | Cruthaigh síntiús webook — comhlacht: `{url, events[], secret?, active?}` |
+| GET    | `/api/webhooks/[id]`            | Faigh síntiús cuaille gréasáin ar leith                                   |
+| PUT    | `/api/webhooks/[id]`            | Nuashonraigh síntiús cuaille gréasáin                                     |
+| DELETE | `/api/webhooks/[id]`            | Scrios síntiús cuaille gréasáin                                           |
+| GET    | `/api/webhooks/[id]/deliveries` | Liostaigh stair seachadta do chuag gréasáin ( loga success/failure )      |
+| POST   | `/api/webhooks/[id]/test`       | Seol imeacht tástála chuig cuaille gréasáin                               |
 
-Féach ar [Creat na gCrúcaí Gréasáin](../frameworks/WEBHOOKS.md) le haghaidh na gcineálacha iomlána imeachtaí.
+**Údar:** Teastaíonn seisiún bainistíochta.
+
+Féach [Creat Webooks](../frameworks/WEBHOOKS.md) le haghaidh cineálacha iomlána imeachtaí.
 
 ---
 

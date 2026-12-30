@@ -228,22 +228,16 @@ yang disambungkan ke `createSSEStream` (open-sse/utils/stream.ts):
 TTFT/ITL/status terganggu dimasukkan ke dalam `RoutingEvent` (`ttftMs`, `itlMs`) dan
 dieksport sebagai atribut span GenAI/OmniRoute oleh sinki OTel.
 
-## 4. Kebolehcerapan OpenTelemetry / GenAI
+## 4. kebolehmerhatian OpenTelemetry / GenAI
 
 Fail: `open-sse/services/routing/otel.ts`
 
-- Pengeksport JSON OTLP/HTTP tanpa kebergantungan (menggunakan `fetch` global, tanpa
-  SDK `@opentelemetry/*`).
-- Span mematuhi konvensyen semantik GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) berserta atribut penghalaan
-  OmniRoute (hasil, status, ttft, percubaan semula, sandaran).
-- `record()` hanya memasukkan data ke dalam penimbal terbatas (O(1)); pemasa latar belakang
-  mengosongkannya melalui `POST {endpoint}/v1/traces` secara tak segerak. Ketika beban berlebihan,
-  peristiwa paling lama digugurkan (pembilang `dropped`) — satah data tidak sekali-kali dikenakan tekanan balik.
-- **Dilumpuhkan melainkan dikonfigurasikan.** `OMNIROUTE_OTEL_ENDPOINT` (atau
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) mesti ditetapkan; jika tidak, sinki tidak
-  didaftarkan dan tiada kod OTel dijalankan.
+- Pengeksport OTLP/HTTP JSON tanpa pergantungan (menggunakan `fetch` global, tiada `@opentelemetry/*` SDK).
+- Span mengikut konvensyen semantik GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) serta atribut penghalaan OmniRoute (hasil, status, ttft, cuba semula, sandaran).
+- `gen_ai.usage.cache_read.input_tokens` dan `gen_ai.usage.cache_creation.input_tokens` adalah sebahagian daripada `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` ialah sebahagian daripada `gen_ai.usage.output_tokens`. Span mempunyainya hanya apabila pembekal melaporkannya.
+- `gen_ai.request.model` ialah nama model yang dihantar oleh pelanggan, contohnya nama kombo. `gen_ai.response.model` ialah model yang OmniRoute panggil. `omniroute.combo.name` ialah kombo yang menghalakan permintaan. Nama-nama ini adalah sama seperti dalam eksport OTLP log panggilan (`src/lib/logExport/destinations/otlpHttp.ts`).
+- `record()` hanya beratur ke dalam penimbal terhad (O(1)); pemasa latar belakang mengalir melalui `POST {endpoint}/v1/traces` secara tidak segerak. Di bawah beban lampau peristiwa tertua digugurkan ( pembilang `dropped` ) — tidak sekali-kali menekan belakang satah data.
+- **Dilumpuhkan melainkan dikonfigurasikan.** `OMNIROUTE_OTEL_ENDPOINT` (atau `OTEL_EXPORTER_OTLP_ENDPOINT`) mesti ditetapkan; jika tidak sinki tidak didaftarkan dan kod OTel sifar berjalan.
 
 ## 5. Kebolehjelasan
 

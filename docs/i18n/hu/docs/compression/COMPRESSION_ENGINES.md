@@ -78,7 +78,7 @@ A Caveman, RTK és LLMLingua-2 mellett a nyilvántartó több speciális vesztes
 | session-dedup       | `session-dedup`  | Tartalomközpontú körök közötti deduplikáció (TokenMizer által inspirált): kiküszöböli a munkamenet korábbi fordulóiban már látott szöveget.                                                                                          |
 | olvasási életciklus | `read-lifecycle` | Feliratkozás, alapértelmezés szerint ki. Összecsukja az olvasási eszköz eredményét egy rövid csonkba, ha egy szigorúan későbbi Read/Write ugyanazt az utat érinti. Veszteséges és szemantikus: átírja a korábban elküldött üzenetet. |
 
-**CCR retrieve-protocol utasítás (#8033):** Amikor először CCR lecseréli ≥ 1 blokkot egy kérésben, a motor egyetlen, idempotens `system` üzenetet fűz (a `[CCR protocol]` őrzővel vezet), amely megtanítja a hívónak a jelölőt → tool kontraktus: mit jelent a `[CCR retrieve hash=<24hex> chars=N]` marker, hogy a hash-t szó szerint kell másolni (mind a 24 hexa zárolás oka valószínűleg nem található" hiányzik), és a — `[dedup:ref sha=...]` azt jelenti, hogy "nézz vissza a történelembe", nem pedig "hívd a szerszámot". A jegyzet be van fecskendezve** csak akkor, ha a hívó által hirdetett `tools[]` bizonyítja, hogy valóban elérheti `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — egy egyszerű OpenAI-kompatibilis hívó az eszköz nélkül soha nem kap utasítást arra, hogy olyat hívjon meg, amit nem tud elérni. Az idempotenciát úgy kényszerítik ki, hogy a beadás előtt átvizsgálják az üzenetelőzményeket az őrszem után, így a többfordulós kérések (amelyek a korábbi üzeneteket játsszák le) nem halmozzák fel körönként egyszer a jegyzetet.
+**CCR retrieve-protocol utasítás (#8033):** amikor a tömörítés jelölőt hagy egy kérésben, egy üzenetben vagy egy Claude `tool_result` belsejében, a folyamat egyetlen, idempotens rendszerjegyzetet ad hozzá (a `[CCR protocol]` sentinel-lel vezet). A Claude Messages törzs a legfelső szintű `system` mező végén kapja meg; más szervek vezető `system` üzenetet kapnak. A beszélgetés első jelölője ezért megváltoztatja a prompt kezdetét, és egy gyorsítótár kihagyásba kerül. A jegyzet megtanítja a hívónak a → tool contract jelölőt: mit jelent a `[CCR retrieve hash=<24hex> chars=N]` marker, hogy a hash-t szó szerint kell lemásolni (mind a 24 hexa karakterből álló — hibásan másolt hash a "blokk nem található" kihagyások valószínű oka), és hogy a `[dedup:ref sha=...]` marker azt jelenti, hogy "nézz vissza a történelembe", nem pedig "az eszköz hívását". A jegyzet be van fecskendezve** csak akkor, ha a hívó hirdetett `tools[]` bizonyítja, hogy valóban elérheti `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — Egy egyszerű OpenAI-kompatibilis hívó az eszköz nélkül soha nem kap utasítást arra, hogy olyat hívjon meg, amit nem tud elérni. Az idempotenciát úgy kényszerítik ki, hogy a beadás előtt átvizsgálják az üzenetelőzményeket az őrszem után, így a többfordulós kérések (amelyek a korábbi üzeneteket játsszák le) nem halmozzák fel körönként egyszer a jegyzetet.
 
 ### Relevancia
 
@@ -135,31 +135,34 @@ Az alapértelmezett modell a**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meeting
 
 ### Opcionális függőségek és igény szerinti telepítés
 
-A kivágható LLMLingua futásidejű peer verem az** választható** . Két csomagot `optionalDependencies` nek nyilvánítanak `package.json` ben, és megőrzik** külső** a termelési build alapján (`scripts/build/prepublish.ts` nem köti össze őket):
+A LLMLingua futásidejű verem az** választható** . Három csomagot `optionalDependencies` -ként nyilvánítanak `package.json` ben, és megőrzik** külső** a termelési build alapján (`scripts/build/prepublish.ts` nem köti össze őket):
 
-| Csomag               | Verzió (pin) | Megjegyzések                                        |
-| -------------------- | ------------ | --------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`      | Belépőcsomag; a többieket egyenrangúnak nyilvánítja |
-| `js-tiktoken`        | `^1.0.20`    | Tokenizátor                                         |
+| Csomag                      | Változat  | Megjegyzések                                        |
+| --------------------------- | --------- | --------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Belépőcsomag; a többieket egyenrangúnak nyilvánítja |
+| `@huggingface/transformers` | `^4.3.2`  | Betölti és futtatja a ONNX modellt                  |
+| `js-tiktoken`               | `^1.0.20` | Tokenizátor                                         |
 
-`@huggingface/transformers` rögzítve van `^4.2.0` -ben (megosztva a helyi beágyazási útvonallal, és az önálló kötegbe is be van nyomva); `@atjsh/llmlingua-2@2.0.5` `"^3.5.2 || ^4.0.0"`-vel párosul, így Transformers.js v3 és v4 is támogatott. A 2.0.4 óta `@atjsh/llmlingua-2` már nincs szüksége `@tensorflow/tfjs`, ami eltávolította a legnagyobb egyetlen közreműködőt (TensorFlow.js) a SLM veremből. Csak a fenti két csomag metszhető SLM társ. A szabványos `npm install` (dev) automatikusan telepíti az opcionális veremet, hacsak nem hagyja ki az opcionális függőségeket.
+`@huggingface/transformers` meg van osztva a helyi beágyazási útvonallal, és az önálló csomagban is nyomon követhető. `@atjsh/llmlingua-2@3.0.0` `^4.2.0`-vel párosul, így már nem támogatja Transformers.js v3-at. A 2.0.4 óta `@atjsh/llmlingua-2` már nincs szüksége `@tensorflow/tfjs`, ami eltávolította a legnagyobb egyetlen közreműködőt (TensorFlow.js) a SLM veremből. A szabványos `npm install` (dev) automatikusan telepíti az opcionális veremet, hacsak nem hagyja ki az opcionális függőségeket.
 
-**Miért igény szerint:** az npm által kiadott csomag, az önálló csomag és a Docker képszállító** nélkül** ezek a depek, hogy karcsúak maradjanak. Ha nincsenek jelen, a dolgozó függőségi kapuja (a `@atjsh/llmlingua-2` feloldó szonda `worker.ts` ben) meghibásodik, és a motor** hangtalanul megnyílik** — LLMLingua kiválasztása no-op lesz (a szöveg változatlan formában jelenik meg, nincs hibanaplózás). A levágott környezetben történő aktiváláshoz telepítse az opcionális köteget:
+**Honnan származnak:** a közzétett Docker kép ezeket a csomagokat tartalmazza. Az npm csomag nem tartalmazza őket: az npm OmniRoute mellé telepíti őket, hacsak nem hagyja ki az opcionális függőségeket. Egy önálló build a gyökér `node_modules` ből másolja őket, amikor ott vannak telepítve.
+
+Ha nincsenek jelen, a dolgozó függőségi kapuja (a `@atjsh/llmlingua-2` feloldó szonda `worker.ts` ben) meghibásodik, és a motor** hangtalanul megnyílik** — kiválasztása LLMLingua no-op lesz (a szöveg változatlan formában jelenik meg, nincs hibanaplózás). A levágott környezetben történő aktiváláshoz telepítse az opcionális köteget:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 A `@tensorflow/tfjs` eltávolítás (2.0.4 +) kiküszöböli a korábban domináns ~ 800 MB közreműködőt — a fennmaradó lábnyom a transformers.js + onnxruntime-node runtimes, plusz a TinyBERT modell (~ 57 MB) az első használatkor letöltött (nem npm-n keresztül).
 
 Környezetenként:
 
-- **Fejlesztő / `npm install`** — automatikusan települ, hacsak nem teljesítette `--omit=optional` (vagy `--no-optional`). Nincs szükség intézkedésre.
+- **Dev / `npm install`** — automatikusan települ, hacsak nem teljesítette `--omit=optional` (vagy `--no-optional`). Nincs szükség intézkedésre.
 - **Globális npm (`npm i -g omniroute`) / önálló** — futtassa a fenti install parancsot a telepített csomagok könyvtárában, vagy telepítse újra az opcionális deps kihagyása nélkül.
-- **Docker** — hozzáadja az install parancsot egy származtatott képréteghez; a közzétett kép kialakítása vékony.
+- **Docker** — a közzétett kép tartalmazza a csomagokat, így nincs mit telepíteni. A modell az első használatkor továbbra is letöltődik a HuggingFace Hubról, kivéve, ha `modelPath` egy helyi másolatra mutat.
 - **VPS (PM2)** — telepítse az alkalmazás `node_modules` fájljába, majd indítsa újra a folyamatot, hogy a dolgozó újra megvizsgálja a kaput.
-- **Next.js önálló (`npm run build` → `.build/next/standalone/server.js`)** . A parancs ellenőrzi a natív függőségeket, összeállítja Next.js, majd `scripts/build/colocate-standalone.mjs` futtatja, miután a felépítés sikeres volt. A helymegosztási parancsfájl kötegeli a dolgozót az esbuild-del, és az opcionális függőségeit az önálló fába másolja, mert a Next.js nyomkövetés kihagyja azokat. A helymegosztás idempotens, és a motor meghibásodik, ha a függőségei hiányoznak.
+- **Next.js önálló (`npm run build` → `.build/next/standalone/server.js`)** . A parancs ellenőrzi a natív függőségeket, összeállítja Next.js, majd `scripts/build/colocate-standalone.mjs` futtatja, miután a felépítés sikeres volt. A helymegosztási parancsfájl kötegeli a dolgozót az esbuild-del, és az opcionális függőségeit az önálló fába másolja, mert a Next.js nyomkövetés kihagyja azokat. A helymegosztás idempotens, és a motor nem nyílik meg, ha a függőségei hiányoznak.
 
 **Ellenőrizze, hogy aktív-e:** LLMLingua kiválasztása esetén a valódi próza valójában összezsugorodik (a motor leállítja a hibanyitást), és az első kérés elindítja a modell letöltését `${DATA_DIR}/models/llmlingua` be. A kapu szándékosan csak `@atjsh/llmlingua-2` — vizsgálja, a többi peer csak ESM-et használ, és `require.resolve` még akkor is dob rájuk, ha — jelen van, így a dolgozó továbbra is megszakad, ha valamelyik társ valóban hiányzik a `import()` időpontban.
 

@@ -231,23 +231,16 @@ integrat ma’ `createSSEStream` (`open-sse/utils/stream.ts`):
 TTFT/ITL/interrupted jidħlu fir-`RoutingEvent` (`ttftMs`, `itlMs`) u jiġu
 esportati bħala attributi tal-span GenAI/OmniRoute mis-sink OTel.
 
-## 4. Osservabbiltà OpenTelemetry / GenAI
+## 4. osservabilità OpenTelemetry / GenAI
 
 Fajls: `open-sse/services/routing/otel.ts`
 
-- Esportatur OTLP/HTTP JSON mingħajr dipendenzi (juża `fetch` globali, mingħajr
-  l-SDK `@opentelemetry/*`).
-- L-ispans isegwu l-konvenzjonijiet semantiċi ta’ GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) flimkien mal-attributi tar-routing
-  ta’ OmniRoute (riżultat, status, ttft, tentattivi mill-ġdid, fallback).
-- `record()` iżid biss ma’ buffer b’limitu (O(1)); tajmer fl-isfond
-  jibgħat id-data permezz ta’ `POST {endpoint}/v1/traces` b’mod asinkronu. Meta jkun hemm tagħbija żejda,
-  l-eqdem avvenimenti jitwarrbu (counter `dropped`) — qatt ma tiġi applikata backpressure fuq il-pjan
-  tad-data.
-- **Diżattivat sakemm jiġi kkonfigurat.** `OMNIROUTE_OTEL_ENDPOINT` (jew
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) irid ikun issettjat; inkella s-sink ma jiġix
-  irreġistrat u ma jitħaddem ebda kodiċi OTel.
+- Esportatur OTLP/HTTP JSON mingħajr dipendenza (uża `fetch` globali , ebda `@opentelemetry/*` SDK).
+- Spans isegwu konvenzjonijiet semantiċi GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) flimkien ma OmniRoute routing attributes (eżitu, status, ttft, retry, fallback).
+- `gen_ai.usage.cache_read.input_tokens` u `gen_ai.usage.cache_creation.input_tokens` huma parti minn `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` huwa parti minn `gen_ai.usage.output_tokens`. A span għandu minnhom biss meta l-fornitur jirrapportahom.
+- `gen_ai.request.model` huwa l-isem tal-mudell li l-klijent bagħat, pereżempju isem combo. `gen_ai.response.model` huwa l-mudell li OmniRoute sejjaħ. `omniroute.combo.name` hija l-combo li wasslet it-talba. Dawn l-ismijiet huma l-istess bħal fil-lista tas-sejħa OTLP export (`src/lib/logExport/destinations/otlpHttp.ts`).
+- `record()` biss enqueues f'buffer bounded (O(1)); timer fl-isfond jiflaħ permezz ta' `POST {endpoint}/v1/traces` b'mod asinkroniku. Taħt tagħbija żejda l-eqdem avvenimenti jintefgħu (`dropped` counter ) — qatt ma tagħmel backpressure il-pjan tad-data.
+- **Disabled sakemm ma jkunx ikkonfigurat.** `OMNIROUTE_OTEL_ENDPOINT` (jew `OTEL_EXPORTER_OTLP_ENDPOINT`) għandhom jiġu stabbiliti; inkella l-sink ma jkunx reġistrat u runs kodiċi OTel żero.
 
 ## 5. Spjegabbiltà
 

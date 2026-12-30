@@ -220,22 +220,16 @@ RoutingEvent → QualityTracker → getQualityScore → 自動組合品質因子
 TTFT/ITL/中斷狀態會流入 `RoutingEvent`（`ttftMs`、`itlMs`），並由 OTel
 接收端匯出為 GenAI/OmniRoute span 屬性。
 
-## 4. OpenTelemetry / GenAI 可觀測性
+## OpenTelemetry / GenAI可觀測性
 
-檔案：`open-sse/services/routing/otel.ts`
+文件： `open-sse/services/routing/otel.ts`
 
-- 無相依性的 OTLP/HTTP JSON 匯出器（使用全域 `fetch`，不使用
-  `@opentelemetry/*` SDK）。
-- Span 遵循 GenAI 語意慣例（`gen_ai.provider.name`、
-  `gen_ai.request.model`、`gen_ai.usage.input_tokens/output_tokens`、
-  `gen_ai.completion.finish_reason`、`gen_ai.system`），並加入 OmniRoute
-  路由屬性（結果、狀態、TTFT、重試、備援）。
-- `record()` 僅將資料加入有界緩衝區（O(1)）；背景計時器會透過
-  `POST {endpoint}/v1/traces` 非同步排空。過載時會捨棄最舊的事件
-  （由 `dropped` 計數器記錄）— 絕不對資料平面施加背壓。
-- **除非完成設定，否則停用。** 必須設定 `OMNIROUTE_OTEL_ENDPOINT`
-  （或 `OTEL_EXPORTER_OTLP_ENDPOINT`）；否則不會註冊接收端，也不會執行任何
-  OTel 程式碼。
+- 無依賴性OTLP/HTTP JSON導出器（使用全域`fetch`，無`@opentelemetry/*` SDK）。
+- Span 遵循GenAI語意約定（`gen_ai.provider.name`、 `gen_ai.request.model`、 `gen_ai.usage.input_tokens/output_tokens`、 `gen_ai.completion.finish_reason`、 `gen_ai.system`）以及OmniRoute路由屬性（結果、狀態、ttft、重試、回退）。
+- `gen_ai.usage.cache_read.input_tokens`和`gen_ai.usage.cache_creation.input_tokens`是`gen_ai.usage.input_tokens`的一部份。 `gen_ai.usage.reasoning.output_tokens`是`gen_ai.usage.output_tokens`的一部分。僅當提供者報告它們時，跨度才具有它們。
+- `gen_ai.request.model`是客戶端傳送的模型名稱，例如組合名稱。 `gen_ai.response.model`是OmniRoute呼叫的模型。 `omniroute.combo.name`是路由請求的組合。這些名稱與呼叫日誌OTLP匯出 (`src/lib/logExport/destinations/otlpHttp.ts`) 中的名稱相同。
+- `record()`僅入隊到有界緩衝區 (O(1))；後台計時器透過`POST {endpoint}/v1/traces`非同步刷新。在過載情況下，最舊的事件將被丟棄（`dropped`計數器）， —永遠不會對資料平面產生背壓。
+- **除非配置，否則停用。**必須設定`OMNIROUTE_OTEL_ENDPOINT` （或`OTEL_EXPORTER_OTLP_ENDPOINT`）；否則接收器不會註冊並且零OTel代碼運行。
 
 ## 5. 可解釋性
 

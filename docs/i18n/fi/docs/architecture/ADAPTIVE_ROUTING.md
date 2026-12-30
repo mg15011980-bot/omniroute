@@ -213,23 +213,16 @@ joka on kytketty `createSSEStream`-toimintoon (open-sse/utils/stream.ts):
 TTFT/ITL/keskeytystieto siirtyvät `RoutingEvent`-tapahtumaan (`ttftMs`, `itlMs`) ja
 viedään GenAI/OmniRoute-span-attribuutteina OTel-nielun kautta.
 
-## 4. OpenTelemetry / GenAI-havainnoitavuus
+## 4. OpenTelemetry / GenAI havaittavuus
 
 Tiedostot: `open-sse/services/routing/otel.ts`
 
-- Riippuvuuksista vapaa OTLP/HTTP JSON -viejä (käyttää globaalia `fetch`-toimintoa, ei
-  `@opentelemetry/*` SDK:ta).
-- Spanit noudattavat GenAI:n semanttisia käytäntöjä (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) sekä OmniRouten reititys-
-  attribuutteja (lopputulos, tila, ttft, uudelleenyritykset, varavaihtoehto).
-- `record()` vain lisää tapahtuman rajattuun puskuriin (O(1)); tausta-ajastin
-  tyhjentää puskurin asynkronisesti kutsulla `POST {endpoint}/v1/traces`. Ylikuormituksessa
-  vanhimmat tapahtumat pudotetaan (`dropped`-laskuri) — datatasoon ei koskaan kohdisteta
-  vastapainetta.
-- **Pois käytöstä, ellei sitä ole määritetty.** `OMNIROUTE_OTEL_ENDPOINT` (tai
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) on asetettava; muutoin nielua ei
-  rekisteröidä eikä mitään OTel-koodia suoriteta.
+- Riippuvuudesta vapaa OTLP/HTTP JSON -viejä (käyttää globaalia `fetch`, ei `@opentelemetry/*` SDK).
+- Jakovälit noudattavat GenAI semanttisia käytäntöjä (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) sekä OmniRoute reititysattribuutteja (tulos, tila, ttft, uudelleenyritykset, palautus).
+- `gen_ai.usage.cache_read.input_tokens` ja `gen_ai.usage.cache_creation.input_tokens` ovat osa `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` on osa `gen_ai.usage.output_tokens`. Ajanjaksolla on ne vain, kun palveluntarjoaja ilmoittaa ne.
+- `gen_ai.request.model` on asiakkaan lähettämä mallinimi, esimerkiksi yhdistelmänimi. `gen_ai.response.model` on malli, jota OmniRoute kutsui. `omniroute.combo.name` on yhdistelmä, joka reititti pyynnön. Nämä nimet ovat samat kuin puhelulokin OTLP vienti (`src/lib/logExport/destinations/otlpHttp.ts`).
+- `record()` vain jonottaa rajoitettuun puskuriin (O(1)); taustaajastin huuhtelee `POST {endpoint}/v1/traces` kautta asynkronisesti. Ylikuormituksen alla vanhimmat tapahtumat pudotetaan (`dropped` laskuri) — ei koskaan painele datatasoa.
+- **Pois käytöstä, ellei sitä ole määritetty.** `OMNIROUTE_OTEL_ENDPOINT` (tai `OTEL_EXPORTER_OTLP_ENDPOINT`) on asetettava; Muussa tapauksessa nielua ei rekisteröidä ja OTel -koodi suoritetaan nolla.
 
 ## 5. Selittävyys
 

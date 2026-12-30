@@ -77,7 +77,7 @@ Di luar Caveman, RTK, dan LLMLingua-2, registri mengirimkan beberapa mesin lossl
 | sesi-dedup        | `session-dedup`  | Deduplikasi lintas putaran yang ditujukan pada konten (terinspirasi oleh TokenMizer): menghilangkan teks yang sudah terlihat di putaran sebelumnya pada sesi yang sama.                                   |
 | siklus hidup baca | `read-lifecycle` | Ikut serta, default nonaktif. Meruntuhkan hasil alat Baca menjadi rintisan pendek setelah Read/Write menyentuh jalur yang sama. Lossy dan semantik: ia menulis ulang pesan yang sudah dikirim sebelumnya. |
 
-**instruksi protokol pengambilan CCR (#8033):** pertama kali CCR menggantikan blok ≥ 1 dalam sebuah permintaan, mesin menambahkan satu pesan `system` idempoten (dimulai dengan penjaga `[CCR protocol]` ) yang mengajari pemanggil kontrak alat penanda → : apa arti penanda `[CCR retrieve hash=<24hex> chars=N]`, bahwa hash harus disalin kata demi kata (semua 24 karakter hex hash — yang salah disalin kemungkinan besar menyebabkan kesalahan "blok tidak ditemukan"), dan bahwa penanda `[dedup:ref sha=...]` berarti "lihat kembali ke dalam history", bukan "panggil alat". Catatan itu disuntikkan** hanya jika `tools[]` yang diiklankan penelepon membuktikan bahwa ia benar-benar dapat mencapai `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — penelepon biasa yang kompatibel dengan OpenAI tanpa alat itu tidak akan pernah menerima instruksi untuk memanggil sesuatu yang tidak dapat dijangkau. Idempotensi diterapkan dengan memindai riwayat pesan untuk sentinel sebelum melakukan injeksi, sehingga permintaan multi-turn (yang memutar ulang pesan sebelumnya) tidak menumpuk catatan satu kali per giliran.
+**instruksi protokol pengambilan CCR (#8033):** ketika kompresi meninggalkan penanda dalam permintaan, dalam pesan, atau di dalam Claude `tool_result`, pipeline menambahkan satu catatan sistem idempoten (dimulai dengan `[CCR protocol]` sentinel). Badan Pesan Claude mendapatkannya di akhir bidang `system` tingkat atas; badan lain mendapatkan pesan `system` terkemuka. Oleh karena itu, penanda pertama dalam percakapan mengubah permulaan prompt dan menyebabkan satu kesalahan cache prompt. Catatan tersebut mengajarkan kepada penelepon kontrak alat penanda → : apa arti penanda `[CCR retrieve hash=<24hex> chars=N]`, bahwa hash harus disalin kata demi kata (semua 24 karakter hex — hash yang salah disalin kemungkinan besar menyebabkan kesalahan "blok tidak ditemukan"), dan bahwa penanda `[dedup:ref sha=...]` berarti "lihat kembali riwayat", bukan "panggil alat". Catatan itu disuntikkan** hanya jika `tools[]` yang diiklankan penelepon membuktikan bahwa ia benar-benar dapat mencapai `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — penelepon biasa yang kompatibel dengan OpenAI tanpa alat itu tidak akan pernah menerima instruksi untuk memanggil sesuatu yang tidak dapat dijangkau. Idempotensi diterapkan dengan memindai riwayat pesan untuk sentinel sebelum melakukan injeksi, sehingga permintaan multi-turn (yang memutar ulang pesan sebelumnya) tidak menumpuk catatan satu kali per giliran.
 
 ### Relevansi
 
@@ -134,20 +134,23 @@ Model defaultnya adalah**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`
 
 ### Ketergantungan opsional & pemasangan sesuai permintaan
 
-Tumpukan peer runtime LLMLingua yang dapat dipangkas adalah** opsional** . Dua paket dideklarasikan sebagai `optionalDependencies` di `package.json` dan disimpan** luar** oleh build produksi (`scripts/build/prepublish.ts` tidak menggabungkannya):
+Tumpukan runtime LLMLingua adalah** opsional** . Tiga paket dideklarasikan sebagai `optionalDependencies` di `package.json` dan disimpan** luar** oleh build produksi (`scripts/build/prepublish.ts` tidak menggabungkannya):
 
-| Kemasan              | Versi (pin) | Catatan                                         |
-| -------------------- | ----------- | ----------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`     | Paket masuk; menyatakan yang lain sebagai rekan |
-| `js-tiktoken`        | `^1.0.20`   | Tokenizer                                       |
+| Kemasan                     | Versi     | Catatan                                         |
+| --------------------------- | --------- | ----------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Paket masuk; menyatakan yang lain sebagai rekan |
+| `@huggingface/transformers` | `^4.3.2`  | Memuat dan menjalankan model ONNX               |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                       |
 
-`@huggingface/transformers` disematkan di `^4.2.0` (dibagi dengan jalur penyematan lokal dan juga ditelusuri ke dalam bundel mandiri); `@atjsh/llmlingua-2@2.0.5` melakukan rekanan dengan `"^3.5.2 || ^4.0.0"`, sehingga Transformers.js v3 dan v4 didukung. Sejak 2.0.4, `@atjsh/llmlingua-2` tidak lagi memerlukan `@tensorflow/tfjs`, yang menghapus kontributor tunggal terbesar (TensorFlow.js) dari tumpukan SLM. Hanya dua paket di atas yang merupakan rekan SLM yang dapat dipangkas. `npm install` (dev) standar menginstal tumpukan opsional secara otomatis kecuali dependensi opsional dihilangkan.
+`@huggingface/transformers` dibagikan dengan jalur penyematan lokal dan juga ditelusuri ke dalam paket mandiri. `@atjsh/llmlingua-2@3.0.0` melakukan peer-nya dengan `^4.2.0`, sehingga tidak lagi mendukung Transformers.js v3. Sejak 2.0.4, `@atjsh/llmlingua-2` tidak lagi memerlukan `@tensorflow/tfjs`, yang menghapus kontributor tunggal terbesar (TensorFlow.js) dari tumpukan SLM. `npm install` (dev) standar menginstal tumpukan opsional secara otomatis kecuali dependensi opsional dihilangkan.
 
-**Mengapa berdasarkan permintaan:** paket yang diterbitkan npm, paket mandiri, dan pengiriman gambar Docker** tanpa** deps ini untuk tetap langsing. Ketika mereka tidak ada, gerbang ketergantungan pekerja (probe penyelesaian `@atjsh/llmlingua-2` di `worker.ts`) gagal dan mesin** gagal-terbuka secara diam-diam** — memilih LLMLingua menjadi larangan operasi (teks dikembalikan tidak berubah, tidak ada kesalahan yang tercatat). Untuk mengaktifkannya di lingkungan yang dipangkas, instal tumpukan opsional:
+**Dari mana mereka berasal:** gambar Docker yang diterbitkan menyertakan paket-paket ini. Paket npm tidak membawanya ke dalam: npm menginstalnya di sebelah OmniRoute, kecuali dependensi opsional dihilangkan. Build mandiri menyalinnya dari root `node_modules` saat diinstal di sana.
+
+Ketika mereka tidak ada, gerbang ketergantungan pekerja (probe penyelesaian `@atjsh/llmlingua-2` di `worker.ts`) gagal dan mesin** gagal-terbuka secara diam-diam** — memilih LLMLingua menjadi larangan operasi (teks dikembalikan tidak berubah, tidak ada kesalahan yang tercatat). Untuk mengaktifkannya di lingkungan yang dipangkas, instal tumpukan opsional:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Penghapusan `@tensorflow/tfjs` (2.0.4 +) menghilangkan kontributor ~ 800 MB yang sebelumnya dominan — jejak yang tersisa adalah runtime transformers.js + onnxruntime-node, ditambah model TinyBERT (~ 57 MB) yang diunduh pada penggunaan pertama (bukan melalui npm).
@@ -156,7 +159,7 @@ Per lingkungan:
 
 - **Dev / `npm install`** — diinstal secara otomatis kecuali Anda melewati `--omit=optional` (atau `--no-optional`). Tidak diperlukan tindakan.
 - **Npm global (`npm i -g omniroute`) / mandiri** — jalankan perintah install di atas di dalam direktori paket yang diinstal, atau instal ulang tanpa menghilangkan deps opsional.
-- **Docker** — menambahkan perintah install di lapisan gambar turunan; gambar yang dipublikasikan dikirimkan dengan desain yang ramping.
+- **Docker** — gambar yang dipublikasikan sudah termasuk paketnya, jadi tidak ada yang perlu diinstal. Model masih diunduh dari HuggingFace Hub pada penggunaan pertama, kecuali `modelPath` menunjuk pada salinan lokal.
 - **VPS (PM2)** — install ke `node_modules` aplikasi, lalu mulai ulang prosesnya sehingga pekerja memeriksa ulang gerbangnya.
 - **Next.js mandiri (`npm run build` → `.build/next/standalone/server.js`)** . Perintah ini memeriksa dependensi asli, membangun Next.js, lalu menjalankan `scripts/build/colocate-standalone.mjs` setelah pembangunan berhasil. Skrip kolokasi menggabungkan pekerja dengan esbuild dan menyalin dependensi opsionalnya ke pohon mandiri karena jejak Next.js menghilangkannya. Colocation bersifat idempoten, dan mesin gagal terbuka ketika ketergantungannya tidak ada.
 

@@ -77,11 +77,11 @@ Utover Caveman, RTK og LLMLingua-2, sender registeret flere spesialiserte tapsfr
 | session-dedup   | `session-dedup`  | Innholdsadressert kryssvendingsdeduplisering (TokenMizer-inspirert): fjerner tekst som allerede er sett i tidligere svinger i samme økt.                                                                                        |
 | lese-livssyklus | `read-lifecycle` | Opt-in, standard av. Skjuler et leseverktøy-resultat til en kort stump en gang en strengt tatt senere Read/Write berører den samme banen. Lossy og semantisk: den skriver om en melding en tidligere tur som allerede er sendt. |
 
-**CCR gjenopprettingsprotokollinstruksjon (#8033):** første gang CCR erstatter ≥ 1 blokk i en forespørsel, legger motoren en enkelt, idempotent `system` -melding (som leder med `[CCR protocol]` vaktposten) som lærer den som ringer markøren → verktøykontrakten: hva en `[CCR retrieve hash=<24hex> chars=N]` markør betyr, at hashen må kopieres ordrett (alle 24 heksede tegn — feilkopi er sannsynligvis ikke funnet en årsak til feil-kopier) `[dedup:ref sha=...]` -markør betyr "se tilbake i historien", ikke "ring verktøyet". Seddelen er injisert** bare når anroperens annonserte `tools[]` beviser at den faktisk kan nå `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — en vanlig OpenAI-kompatibel oppringer uten det verktøyet mottar aldri en instruksjon om å ringe noe den ikke kan nå. Idempotens håndheves ved å skanne meldingshistorikken for vaktposten før injisering, slik at forespørsler om flere svinger (som spiller av tidligere meldinger på nytt) ikke stables lappen en gang per tur.
+**CCR gjenopprettingsprotokollinstruksjon (#8033):** når komprimering etterlater en markør i en forespørsel, i en melding eller inne i en Claude `tool_result`, legger pipelinen til en enkelt, idempotent systemnote (førende med `[CCR protocol]` sentinel). En Claude Messages-kropp får den på slutten av `system` -feltet på øverste nivå; andre organer får en ledende `system` melding. Den første markøren i en samtale endrer derfor starten på ledeteksten og koster én prompt-cache-miss. Notatet lærer den som ringer markørens → verktøykontrakt: hva en `[CCR retrieve hash=<24hex> chars=N]` markør betyr, at hashen må kopieres ordrett (alle 24 heksede tegn — feilkopierte hashes er den sannsynlige årsaken til "blokk ikke funnet"-misser), og at en `[dedup:ref sha=...]` -markør betyr "se tilbake i historien", ikke "kall verktøyet". Seddelen er injisert** bare når anroperens annonserte `tools[]` beviser at den faktisk kan nå `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — en vanlig OpenAI-kompatibel oppringer uten det verktøyet mottar aldri en instruksjon om å ringe noe den ikke kan nå. Idempotens håndheves ved å skanne meldingshistorikken for vaktposten før injisering, slik at forespørsler om flere svinger (som spiller av tidligere meldinger på nytt) ikke stables lappen en gang per tur.
 
 ### Relevans
 
-`compressToolResults` step-innstillingen er av som standard. Denne tapsbaserte opt-in scorer kun tekst OpenAI chat og Anthropic -verktøyresultater på minst 1000 tegn mot den siste brukerturen med tekst. Den holder resultater merket som feil og utdata som ser ut som kildekode intakt. Blanke linjer, Markdown-overskrifter, innebygd kode, inngjerdede kodeblokker og linjer med tall, baner, URLs, feilprefikser, stabelrammer eller `key=value` par beholdes utenfor tegnbudsjettet.
+`compressToolResults` step-innstillingen er av som standard. Denne tapsbaserte opt-in scorer kun tekst for OpenAI chat- og Anthropic verktøyresultater på minst 1000 tegn mot den siste brukerturen med tekst. Den holder resultater merket som feil og utdata som ser ut som kildekode intakt. Blanke linjer, Markdown-overskrifter, innebygd kode, inngjerdede kodeblokker og linjer med tall, baner, URLs, feilprefikser, stabelrammer eller `key=value` par beholdes utenfor tegnbudsjettet.
 
 ## Hulemann
 
@@ -123,31 +123,34 @@ LLMLingua-2 modus utfører** semantisk tokenbeskjæring** på prosa ved å bruke
 
 - komprimerer kun prosa i ikke-systemmeldinger; inngjerdede kodeblokker og andre bevarte konstruksjoner blir aldri endret
 - kjører `@atjsh/llmlingua-2` backend (ONNX via `@huggingface/transformers`) i en arbeidstråd, så modellslutning blokkerer aldri forespørselshendelsesløkken
-- er** stables** (`stackPriority` 35): i en stablet rørledning kjører den etter de strukturelle motorene (CCR, session-dedup, headroom, Caveman) men før `ultra`, siden semantisk beskjæring er mest effektiv på allerede strukturelt komprimert tekst — f.eks. `rtk -> caveman -> llmlingua`
+- er** stables** (`stackPriority` 35): i en stablet pipeline kjører den etter strukturmotorene (CCR, session-dedup, headroom, Caveman) men før `ultra`, siden semantisk beskjæring er mest effektiv på allerede strukturelt komprimert tekst — f.eks. `rtk -> caveman -> llmlingua`
 - **feil-åpner ved enhver feil** (mangler valgfrie deps, worker spawn, modellbelastning, inferens eller tidsavbrudd) → den opprinnelige teksten returneres uendret, aldri en feil
 
-Motorens plassering: `open-sse/services/compression/engines/llmlingua/`. Dashbordoverflaten er `Dashboard -> Context & Cache -> LLMLingua`.
+Motorens plassering: `open-sse/services/compression/engines/llmlingua/`. Overflaten på dashbordet er `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modeller
 
-Standardmodellen er**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, rask). En høyere nøyaktighet** BERT-base** modell (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) er tilgjengelig via motorkonfigurasjonsfeltet `model`. `@huggingface/transformers` laster ned den valgte modellen dovent fra HuggingFace Hub til `${DATA_DIR}/models/llmlingua` ved det første anropet (`modelStore.ts`); en `modelPath` -konfigurasjonsoverstyring peker den mot en lokal kopi i stedet (offline/installasjoner med luftgap).
+Standardmodellen er**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, rask). En høyere nøyaktighet** BERT-base** modell (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) er tilgjengelig via motorkonfigurasjonsfeltet `model`. `@huggingface/transformers` laster ned den valgte modellen dovent fra HuggingFace Hub til `${DATA_DIR}/models/llmlingua` ved det første anropet (`modelStore.ts`); en `modelPath` -konfigurasjonsoverstyring peker den mot en lokal kopi i stedet (offline/installasjoner uten luft).
 
 ### Valgfrie avhengigheter og installasjon på forespørsel
 
-Den beskjærbare LLMLingua runtime peer-stabelen er** valgfri** . To pakker er deklarert som `optionalDependencies` i `package.json` og beholdes** utvendig** av produksjonsbygget (`scripts/build/prepublish.ts` pakker dem ikke):
+LLMLingua runtime-stabelen er** valgfri** . Tre pakker er deklarert som `optionalDependencies` i `package.json` og beholdes** utvendig** av produksjonsbygget (`scripts/build/prepublish.ts` pakker dem ikke):
 
-| Pakke                | Versjon (pinne) | Notater                                           |
-| -------------------- | --------------- | ------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`         | Inngangspakke; erklærer de andre som jevnaldrende |
-| `js-tiktoken`        | `^1.0.20`       | Tokenizer                                         |
+| Pakke                       | Versjon   | Notater                                           |
+| --------------------------- | --------- | ------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Inngangspakke; erklærer de andre som jevnaldrende |
+| `@huggingface/transformers` | `^4.3.2`  | Laster og kjører ONNX modellen                    |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                         |
 
-`@huggingface/transformers` er festet til `^4.2.0` (delt med den lokale innebyggingsbanen og spores også inn i den frittstående pakken); `@atjsh/llmlingua-2@2.0.5` peer på den med `"^3.5.2 || ^4.0.0"`, så både Transformers.js v3 og v4 støttes. Siden 2.0.4 krever `@atjsh/llmlingua-2` ikke lenger `@tensorflow/tfjs`, som fjernet den største enkeltbidragsyteren (TensorFlow.js) fra SLM stakken. Bare de to pakkene ovenfor er beskjærbare SLM kamerater. En standard `npm install` (dev) installerer den valgfrie stabelen automatisk med mindre valgfrie avhengigheter er utelatt.
+`@huggingface/transformers` deles med den lokale innebyggingsbanen og spores også inn i den frittstående pakken. `@atjsh/llmlingua-2@3.0.0` peer på den med `^4.2.0`, så den støtter ikke lenger Transformers.js v3. Siden 2.0.4 krever `@atjsh/llmlingua-2` ikke lenger `@tensorflow/tfjs`, noe som fjernet den største enkeltbidragsyteren (TensorFlow.js) fra SLM stakken. En standard `npm install` (dev) installerer den valgfrie stabelen automatisk med mindre valgfrie avhengigheter er utelatt.
 
-**Hvorfor på forespørsel:** den npm-publiserte pakken, den frittstående pakken og Docker -bildeskipet** uten** disse deps for å holde seg slank. Når de er fraværende, svikter arbeiderens avhengighetsport (en `@atjsh/llmlingua-2` resolve probe i `worker.ts`) og motoren** fail-åpner stille** — å velge LLMLingua blir en no-op (tekst returnert uendret, ingen feil logget). For å aktivere den i et beskjært miljø, installer den valgfrie stabelen:
+**Hvor kommer de fra:** det publiserte Docker bildet inkluderer disse pakkene. npm-pakken har dem ikke inne: npm installerer dem ved siden av OmniRoute, med mindre valgfrie avhengigheter er utelatt. En frittstående build kopierer dem fra roten `node_modules` når de er installert der.
+
+Når de er fraværende, svikter arbeiderens avhengighetsport (en `@atjsh/llmlingua-2` resolve probe i `worker.ts`) og motoren** fail-åpner stille** — å velge LLMLingua blir en no-op (tekst returnert uendret, ingen feil logget). For å aktivere den i et beskjært miljø, installer den valgfrie stabelen:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs` fjerningen (2.0.4 +) eliminerer den tidligere dominerende ~ 800 MB bidragsyteren — det gjenværende fotavtrykket er transformers.js + onnxruntime-node-kjøretidene, pluss TinyBERT modellen (~ 57 MB) lastet ned ved første bruk (ikke via npm).
@@ -156,7 +159,7 @@ Per miljø:
 
 - **Dev / `npm install`** — installeres automatisk med mindre du passerte `--omit=optional` (eller `--no-optional`). Ingen handling nødvendig.
 - **Global npm (`npm i -g omniroute`) / frittstående** — kjør installeringskommandoen ovenfor i den installerte pakkekatalogen, eller installer på nytt uten å utelate valgfrie deps.
-- **Docker** — legg til installeringskommandoen i et avledet bildelag; det publiserte bildet leveres slankt av design.
+- **Docker** — det publiserte bildet inkluderer pakkene, så det er ingenting å installere. Modellen lastes fortsatt ned fra HuggingFace Hub ved første gangs bruk, med mindre `modelPath` peker på en lokal kopi.
 - **VPS (PM2)** — installer i appens `node_modules`, og start deretter prosessen på nytt slik at arbeideren undersøker porten på nytt.
 - **Next.js frittstående (`npm run build` → `.build/next/standalone/server.js`)** . Kommandoen sjekker opprinnelige avhengigheter, bygger Next.js og kjører deretter `scripts/build/colocate-standalone.mjs` etter at byggingen er vellykket. Colocation-skriptet samler arbeideren med esbuild og kopierer dens valgfrie avhengigheter inn i det frittstående treet fordi Next.js sporet utelater dem. Colocation er idempotent, og motoren svikter åpen når dens avhengigheter er fraværende.
 

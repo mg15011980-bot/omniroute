@@ -67,7 +67,7 @@ Ni ikọja Caveman, RTK, ati LLMLingua-2, iforukọsilẹ n gbe ọpọlọpọ 
 | igba-deup | `session-dedup`  | Yiyọkuro iyipada-agbelebu ti a koju akoonu (TokenMizer-atilẹyin): npa ọrọ ti a ti rii tẹlẹ ni awọn iyipada iṣaaju ti igba kanna.                                                                 |
 | kika-aye  | `read-lifecycle` | Jade, aiyipada ni pipa. Collapses a Ka ọpa-esi to a kukuru stub ni kete ti a muna nigbamii Read/Write fọwọkan kanna ona. Pipadanu ati atunmọ: o tun kọwe ifiranṣẹ kan ti a ti firanṣẹ tẹlẹ tẹlẹ. |
 
-**CCR gbigba-ilana ilana (#8033):** ni igba akọkọ CCR rọpo ≥ 1 bulọọki ni ibeere kan, ẹrọ naa ṣe ipinnu ẹyọkan, idempotent `system` ifiranṣẹ (asiwaju pẹlu sentinel `[CCR protocol]` ) nkọ olupe naa ami ami → ọpa adehun: kini ami ami `[CCR retrieve hash=<24hex> chars=N]` tumọ si, pe hash gbọdọ jẹ dakọ verbatim (gbogbo awọn ohun kikọ hex 24 — mis-daakọ ti awọn hashes) ti o ṣeeṣe ki a daakọ ti awọn hashes “ `[dedup:ref sha=...]` asami tumo si "wo pada ninu itan", kii ṣe "ipe ọpa". Akọsilẹ ti wa ni itasi** nikan nigbati `tools[]` ti olupe ti kede pe o le de ọdọ `omniroute_ccr_retrieve` gangan** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — olupe ti o ni ibaramu ti OpenAI lai si ohun elo yẹn ko gba ilana kan lati pe nkan ti ko le de ọdọ. Idempotency ti wa ni imudara nipasẹ ṣiṣe ayẹwo itan-akọọlẹ ifiranṣẹ fun sentinel ṣaaju ki o to abẹrẹ, nitorinaa awọn ibeere titan-pupọ (eyiti o tun ṣe awọn ifiranṣẹ iṣaaju) ma ṣe akopọ akọsilẹ lẹẹkan ni titan.
+**CCR gbigba-ilana ilana (#8033):** nigbati titẹkuro ba fi ami silẹ ni ibeere kan, ninu ifiranṣẹ tabi inu Claude `tool_result` kan, opo gigun ti epo n ṣafikun ẹyọkan, akọsilẹ eto idempotent (asiwaju pẹlu sentinel `[CCR protocol]` ). Ara Awọn ifiranṣẹ Claude kan gba ni opin aaye `system` ipele oke; awọn ara miiran gba ifiranṣẹ `system` asiwaju. Aṣamisi akọkọ ninu ibaraẹnisọrọ nitorinaa yi ibẹrẹ ibere naa pada ati pe o ni idiyele kaṣe-kiaki kan padanu. Akọsilẹ naa kọ olupe naa ami ami → ohun elo adehun: kini ami ami `[CCR retrieve hash=<24hex> chars=N]` tumọ si, pe hash gbọdọ jẹ daakọ ni ọrọ-ọrọ (gbogbo awọn ohun kikọ hex 24 — mis-daakọ hashes jẹ eyiti o ṣee ṣe idi ti “a ko rii” padanu), ati pe ami ami `[dedup:ref sha=...]` tumọ si “wo pada sinu itan” kii ṣe “pe ọpa naa”. Akọsilẹ ti wa ni itasi** nikan nigbati `tools[]` ti olupe ti kede fi idi rẹ mulẹ pe o le de ọdọ `omniroute_ccr_retrieve` gangan** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — olupe ti o ni ibaramu OpenAI lai si ohun elo yẹn ko gba ilana kan lati pe nkan ti ko le de ọdọ. Idempotency ti wa ni imudara nipasẹ ṣiṣe ayẹwo itan-akọọlẹ ifiranṣẹ fun sentinel ṣaaju ki o to abẹrẹ, nitorinaa awọn ibeere titan-pupọ (eyiti o tun ṣe awọn ifiranṣẹ iṣaaju) ma ṣe akopọ akọsilẹ lẹẹkan ni titan.
 
 ### Ibamu
 
@@ -124,20 +124,23 @@ Awoṣe aiyipada jẹ**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, 
 
 ### Awọn igbẹkẹle iyan & fi sori ẹrọ lori ibeere
 
-Awọn prunable LLMLingua asiko isise akopọ ẹlẹgbẹ jẹ** iyan** . Awọn idii meji ni a kede bi `optionalDependencies` ni `package.json` ati tọju** ita** nipasẹ iṣelọpọ iṣelọpọ (`scripts/build/prepublish.ts` ko ṣe akopọ wọn):
+Akopọ akoko asiko LLMLingua jẹ** iyan** . Awọn idii mẹta jẹ ikede bi `optionalDependencies` ni `package.json` ati tọju** ita** nipasẹ iṣelọpọ iṣelọpọ (`scripts/build/prepublish.ts` ko ṣe akopọ wọn):
 
-| Package              | Ẹya (pin) | Awọn akọsilẹ                           |
-| -------------------- | --------- | -------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`   | Apoti titẹsi; sọ awọn miiran bi ẹlẹgbẹ |
-| `js-tiktoken`        | `^1.0.20` | Tokenizer                              |
+| Package                     | Ẹya       | Awọn akọsilẹ                           |
+| --------------------------- | --------- | -------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Apoti titẹsi; sọ awọn miiran bi ẹlẹgbẹ |
+| `@huggingface/transformers` | `^4.3.2`  | Awọn ẹru ati nṣiṣẹ awoṣe ONNX          |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                              |
 
-`@huggingface/transformers` ti wa ni pinni ni `^4.2.0` (pín pẹlu awọn ọna ifibọ agbegbe ati ki o tun itopase sinu standalone lapapo); awọn ẹlẹgbẹ `@atjsh/llmlingua-2@2.0.5` lori rẹ pẹlu `"^3.5.2 || ^4.0.0"`, nitorinaa mejeeji Transformers.js v3 ati v4 ni atilẹyin. Lati 2.0.4, `@atjsh/llmlingua-2` ko nilo `@tensorflow/tfjs` mọ, eyiti o yọ oluranlọwọ ẹyọkan ti o tobi julọ (TensorFlow.js) kuro ninu akopọ SLM. Awọn idii meji ti o wa loke nikan ni awọn ẹlẹgbẹ SLM prunable. A boṣewa `npm install` (dev) fi sori ẹrọ ni iyan akopọ laifọwọyi ayafi ti iyan dependance ti wa ni ti own.
+`@huggingface/transformers` ti pin pẹlu ọna awọn ifibọ agbegbe ati tun tọpa wọn sinu lapapo adaduro. awọn ẹlẹgbẹ `@atjsh/llmlingua-2@3.0.0` lori rẹ pẹlu `^4.2.0`, nitorinaa ko ṣe atilẹyin Transformers.js v3 mọ. Lati 2.0.4, `@atjsh/llmlingua-2` ko nilo `@tensorflow/tfjs` mọ, eyiti o yọ oluranlọwọ ẹyọkan ti o tobi julọ (TensorFlow.js) kuro ninu akopọ SLM. Apewọn `npm install` (dev) nfi akopọ iyan sori ẹrọ laifọwọyi ayafi ti awọn igbẹkẹle iyan ti yọkuro.
 
-**Kini idi ti o beere:** apopọ ti npm ti a tẹjade, idii adaduro, ati ọkọ oju-omi aworan Docker** laisi** wọnyi deps lati duro tẹẹrẹ. Nigbati wọn ko ba si, ẹnu-ọna igbẹkẹle oṣiṣẹ (iwadii ipinnu `@atjsh/llmlingua-2` ni `worker.ts`) kuna ati ẹrọ** kuna-ṣi si ipalọlọ** — yiyan LLMLingua di no-op (ọrọ pada ko yipada, ko si aṣiṣe wọle). Lati muu ṣiṣẹ ni agbegbe gige kan, fi sori ẹrọ akopọ aṣayan:
+**Nibo ni wọn ti wa:** aworan Docker ti a tẹjade pẹlu awọn idii wọnyi. Npm package ko ni gbe wọn sinu: npm fi wọn sii lẹgbẹẹ OmniRoute, ayafi ti awọn igbẹkẹle iyan ti yọkuro. A standalone Kọ idaako wọn lati root `node_modules` nigba ti won ti wa ni ti fi sori ẹrọ nibẹ.
+
+Nigbati wọn ko ba si, ẹnu-ọna igbẹkẹle oṣiṣẹ (iwadii ipinnu `@atjsh/llmlingua-2` ni `worker.ts`) kuna ati ẹrọ naa** kuna-ṣi si ipalọlọ** — yiyan LLMLingua di no-op (ọrọ pada ko yipada, ko si aṣiṣe wọle). Lati muu ṣiṣẹ ni agbegbe gige kan, fi sori ẹrọ akopọ aṣayan:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Yiyọkuro `@tensorflow/tfjs` (2.0.4 +) yọkuro ~ 800 MB oluranlọwọ ti o jẹ gaba tẹlẹ — ifẹsẹtẹ ti o ku ni awọn akoko asiko transformers.js + onnxruntime-node, pẹlu awoṣe TinyBERT (~ 57 MB) ti a ṣe igbasilẹ ni lilo akọkọ (kii ṣe nipasẹ npm).
@@ -146,11 +149,11 @@ Fun ayika:
 
 - **Dev / `npm install`** — fi sori ẹrọ laifọwọyi ayafi ti o ba kọja `--omit=optional` (tabi `--no-optional`). Ko si igbese ti o nilo.
 - **Npm agbaye (`npm i -g omniroute`) / adashe** — ṣiṣe aṣẹ fifi sori ẹrọ loke inu iwe ilana package ti a fi sii, tabi tun fi sii laisi yiyọ awọn deps yiyan.
-- **Docker** — ṣafikun aṣẹ fifi sori ẹrọ ni ipele aworan ti ari; awọn ọkọ aworan ti a tẹjade tẹẹrẹ nipasẹ apẹrẹ.
-- **VPS (PM2)** — fi sori ẹrọ sinu `node_modules` app naa, lẹhinna tun bẹrẹ ilana naa ki oṣiṣẹ naa tun ṣe iwadii ẹnu-bode naa.
+- **Docker** — aworan ti a tẹjade pẹlu awọn idii, nitorinaa ko si nkankan lati fi sii. Awoṣe naa tun ṣe igbasilẹ lati ibudo HuggingFace ni lilo akọkọ, ayafi ti awọn aaye `modelPath` ni ẹda agbegbe kan.
+- **VPS (PM2)** — fi sori ẹrọ sinu `node_modules` app, lẹhinna tun bẹrẹ ilana naa ki oṣiṣẹ naa tun ṣe iwadii ẹnu-bode naa.
 - **Next.js adaduro (`npm run build` → `.build/next/standalone/server.js`)** . Aṣẹ naa n ṣayẹwo awọn igbẹkẹle abinibi, kọ Next.js, lẹhinna ṣiṣe `scripts/build/colocate-standalone.mjs` lẹhin kikọ naa ṣaṣeyọri. Iwe afọwọkọ colocation ṣe akopọ oṣiṣẹ pẹlu esbuild ati daakọ awọn igbẹkẹle iyan rẹ sinu igi adaduro nitori itọpa Next.js fi wọn silẹ. Awọ jẹ agbara, ati pe ẹrọ naa kuna ṣiṣi nigbati awọn igbẹkẹle rẹ ko si.
 
-**Jẹrisi pe o nṣiṣẹ:** pẹlu LLMLingua ti a ti yan, prose gidi n dinku (engine naa duro kuna-ṣisii), ati ibeere akọkọ nfa igbasilẹ awoṣe sinu `${DATA_DIR}/models/llmlingua`. Ẹnu naa mọọmọ ṣe iwadii `@atjsh/llmlingua-2` — nikan awọn ẹlẹgbẹ miiran jẹ ESM-nikan ati `require.resolve` ju wọn sori wọn paapaa nigba ti o wa — nitorinaa oṣiṣẹ ṣi kuna-ṣii ti ẹlẹgbẹ eyikeyi ba padanu nitootọ ni akoko `import()`.
+**Jẹrisi pe o nṣiṣẹ:** pẹlu LLMLingua ti a ti yan, prose gidi n dinku (engine naa duro kuna-ṣii), ati ibeere akọkọ nfa igbasilẹ awoṣe sinu `${DATA_DIR}/models/llmlingua`. Ẹnu naa mọọmọ ṣe iwadii `@atjsh/llmlingua-2` — nikan awọn ẹlẹgbẹ miiran jẹ ESM-nikan ati `require.resolve` ju wọn sori wọn paapaa nigba ti o wa — nitorinaa oṣiṣẹ ṣi kuna-ṣii ti ẹlẹgbẹ eyikeyi ba padanu nitootọ ni akoko `import()`.
 
 ## Àwọn Pipeline Tí A Tò Léra
 

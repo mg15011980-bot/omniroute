@@ -77,7 +77,7 @@ Osim Cavemana, RTK i LLMLingua-2, registar isporučuje nekoliko specijaliziranih
 | sesija-dedup           | `session-dedup`  | Deduplikacija unakrsnog zaokreta usmjerena na sadržaj (nadahnuto TokenMizerom): uklanja tekst koji je već viđen u ranijim zaokretima iste sesije.                                                                |
 | životni ciklus čitanja | `read-lifecycle` | Uključivanje, zadano isključeno. Sažima rezultat alata za čitanje u kratki okrajak nakon što striktno kasniji Read/Write dodirne istu putanju. Gubitak i semantika: prepisuje poruku koja je ranije već poslana. |
 
-**CCR instrukcija protokola dohvaćanja (#8033):** prvi put kada CCR zamijeni ≥ 1 blok u zahtjevu, motor ispred jedne, idempotentne `system` poruke (koje vodi `[CCR protocol]` sentinel) poučava pozivatelja markeru ugovor → alata: što `[CCR retrieve hash=<24hex> chars=N]` marker znači, da se hash mora kopirati doslovce (sva 24 heksadecimalna znaka — krivo kopirani hashovi su vjerojatni uzrok promašaja "blok nije pronađen"), i da oznaka `[dedup:ref sha=...]` znači "pogledaj u prošlost", a ne "pozovi alat". Bilješka je ubrizgana** samo kada oglašeni `tools[]` pozivatelja dokaže da zapravo može doseći `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` u `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — običan OpenAI-kompatibilan pozivatelj bez tog alata nikada ne prima instrukcije da pozove nešto što ne može dosegnuti. Idempotencija se provodi skeniranjem povijesti poruka za stražara prije ubacivanja, tako da višestruki zahtjevi (koji ponavljaju prethodne poruke) ne slažu bilješku jednom po potezu.
+**CCR instrukcija protokola dohvaćanja (#8033):** kada kompresija ostavi marker u zahtjevu, u poruci ili unutar Claude `tool_result`, cjevovod dodaje jednu, idempotentnu sistemsku bilješku (koju vodi `[CCR protocol]` sentinel). Tijelo Claude poruke dobiva ga na kraju `system` polja najviše razine; druga tijela dobivaju vodeću `system` poruku. Prvi marker u razgovoru stoga mijenja početak odziva i košta jedan promašaj u predmemoriji upita. Bilješka poučava pozivatelja ugovor o markeru → alata: što marker `[CCR retrieve hash=<24hex> chars=N]` znači, da se hash mora kopirati doslovce (sva 24 heksadecimalna znaka — krivo kopirana hashesa vjerojatni su uzrok promašaja "blok nije pronađen") i da marker `[dedup:ref sha=...]` znači "pogledati unatrag u povijesti", a ne "pozvati alat". Bilješka je ubrizgana** samo kada oglašeni `tools[]` pozivatelja dokaže da zapravo može doseći `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` u `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — običan pozivatelj kompatibilan s OpenAI-om bez tog alata nikad ne prima instrukcije da pozove nešto do čega ne može doći. Idempotencija se provodi skeniranjem povijesti poruka za stražara prije ubacivanja, tako da višestruki zahtjevi (koji ponavljaju prethodne poruke) ne slažu bilješku jednom po potezu.
 
 ### Relevantnost
 
@@ -134,20 +134,23 @@ Zadani model je**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 M
 
 ### Izborne ovisnosti i instalacija na zahtjev
 
-LLMLingua runtime peer stack koji se može rezati je** neobavezan** . Dva paketa su deklarirana kao `optionalDependencies` u `package.json` i zadržana** vanjski** prema proizvodnoj izradi (`scripts/build/prepublish.ts` ih ne spaja):
+LLMLingua runtime stog je** neobavezan** . Tri paketa su deklarirana kao `optionalDependencies` u `package.json` i zadržana** vanjski** prema proizvodnoj izradi (`scripts/build/prepublish.ts` ih ne spaja):
 
-| Paket                | Verzija (pin) | Bilješke                                   |
-| -------------------- | ------------- | ------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Ulazni paket; ostale proglašava vršnjacima |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizator                                |
+| Paket                       | Verzija   | Bilješke                                   |
+| --------------------------- | --------- | ------------------------------------------ |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Ulazni paket; ostale proglašava vršnjacima |
+| `@huggingface/transformers` | `^4.3.2`  | Učitava i pokreće ONNX model               |
+| `js-tiktoken`               | `^1.0.20` | Tokenizator                                |
 
-`@huggingface/transformers` je prikvačen na `^4.2.0` (dijeli se s lokalnom stazom ugrađivanja i također se prati u samostalni paket); `@atjsh/llmlingua-2@2.0.5` je jednak njemu sa `"^3.5.2 || ^4.0.0"`, tako da su podržani i Transformers.js v3 i v4. Od 2.0.4, `@atjsh/llmlingua-2` više ne zahtijeva `@tensorflow/tfjs`, koji je uklonio najvećeg pojedinačnog doprinositelja (TensorFlow.js) sa SLM stoga. Samo dva gornja paketa su ravnopravni SLM koji se mogu rezati. Standardni `npm install` (dev) automatski instalira dodatni stog osim ako su izostavljene neobavezne ovisnosti.
+`@huggingface/transformers` se dijeli s lokalnom putanjom ugrađivanja i također se prati u samostalni paket. `@atjsh/llmlingua-2@3.0.0` se usmjerava na njega sa `^4.2.0`, tako da više ne podržava Transformers.js v3. Od 2.0.4, `@atjsh/llmlingua-2` više ne zahtijeva `@tensorflow/tfjs`, koji je uklonio najvećeg pojedinačnog doprinositelja (TensorFlow.js) sa SLM stoga. Standardni `npm install` (dev) automatski instalira izborni skup osim ako su izostavljene izborne ovisnosti.
 
-**Zašto na zahtjev:** paket koji je objavio npm, samostalni paket i otprema Docker slike** bez** ove deps ostati vitak. Kada su odsutni, radnička vrata ovisnosti (proba za rješavanje `@atjsh/llmlingua-2` u `worker.ts`) otkazuju i motor** fail-otvara tiho** — odabir LLMLingua postaje no-op (tekst se vraća nepromijenjen, greška nije zabilježena). Da biste ga aktivirali u smanjenom okruženju, instalirajte dodatni skup:
+**Odakle dolaze:** objavljena Docker slika uključuje ove pakete. Paket npm ih ne nosi unutra: npm ih instalira pored OmniRoute, osim ako su opcijske ovisnosti izostavljene. Samostalna verzija ih kopira iz korijenskog `node_modules` kada se tamo instaliraju.
+
+Kada su odsutni, radnička vrata ovisnosti ( `@atjsh/llmlingua-2` resolve probe u `worker.ts`) otkazuju i motor** fail-otvara tiho** — odabir LLMLingua postaje no-op (tekst se vraća nepromijenjen, greška nije zabilježena). Da biste ga aktivirali u smanjenom okruženju, instalirajte dodatni skup:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Uklanjanje `@tensorflow/tfjs` (2.0.4 +) eliminira prethodno dominantnog ~ 800 MB doprinositelja — preostali trag je transformers.js + onnxruntime-node runtimes, plus TinyBERT model (~ 57 MB) preuzet pri prvoj upotrebi (ne putem npm-a).
@@ -156,7 +159,7 @@ Po okruženju:
 
 - **Dev / `npm install`** — instaliran automatski osim ako ste prošli `--omit=optional` (ili `--no-optional`). Nikakva radnja nije potrebna.
 - **Globalni npm (`npm i -g omniroute`) / samostalan** — pokrenite gornju instalacijsku naredbu unutar direktorija instaliranog paketa ili ponovno instalirajte bez izostavljanja opcijskih deps-ova.
-- **Docker** — dodajte naredbu za instaliranje u izvedeni sloj slike; objavljena slika isporučuje se tanka po dizajnu.
+- **Docker** — objavljena slika uključuje pakete, tako da se nema što instalirati. Model se i dalje preuzima sa HuggingFace Huba pri prvoj uporabi, osim ako `modelPath` ne usmjerava na lokalnu kopiju.
 - **VPS (PM2)** — instalirajte u `node_modules` aplikacije, zatim ponovno pokrenite proces kako bi radnik ponovno ispitao vrata.
 - **Next.js samostalan (`npm run build` → `.build/next/standalone/server.js`)** . Naredba provjerava izvorne ovisnosti, gradi Next.js, zatim pokreće `scripts/build/colocate-standalone.mjs` nakon što je izgradnja uspjela. Skripta za kolokaciju povezuje radnu datoteku s esbuildom i kopira njene izborne ovisnosti u samostalno stablo jer ih Next.js praćenje izostavlja. Kolokacija je idempotentna, a motor se ne otvara kada nema njegovih ovisnosti.
 

@@ -36,8 +36,9 @@ Claude Code titkellem il**Anthropic Messaġġi API** u huwa indikat lejn endpoin
 | `ANTHROPIC_API_KEY`                          | Alternattiva: mibgħuta bħala `x-api-key`. Jekk it-tnejn sett, `ANTHROPIC_AUTH_TOKEN` jirba[         |
 | `ANTHROPIC_MODEL`                            | Forza mudell speċifiku (jgħelbu l-default tal-picker `/model` )                                     |
 | `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → il-picker nattiv `/model` jelenka mudelli `claude*`/`anthropic*` minn `/v1/models`            |
-| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Limitu tokens tal-output għal kull rispons (eż. `65536`)                                            |
+| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Top tokens tal-output għal kull rispons (eż. `65536`)                                               |
 | `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Limitu ta' token għall-kompattazzjoni awtomatika                                                    |
+| `CLAUDE_CODE_MAX_CONTEXT_TOKENS`             | Tieqa tal-kuntest reali, f'tokens, ta' mudell li Claude Code ma jagħrafx                            |
 
 > Env vars jinqraw** darba fl-istartjar** — restart Claude Code wara li tbiddelhom.
 
@@ -100,15 +101,11 @@ L-espressjoni `sed` tneħħi kwalunkwe kredenzjali, sekwenza ta' mistoqsijiet u 
 
 ---
 
-## Alias tad-discovery — uri mudelli li mhumiex Claude fil-picker `/model`
+## Psewdonimi Discovery — wiċċ mudelli mhux Claude fil-picker `/model`
 
-Id-discovery tal-mudelli tal-gateway ta' Claude Code jelenka biss ids li jibdew b'`claude`
-jew `anthropic`, għalhekk b'`CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` il-picker
-nattiv `/model` normalment juri **biss** il-mudelli Claude/Anthropic ta' OmniRoute —
-`kimi/kimi-k2.6` jew `glm/glm-5.2` qatt ma jidher, anki jekk jirrotta tajjeb.
+L-iskoperta tal-mudell tal-gateway ta'Claude Code telenka biss ids li jibdew `claude` jew `anthropic`, għalhekk `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` il-picker nattiv `/model` normalment juri** biss** OmniRoute's Claude/Anthropic mudelli — a `kimi/kimi-k2.6` jew `glm/glm-5.2` qatt ma jidhru, avolja rotot multa.
 
-OmniRoute jista' jirrifletti kwalunkwe mudell attivat (u combo) taħt id `claude/…`
-sabiex jgħaddi minn dak il-filtru u jidher fil-picker:
+OmniRoute jista 'jirrifletti kwalunkwe mudell attivat (u combo) taħt id `claude/…` sabiex jgħaddi dak il-filtru u jidher fil-picker:
 
 ```
 kimi/kimi-k2.6            →  claude/kimi/kimi-k2.6      "Kimi K2.6 (OmniRoute)"
@@ -116,41 +113,21 @@ glm/glm-5.2              →  claude/glm/glm-5.2         "GLM 5.2 (OmniRoute)"
 <combo "custo-otimizado"> →  claude/combo/custo-otimizado
 ```
 
-Meta tagħżel wieħed minn dawn f'Claude Code, OmniRoute ineħħi l-wrapper `claude/`
-u jirritorna lill-id reali qabel ir-rottar — id ġenwina `claude/<real-claude-model>`
-(il-provider Claude OAuth attwali) dejjem titħalla kif inhi, ma tintmessx.
+Meta tagħżel waħda minn dawn fil-Kodiċi Claude, OmniRoute iqaxxar it-tgeżwir `claude/` lura għall-id reali qabel ma r-rototing — id `claude/<real-claude-model>` ġenwin (il-fornitur attwali Claude OAuth ) dejjem jitħalla mhux mimsus.
 
-B'mod awtomatiku biss l-ids bażiċi jiġu riflessi. Bil-feature flag opt-in
-`CATALOG_MIRROR_REFINEMENTS_ENABLED` mixgħul, il-varjanti ta' effort tar-raġunar li
-l-katalgu diġà jelenka (eż. `codex/gpt-6-sol-high`) jiġu riflessi bħal kwalunkwe
-id ieħor, sabiex Claude Code jista' jagħżel livell ta' effort espliċitu, u l-ids
-built-in `auto/*` li t-triq tar-rikjesti ma tistax timmaterializzahom mhumiex
-riflessi. Jekk il-varjanti ta' effort jelenkawx jew le xorta jirregolaha
-`OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` — ir-rifless qatt ma iżid varjant li
-l-katalgu bażiku m'għandux.
+B'default biss ids bażi huma riflessi. Bil-marka tal-karatteristika `CATALOG_MIRROR_REFINEMENTS_ENABLED` opt-in mixgħula, varjanti ta' raġunament-sforz li l-katalgu diġà jelenka (eż. `codex/gpt-6-sol-high`) huma riflessi bħal kull id oħra, għalhekk Claude Code jista' jagħżel livell ta' sforz espliċitu, u `auto/*` ids built-in li l-mogħdija tat-talba ma tistax timmaterjalizza mhumiex riflessi. Jekk il-varjanti tal-isforz humiex elenkati għal kollox għadu rregolat minn `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` — il-mera qatt ma żżid varjant li l-katalgu bażi ma jkollux.
 
-**Dan huwa mitfi b'mod awtomatiku** u kkontrollat minn kontroll ta' tliet livelli
-(l-iktar wieħed speċifiku jirbaħ), sabiex OmniRoute sempliċi qatt ma jirdoppja
-l-katalgu tiegħu għal klijenti li ma jużawx Claude Code:
+**Dan huwa mitfi awtomatikament** u kkontrollata minn gate ta 'tliet livelli (rebħiet l-aktar speċifiċi), għalhekk OmniRoute sempliċi qatt ma jirdoppja l-katalgu tagħha għal klijenti li ma jużawx Kodiċi Claude :
 
-| Livell   | Fejn                                                                                             |
-| -------- | ------------------------------------------------------------------------------------------------ |
-| Mudell   | Paġna tad-dettall tal-provider → toggle "Expose in Claude Code" għal kull mudell                 |
-| Provider | Paġna tad-dettall tal-provider → toggle fil-livell tal-provider (tkopri l-mudelli kollha tiegħu) |
-| Globali  | Settings → Feature Flags → `EXPOSE_CC_DISCOVERY_ALIASES` (mitfi b'mod awtomatiku)                |
+| Livell   | Fejn                                                                                                 |
+| -------- | ---------------------------------------------------------------------------------------------------- |
+| Mudell   | Il-paġna tad-dettalji tal-fornitur → għal kull mudell "Esponi fil-Kodiċi Claude " toggle             |
+| Fornitur | Il-paġna tad-dettalji tal-fornitur → toggle fil-livell tal-fornitur (tkopri l-mudelli kollha tagħha) |
+| Globali  | Settings → Feature Flags → `EXPOSE_CC_DISCOVERY_ALIASES` (default off)                               |
 
-Il-varjabbli ambjentali `EXPOSE_CC_DISCOVERY_ALIASES` jforza l-livell globali
-mixgħul u jieħu preċedenza fuq l-override tad-dashboard (l-iskrin Feature Flags
-juri nota "active via environment variable" meta dan jiġri). It-toggles għal kull
-provider u għal kull mudell jirfinaw minn dak il-punt — eż. globali mitfi +
-provider Kimi mixgħul jesponi biss il-mudelli ta' Kimi.
+Il-varjabbli tal-ambjent `EXPOSE_CC_DISCOVERY_ALIASES` jġiegħel il-livell globali mixgħul u jieħu preċedenza fuq is-sopravalja tad-dashboard (l-iskrin tal-Bnadar tal-Karatteristiċi turi nota "attiva permezz tal-varjabbli tal-ambjent" meta tagħmel). Il-toggles għal kull fornitur u għal kull mudell jirfinaw minn hemm — eż. globali off + Kimi provider on jesponi biss il-mudelli ta' Kimi.
 
-> ⚠️ **Tieqa mhux korrispondenti fuq mudelli li mhumiex Claude.** Claude Code
-> jassumi tieqa ta' kuntest ta' 200K għal kwalunkwe id li ma jrikkonoxxihx (ma
-> jistax jaqra tieqa reali minn `/v1/models`). Għal mudell b'tieqa akbar (eż.
-> it-256K ta' Kimi K2), issettja `CLAUDE_CODE_AUTO_COMPACT_WINDOW` fuq valur
-> inqas mit-tieqa reali tal-mudell sabiex l-auto-compaction ma jinqala'x
-> prematurament. Il-profili ġġenerati hawn fuq diġà jagħmlu dan għal kull mudell.
+> ⚠️** Diskrepanza fit-tieqa fuq mudelli mhux Claude.** Minn v2.1.323, Claude Code jassumi tieqa ta' kuntest 1M għal kwalunkwe id li ma jagħrafx. Verżjonijiet anzjani assumiet 200K. Jekk it-tieqa reali tal-mudell hija iżgħar, il-konverżazzjoni tista 'tkabbarha qabel ma tibda l-kompattazzjoni awtomatika. Issettja `CLAUDE_CODE_MAX_CONTEXT_TOKENS` għat-tieqa reali (eż. `128000`) fil-blokk `env` ta' `settings.json`: `omniroute launch` iwaqqa' valur esportat fil-qoxra. Meta OmniRoute ikun jaf it-tieqa, `/v1/models` jelenkaha bħala `context_length`. Għal ids li jibdew `claude-`, dan jeħtieġ v2.1.324 jew aktar tard. Għal ids li fihom `[1m]`, din il-varjabbli waħedha mhix biżżejjed: ara [għal liema ids tapplika](https://code.claude.com/docs/en/model-config#which-ids-claude_code_max_context_tokens-applies-to). Il-profili li jikteb `omniroute setup-claude` jieħdu t-tieqa mill-katalgu jew, jekk ma jelenka xejn, minn lista inkorporata ta’ ftit mudelli. Huma jistabbilixxu din il-varjabbli meta dik it-tieqa tkun taħt 200K. Fi kwalunkwe każ ieħor huma kompatti f'190,000 tokens u jħalluha mhux issettjata, għalhekk issettjaha lilek innifsek jekk it-tieqa tal-mudell tkun iżgħar minn hekk. Il-ġenerazzjoni tal-profili mill-ġdid, bil-kmand jew permezz tas-sinkronizzazzjoni awtomatika, tikteb mill-ġdid il-fajl u twaqqa valur li żidt.
 
 ---
 
@@ -170,7 +147,7 @@ Il-karta tal-għodda Claude (** Dashboard → CLI Kodiċi** ) tirrendi l-frammen
 
 Il-bażi URL hija dik solvuta mill-karta (inkluż custom override inti ittajpjat), diġà normalizzat — ebda suffiss `/v1`, l-ebda trailing slash.** Iċ-ċavetta qatt ma tingħata** : il-blokka tibgħat placeholder, għalhekk screenshot jew snippet pasted ma jistgħux iħallu waħda. Paste ċ-ċavetta tiegħek fuqha.
 
-Żid `CLAUDE_CODE_AUTO_COMPACT_WINDOW` taħt l-istess blokk `env` għal kwalunkwe mudell li t-tieqa tal-kuntest reali tiegħu mhix 200K — Claude Code jassumi 200K għal kull id li ma jagħrafx, għalhekk l-awtokompattazzjoni inkella tispara fil-punt ħażin (ara t-twissija fit-taqsima preċedenti). Biex il-blokka tiktebha għalik, imla** Tieqa awto-kompatta (tokens, mhux obbligatorju)** b'numru sħiħ 'il fuq minn 0; is-snippet ikkupjat imbagħad jinkludi l-varjabbli. Il-field jibda vojt u jieħu biss ċifri; 0 huwa mmarkat u jitħalla barra mis-snippet.
+Jekk it-tieqa tal-kuntest reali tal-mudell hija iżgħar minn 1M, żid `CLAUDE_CODE_MAX_CONTEXT_TOKENS` ma' dik it-tieqa taħt l-istess blokka `env`. Claude Code jassumi 1M għal kull id li ma jagħrafx (ara t-twissija fit-taqsima preċedenti). Biex tagħżel meta tibda l-kompattazzjoni awtomatika, issettja `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. Biex il-blokka tikteb dik għalik, imla** Tieqa awto-kompatta (tokens, mhux obbligatorju)** b'numru sħiħ 'il fuq minn 0; is-snippet ikkupjat imbagħad jinkludi l-varjabbli. Il-field jibda vojt u jieħu biss ċifri; 0 huwa mmarkat u jitħalla barra mis-snippet.
 
 Sors: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (bennej pur, ittestjat bl-unità) mogħtija minn `ClaudeGatewayOnboardingBlock`.
 
@@ -182,19 +159,15 @@ Biex tibgħat kull talba tal-Kodiċi Claude permezz ta' kont wieħed ta' fornitu
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Ikkopja l-id miċ-ċippa `xxxxxxxx…` fuq ir-ringiela tal-konnessjoni tal-paġna tal-fornitur. Il-pin japplika biss għal ids ta 'mudell wieħed (`provider/model`), mhux għal combos. Ara [Pinning tal-Kont għal kull talba](../reference/API_REFERENCE.md#account-pinning-per-request) għall-imġieba eżatta ta' riżerva.
+Ikkopja l-id miċ-ċippa `xxxxxxxx…` fuq ir-ringiela tal-konnessjoni tal-paġna tal-fornitur. Il-pin japplika biss għal ids ta 'mudell wieħed (`provider/model`), mhux għal combos. Ara [l-pinning tal-Kont għal kull talba](../reference/API_REFERENCE.md#account-pinning-per-request) għall-imġiba eżatta ta' riżerva.
 
 ---
 
 ## Profili (`CLAUDE_CONFIG_DIR`)
 
-Claude Code **m’għandux fajls tal-profili nattivi** (għall-kuntrarju ta’ `~/.codex/<name>.config.toml` ta’ Codex).
-Il-mekkaniżmu idjomatiku huwa `CLAUDE_CONFIG_DIR` — direttorju tal-konfigurazzjoni separat għal kull
-profil, kull wieħed bis-`settings.json`, bil-kredenzjali, bl-istorja u bil-cache tiegħu stess.
+Claude Code has** l-ebda fajls tal-profil indiġeni** (b'differenza minn Codex's `~/.codex/<name>.config.toml`). Il-mekkaniżmu idjomatiku huwa `CLAUDE_CONFIG_DIR` — direttorju tal-konfigurazzjoni separat għal kull profil, kull wieħed bl `settings.json`, il-kredenzjali, l-istorja u l-cache tiegħu stess.
 
-`omniroute setup-claude` jikseb il-katalgu attiv ta’ `/v1/models` u jikteb
-profil wieħed għal kull mudell f’`~/.claude/profiles/<name>/settings.json`, billi jerġa’ juża
-**l-istess ismijiet bħal `setup-codex`** (`glm52`, `kimi-k27`, `deepseek-pro`, …):
+`omniroute setup-claude` jġib il-katalgu `/v1/models` ħaj u jikteb profil wieħed għal kull mudell `~/.claude/profiles/<name>/settings.json`, billi jerġa' juża l-** istess ismijiet bħal `setup-codex`** (`glm52`, `kimi-k27`, `deepseek-pro`, …):
 
 ```jsonc
 // ~/.claude/profiles/glm52/settings.json
@@ -211,39 +184,30 @@ profil wieħed għal kull mudell f’`~/.claude/profiles/<name>/settings.json`, 
 }
 ```
 
-> **It-token tal-awtentikazzjoni qatt ma jinkiteb fil-profil.** Ħaddem permezz ta’
-> `omniroute launch --profile <name>` (dan jinjetta `ANTHROPIC_AUTH_TOKEN` mill-kuntest
-> attiv), jew esporta `ANTHROPIC_AUTH_TOKEN` int stess u ħaddem
-> `CLAUDE_CONFIG_DIR=~/.claude/profiles/<name> claude`.
+> **It-token ta' awtorizzazzjoni qatt ma jinkiteb fil-profil.** Tnedija bi `omniroute launch --profile <name>` (jinjetta `ANTHROPIC_AUTH_TOKEN` mill-kuntest attiv), jew esporta `ANTHROPIC_AUTH_TOKEN` lilek innifsek u mexxi `CLAUDE_CONFIG_DIR=~/.claude/profiles/<name> claude`.
 
-**Sinkronizzazzjoni awtomatika wara l-iskoperta tal-mudelli (fuq għażla).** OmniRoute jista’ jerġa’ jiġġenera dawn l-istess
-fajls `~/.claude/profiles/<name>/settings.json` awtomatikament kull meta sinkronizzazzjoni tal-mudelli
-ta’ fornitur tibdel il-katalgu attiv — sabiex mudelli ġodda jew b’isem mibdul jiksbu profili mingħajr ma jerġa’ jitħaddem il-
-kmand. Din hija **diżattivata b’mod predefinit**: aqleb l-għażla mid-**dashboard ta’ CLI Code** ("Sinkronizzazzjoni
-awtomatika tal-profili CLI" → Claude Code), jew issettja `OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES=true` (tirrispetta wkoll
-`CLI_ALLOW_CONFIG_WRITES`, attivata b’mod predefinit). Meta tkun attivata, tikteb biss il-fajls tal-profili; qatt ma
-tbiddel il-konfigurazzjoni Claude attiva/predefinita tiegħek, l-awtentikazzjoni, jew `~/.claude/settings.json`.
+**Is-sinkronizzazzjoni awtomatika wara l-iskoperta tal-mudell (opt-in).** OmniRoute jista' jirriġenera dawn l-istess fajls `~/.claude/profiles/<name>/settings.json` awtomatikament kull meta sinkronizzazzjoni tal-mudell tal-fornitur ibiddel il-katalgu live — sabiex il-mudelli new/renamed jiksbu profili mingħajr ma jerġgħu jmexxu l-kmand. Huwa** mitfi awtomatikament** : taqlebha mill-** dashboard tal-kodiċi CLI** ("CLI profile auto-sync " → Claude Code), jew issettja `OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES=true` (tkun jonora wkoll `CLI_ALLOW_CONFIG_WRITES`, fuq awtomatikament). Meta tkun attivata tikteb biss fajls tal-profil; qatt ma tbiddel active/default Claude config, awth, jew `~/.claude/settings.json` tiegħek.
 
-### Ġenerazzjoni + użu tal-profili
+### Ġenerazzjoni ta + bl-użu ta’ profili
 
 ```bash
-# OmniRoute lokali
+# The active context, or this machine when there is none
 omniroute setup-claude
 
-# VPS remot (jinkludi l-URL tal-VPS f’kull profil)
+# Remote VPS (bakes the VPS URL into every profile)
 omniroute setup-claude --remote http://192.168.0.15:20128 --api-key oma_live_xxx
 
-# Xi fornituri biss
+# Only some providers
 omniroute setup-claude --only glm,kimi
 
-# Ikteb ukoll profili għal fornituri lokali tas-CLI (zcode, auggie, devin-cli-agentic,
-# codex-app-server) li ma ġewx identifikati fuq dan il-host (maqbuża b’mod predefinit għal mira lokali)
+# Also write profiles for local-CLI providers (zcode, auggie, devin-cli-agentic,
+# codex-app-server) not detected on this host (skipped by default for a local target)
 omniroute setup-claude --include-local
 
-# Uri previżjoni mingħajr ma tikteb
+# Preview without writing
 omniroute setup-claude --dry-run
 
-# Ħaddem profil
+# Launch a profile
 omniroute launch --profile kimi-k27
 ```
 
@@ -285,6 +249,8 @@ Għal endpoints ta' partijiet terzi li huma kompatibbli mal-Antropiku, OmniRoute
 
 **`/model` picker huwa vojt / nieqes mudelli ta' gateway** — jeħtieġ Claude Kodiċi v2.1.219 + u `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Biss `claude*` / `anthropic*` mudell IDs jidhru fil-picker; seħħ kwalunkwe mudell ieħor `ANTHROPIC_MODEL=<id>` (dan huwa dak li jagħmlu l-profili).
 
+**`⚠ Model "…" isn't recognized · context assumed to be 1m tokens`** — avviż minn Claude Code, mhux żball minn OmniRoute. Jidher għal combos u ids oħra li Claude Code ma jafx, u t-talba għadha tintbagħat b'dik id. Jekk it-tieqa reali tal-mudell hija iżgħar minn 1M, issettja `CLAUDE_CODE_MAX_CONTEXT_TOKENS` għaliha fil-blokk `env` ta ' `settings.json`, u l-avviż jitlaq. Ids li jibdew `claude-` jew fihom `[1m]` għandhom kundizzjonijiet żejda: ara l-** Diskrepanza fit-tieqa** twissija hawn fuq.
+
 **`400 Ambiguous model 'claude-…'`** — Claude Kodiċi dejjem jibgħat** bla prefiss** mudell IDs (eż. `claude-opus-4-8`), allura meta kemm il-fornituri tal-Kodiċi Claude (`cc/…`) kif ukoll Claude (`claude/…`) huma konnessi l-bare id jaqbel ma’ żewġ rotot u OmniRoute jirrifjuta li raden. Waħħalha jew il-mod: pin id prefissat `ANTHROPIC_MODEL=cc/claude-opus-4-8`, jew ixgħel** default Kodiċi Claude** — il-toggle fuq il-paġna tal-fornitur tal-Kodiċi Claude, jew `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (default off; ara [Ambjent](../reference/ENVIRONMENT.md) ) — li jmur `claude-*` IDs għal Claude Kodiċi minflok. Il-prefissi espliċiti tal-fornitur dejjem jirbħu. Bl-ebda waħda mqabbda, id b'sing bħal `claude-sonnet-4-6` taqbel ukoll mal-lista ta' fornituri oħra bil-tikek (`claude-sonnet-4.6`): fornitur attiv wieħed li jaqdih jirċievi t-talba. Meta diversi jagħmlu, Anthropic iġibha jekk ikun wieħed minnhom, u inkella l-fornitur li konnessi l-ewwel iġibha, bl-oħrajn bħala miri ta' failover ( [kif id-mudell vojt jagħżel il-fornitur tiegħu](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Konnessjonijiet maħluqa fl-istess millisekonda jżommu l-ordni tal-katalgu.
 
 **"modalità awtomatika... din is-sessjoni mhix eliġibbli" (talbiet ta' klassifikatur ikfatturati)** — fil-modalità awtomatika Claude Code jitlob lis-server biex jirrevedi l-azzjonijiet ġewwa t-talbiet tal-mudell tiegħu stess ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Li jeħtieġ il-valur `anthropic-beta` `dangerous-tool-use-2026-09-03` u l-qasam tal-ġisem `safeguards` biex jilħqu Anthropic bħala par, u `safeguard_results` flimkien mal-għodda upstream użu IDs biex jiġu lura mhux mibdula. OmniRoute jagħmel dan meta t-talba tiġi mgħoddija lill-fornitur `claude` nattiv jew lil node `anthropic-compatible-*`, streamed jew le (gwardja tar-rigressjoni: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Miri oħra ma jistgħux jirritornaw ir-reviżjoni, għalhekk il-Kodiċi Claude jaqa' lura għat-talbiet tal-klassifikatur tiegħu stess u juri l-avviż:
@@ -293,7 +259,7 @@ Għal endpoints ta' partijiet terzi li huma kompatibbli mal-Antropiku, OmniRoute
 - a relay node (`anthropic-compatible-cc-*`) kompatibbli ma Claude-Code , li jibni mill-ġdid il-korp tat-talba u ma jġorrx `safeguards`;
 - OmniRoute antik li qabel il-betas permessi, jew verżjoni tal-Kodiċi Claude taħt dik li l-paġna Anthropic telenka għal sessjonijiet tal-gateway.
 
-Mexxi `/status` fi Claude Kodiċi: the** Server tal-modalità awtomatika** ringiela taqra `Enabled` waqt li r-reviżjoni tas-server tkun attiva. Jekk dawk it-talbiet jiġux fatturati jiġi deċiż minn Anthropic, mhux minn OmniRoute.
+Mexxi `/status` fil-Kodiċi Claude : il** Server tal-modalità awtomatika** ringiela taqra `Enabled` waqt li r-reviżjoni tas-server tkun attiva. Jekk dawk it-talbiet jiġux fatturati jiġi deċiż minn Anthropic, mhux minn OmniRoute.
 
 **Żbalji ta' awtorizzazzjoni** — il-profil ma jkollux token. Uża `omniroute launch --profile` (jinjettah) jew esporta `ANTHROPIC_AUTH_TOKEN`.
 

@@ -93,7 +93,11 @@ Wanneer de modelresolutie een onbekend model rapporteert, retourneert OmniRoute 
 
 > **Wanneer `X-OmniRoute-Decision` ontbreekt:** een streamingverzoek dat na 1 s (15 s voor sommige langzamere providers, en voor Claude Code op `/v1/messages`) geen antwoord heeft, krijgt zijn `200` en keepalive-frames vóór de upstream-antwoorden, zodat de headers die de route beschrijven niet langer kunnen worden verzonden. Hetzelfde geldt voor een niet-streamingverzoek dat langer wacht dan `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, wat standaard is uitgeschakeld. `X-OmniRoute-Version` wordt in beide gevallen verzonden.
 
+<!-- -->
+
 > **Inspanning opnieuw toewijzen:** wanneer OmniRoute een `reasoning_effort` verlaagt voor een Claude doel (`max` of `xhigh` tot `high` op een model zonder, `minimal` tot `none`, wat betekent dat er niet wordt nagedacht), draagt het antwoord `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. De kopbal ontbreekt als de inspanning wordt gehandhaafd zoals gevraagd.
+
+<!-- -->
 
 > Nginx-opmerking: als u vertrouwt op underscore-headers (bijvoorbeeld `x_session_id`), schakel dan `underscores_in_headers on;` in.
 
@@ -120,7 +124,7 @@ curl http://localhost:20128/v1/chat/completions \
 ```
 
 - **Waar vind je de id.** Open de providerpagina in het dashboard (** Dashboard → Providers → <provider>** ) en klik op de `xxxxxxxx…` id-chip op een verbindingsrij. — kopieert de volledige verbindings-id.
-- **Welke verzoeken eren het.** Verzoeken voor één model (`provider/model`) op `/v1/chat/completions`, `/v1/messages` en `/v1/responses`. Combo's negeren de header: pin een account per combostap via de eigen verbinding van de stap.
+- **Welke verzoeken eren het.** Verzoeken voor één model (`provider/model`) op `/v1/chat/completions`, `/v1/messages` en `/v1/responses`. Combo's negeren de header: pin een account per combostap via de eigen verbinding van de stap. `/v1/audio/transcriptions` respecteert het ook voor verzoeken voor één model, behalve dat een vastgezette verbinding tijdens het afkoelen de pin niet vrijgeeft.
 - **De pin is streng, geen voorkeur.** Er wordt uitsluitend gebruik gemaakt van de vastgezette verbinding. Een fout in het verzoek registreert de cooldown van het account, maar dat gebeurt wel** niet** overstappen naar een broer of zus-account van dezelfde provider.
 - **Cooldown en quota geven de pin vrij.** Terwijl de vastgezette verbinding aan het afkoelen is, de quota uitgeput is of geblokkeerd wordt door een quotabeleid, vallen latere verzoeken terug naar de andere verbindingen van de provider, net als bij niet-vastgezet verkeer.
 - **Onbekende of uitgeschakelde ID's mislukken.** Een ID die niet in de actieve pool van de provider zit (verwijderd, gedeactiveerd of bij een andere provider hoort) laat geen in aanmerking komend account achter, dus het verzoek mislukt in plaats van stilletjes ergens anders naartoe te routeren.
@@ -139,9 +143,13 @@ Claude Code verzendt aangepaste headers via `ANTHROPIC_CUSTOM_HEADERS`. Plaats h
 
 Bron: `src/sse/handlers/chat.ts` (header lezen), `src/sse/services/auth.ts` en `src/sse/services/sessionAffinityPin.ts` (pinvrijgave en de ontbrekende-van-pool-controle).
 
-> **Verwijderde verzoekvelden:** wanneer een stroomopwaartse 400/422 verzoekvelden afwijst en OmniRoute het opnieuw probeert zonder deze, draagt het antwoord `X-OmniRoute-Dropped-Fields` met de weggelaten veldnamen, door komma's gescheiden en gesorteerd (bijvoorbeeld `seed, service_tier`; velden per bericht lezen `messages.*.<name>`). Het vermeldt alleen namen, nooit waarden, en is afwezig als er niets is verwijderd. Streaming- en niet-streamingreacties dragen het beide.
+> **Verwijderde verzoekvelden:** wanneer een stroomopwaartse 400/422 verzoekvelden afwijst en OmniRoute het opnieuw probeert zonder deze velden, bevat het antwoord `X-OmniRoute-Dropped-Fields` met de weggelaten veldnamen, door komma's gescheiden en gesorteerd (bijvoorbeeld `seed, service_tier`; velden per bericht lezen `messages.*.<name>`). Het vermeldt alleen namen, nooit waarden, en is afwezig als er niets is verwijderd. Streaming- en niet-streamingreacties dragen het beide.
+
+<!-- -->
 
 > **Kostentelemetriekopteksten:** niet-streaming succesreacties bevatten ook de `X-OmniRoute-*` -kostentelemetrieset — `X-OmniRoute-Response-Cost` (USD, vaste 10 decimalen; `0.0000000000` voor free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` en `X-OmniRoute-Fallback-Attempts` (alleen als > 0), plus `X-OmniRoute-Request-Id` en `X-OmniRoute-Version`. Deze worden uitgezonden door chatvoltooiingen, `/v1/responses`, `/v1/messages`,** en de media-eindpunten** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` en `/v1/moderations` (kost altijd `0`). De mediakosten worden berekend per modaliteit (per afbeelding, per seconde, per teken, per zoekeenheid) wanneer prijzen beschikbaar zijn, anders `0` (fail-open).
+
+<!-- -->
 
 > **Semantiek van cache-hitkosten:** op een semantische cache HIT (`X-OmniRoute-Cache-Hit: true`) wordt er geen stroomopwaartse aanroep gedaan, dus `X-OmniRoute-Response-Cost` is `0.0000000000` (de** toenemend** kosten voor het serveren van de hit). De original/would-have-been kosten worden afzonderlijk gerapporteerd in `X-OmniRoute-Cost-Saved`. Factureringsconsumenten moeten `X-OmniRoute-Response-Cost` optellen (hits kosten niets); cache-analyses kunnen `X-OmniRoute-Cost-Saved` aggregeren.
 
@@ -488,11 +496,11 @@ Een item bevat een `pricing` object wanneer OmniRoute de prijs van het model ken
 | `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD per token, decimale tekenreeks | OpenRouter-compatibel, nooit in exponentnotatie. De twee cachevelden verschijnen alleen als er een cacheprijs is.                              |
 | `input`, `output`, `cached`, `cache_creation`                   | USD per 1M tokens, aantal          | Velden uit eerdere catalogusversies, bewaard voor bestaande klanten. `reasoning` en `long_context` verschijnen ook als de prijsrij deze bevat. |
 
-- **Combo's** de prijs van hun eerste zichtbare doelwit dragen. Ingebouwde `auto/*` -combo's kiezen een doelwit op verzoektijd, dus ze hebben geen `pricing`.
+- **Combo's** de prijs van hun eerste zichtbare doelwit dragen. Ingebouwde `auto/*` -combo's kiezen een doel op verzoektijd, dus ze hebben geen `pricing`.
 - **Gratis modellen** toon `"0"` (en `0`) wanneer hun prijs nul is. Een model zonder prijsrij toont ook `"0"` wanneer de catalogus het gratis markeert (`free: true`) of de ingebouwde gratis-modelcatalogus het vermeldt.
 - **Onbekende prijs:** de vermelding heeft geen `pricing` sleutel.
 - **Kredietgemeten aanbieders** (zoals Kiro) factuur per verzoek in plaats van per token. Hun invoer behoudt de numerieke per-1M velden die ze eerder hadden en bevat geen stringvelden per token.
-- **Varianten** (redeneer-inspannings-id's, niet-denkende aliassen, ontdekkings- en gateway-spiegels) kopiëren de prijs van het model waarnaar ze routeren.
+- **Varianten** (redeneer-inspanning-ID's, niet-denkende aliassen, ontdekkings- en gateway-spiegels) kopiëren de prijs van het model waarnaar ze routeren.
 - De velden bevatten alleen basistarieven. Lange-contextlagen (het numerieke `long_context` veld) en servicelaagvermenigvuldigers (bijvoorbeeld Codex fast of flex) veranderen `prompt` of `completion` niet.
 - Het object is hetzelfde voor elke authenticatiestijl, inclusief een verzoek in antropische stijl met `x-api-key` en `anthropic-version` (het antwoord blijft `{ "object": "list", "data": [...] }`). Implementatie: `src/app/api/v1/models/catalogPricing.ts`.
 
@@ -557,7 +565,7 @@ Elk veld is optioneel. `capabilities` en `exclude` nemen een array of een door k
 
 Een model gemarkeerd** Verborgen** op de providerpagina wordt uitgesloten van de catalogus en afgewezen met HTTP `404` / `model_not_found` wanneer dit expliciet wordt gevraagd. Bij de controle wordt gebruikgemaakt van de opgeloste provider en het model, inclusief provideraliassen, knooppuntvoorvoegsels van compatibele providers en standaardinstellingen voor verbindingen. Een combo slaat verborgen doelen over en kan een zichtbare broer of zus gebruiken; als er geen uitvoerbaar doel overblijft, retourneert het dezelfde foutcode. Het zichtbaar maken wordt van kracht bij het volgende verzoek. Overschrijvingen voor alleen-afbeelding-zichtbaarheid verbergen het chatmodel met dezelfde ID niet.
 
-Deze individuele modelinstelling staat los van de [allow/deny -lijsten voor modelbelichting](../routing/MODEL_EXPOSURE_LIST.md), die catalogusadvertenties en automatische routeringskandidaten filteren, terwijl de expliciete verzending behouden blijft. Machtigingen voor het API-sleutelmodel blijven onafhankelijk van toepassing. De standaardcatalogusvoorvoegselmodus blijft `dual`.
+Deze individuele modelinstelling staat los van de [allow/deny -lijsten voor modelbelichting](../routing/MODEL_EXPOSURE_LIST.md), die catalogusadvertenties en automatische routeringskandidaten filteren, terwijl de expliciete verzending behouden blijft. Machtigingen voor het API-sleutelmodel blijven onafhankelijk van toepassing. De standaard catalogusvoorvoegselmodus blijft `dual`.
 
 ### Niet-denkende modelvarianten
 
@@ -570,6 +578,14 @@ no-think/<provider>/<model>
 Het selecteren van deze id (bijvoorbeeld in een Claude Code-configuratie die altijd een `thinking` blok koppelt) lost terug naar de echte `<provider>/<model>` met redenering onderdrukt — `thinking:{type:"disabled"}` op het `/v1/messages` pad, of de `reasoning`/`reasoning_effort` -velden die op het `/v1/chat/completions` pad zijn neergezet. De variant wordt alleen vermeld voor modellen uit de Claude-familie die het denken ondersteunen** En** respecteer `disabled` (dus bijvoorbeeld adaptieve modellen die `disabled` afwijzen worden uitgesloten). Operators kunnen via `ModelSpec.noThinkingAlias` de variant per model forceren.
 
 ---
+
+### Live catalogusafstemming
+
+Live detectie via het eindpunt van de registermodellen en de importreactie van het verbonden model kunnen `discoveryReconciliation` (bijvoorbeeld `GET /api/providers/{id}/models?refresh=true`): `providerModelCount`, `discoveredModelCount`, `excludedByPolicy` en `unusableModelCount` omvatten. De tellingen beschrijven het live upstream resultaat, voordat dashboardfilters of imported/custom modellen worden toegevoegd. Een leeg live antwoord kan nog steeds tellingen rapporteren, zelfs als een in de cache opgeslagen of ingebouwde catalogus als reserve wordt geretourneerd. Cheaper Inference en Inferbase rapporteren hun bekende beleidsuitsluitingen; andere registerparsers rapporteren waargenomen totalen zonder te raden waarom een rij onbruikbaar was. De diagnostische gegevens worden weggelaten wanneer de parser de upstream-telling niet kan vaststellen of wanneer een pagineringslimiet of herhaalde pagina-detectie vóór het einde stopt. Reeds opgehaalde modellen worden alsnog geretourneerd.
+
+Operators kunnen `includeExcludedModelIds=true` aanvragen via het live-detectieverzoek. Dit vereist beheerauthenticatie en retourneert alleen model IDs dat geschikt is voor diagnostiek, niet providerreferenties of het onbewerkte antwoord. Als het resultaat de diagnostische limiet overschrijdt, wordt ook `excludedModelIdsTruncated` ingesteld. Standaarddetectie, modelsynchronisatie en detectie met `excludeHidden=true` omvatten geen uitgesloten IDs.
+
+`GET /v1/models?includeGenerated=true` voegt `omniroute_generated: "effort_variant"` toe aan gegenereerde aliassen voor redeneerinspanningen die al zichtbaar zijn voor de beller. De standaard OpenAI-compatibele catalogus is ongewijzigd.
 
 ## Providerplug-inmanifest
 
@@ -747,7 +763,9 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 
 > **Providerknooppunten opnieuw rangschikken:** `POST /v1/rerank` routeert ook naar OpenAI-compatibele providerknooppunten (oMLX, vLLM, Infinity, TEI achter een gateway, ...) geadresseerd als `<node-prefix>/<model>`. Loopback-knooppunten (`localhost`, `127.0.0.1`, `172.16.0.0/12`) komen altijd in aanmerking, en dat geldt ook voor hostnamen die de operator in `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` vermeldt (bijvoorbeeld een Docker/Compose -servicenaam zoals `http://reranker:8080/v1`; deze worden rechtstreeks aangeroepen, nooit via `HTTP(S)_PROXY` of de vastgezette proxy van een verbinding). Knooppunten op een andere host —, een LAN box of Tailscale peer — komen alleen in aanmerking als de operator de `RERANK_REMOTE_PROVIDER_NODES` -functievlag inschakelt** En** de basis URL van het knooppunt geeft het uitgaande URL beleid van de provider door (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). De herrangschikkingsstap van de geheugenengine roept deze route via loopback aan, dus dezelfde regel geldt voor `rerankProviderModel` in de geheugeninstellingen.
 >
-> **Lokale servervormen:** het knooppunt wordt aangeroepen op `<base>/v1/rerank` en, op 404, op `<base>/rerank` (Infinity, TEI). Het stroomopwaartse lichaam bevat zowel de Cohere/OpenAI -spelling (`documents`, `return_documents`) als de TEI spelling (`texts`, `return_text`), en de stroomopwaartse respons is genormaliseerd naar de Cohere envelop: TEI's kale `[{index, score, text}]`, `{results: [{index, score}]}` van thin gateways en `{data: [...]}` in Voyage-stijl komen allemaal terug naar de client als `{results: [{index, relevance_score, document?}]}`, gesorteerd op score en afgetopt op `top_n`.
+> **Lokale servervormen:** het knooppunt wordt aangeroepen op `<base>/v1/rerank` en, op 404, op `<base>/rerank` (Infinity, TEI). Een basis URL waarvan het pad al eindigt in `/rerank` of `/reranks` wordt as-is — genoemd. Als je `/v1/rerank` toevoegt, ontstaat er een verdubbeld pad (`…/v1/reranks/v1/rerank`) dat 404s is. Het stroomopwaartse lichaam bevat zowel de Cohere/OpenAI -spelling (`documents`, `return_documents`) als de TEI spelling (`texts`, `return_text`), en de stroomopwaartse respons is genormaliseerd naar de Cohere envelop: TEI's kale `[{index, score, text}]`, `{results: [{index, score}]}` van thin gateways en `{data: [...]}` in Voyage-stijl komen allemaal terug naar de client als `{results: [{index, relevance_score, document?}]}`, gesorteerd op score en afgetopt op `top_n`.
+
+<!-- -->
 
 > **Detectie van providerknooppunten:** modellen op een OpenAI-compatibel providerknooppunt verschijnen in `GET /v1/models` onder het knooppuntvoorvoegsel. Rijen die geen metagegevens van het eindpunt bevatten (typisch voor lokale `/v1/models` lijsten) nemen de `apiType` van het knooppunt over, dus de modellen van een `embeddings` knooppunt zijn `type: "embedding"` en de modellen van een `rerank` knooppunt zijn `type: "rerank"` in plaats van standaard te chatten; een expliciete `supportedEndpoints` op een gesynchroniseerde of handmatig toegevoegde rij heeft nog steeds voorrang.
 
@@ -755,7 +773,7 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 
 Beslissingsmodellen beantwoorden getypte vragen met gekalibreerde kansen in plaats van tekst te genereren. Het zijn nooit chatmodellen en de twee draadformaten worden nooit in elkaar vertaald:
 
-- `POST /v1/systemone` — Systeem Eén `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter beslissingen, Cloudflare Werknemers AI, lokale Ollama, Nace, Liquid AI, LunaRoute). Nace serveert `nace/drex-max-v1.2` en `nace/drex-max-finance`. Vloeibare AI -beslissingsmodellen gebruiken het voorvoegsel `liquid/` (bijvoorbeeld `liquid/d1.2`), en LunaRoute bedient `lunaroute/clef-flash` en `lunaroute/djev` (`lr/` werkt ook). Elk gebruikt de API sleutel van zijn eigen verbinding.
+- `POST /v1/systemone` — Systeem Eén `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter besluiten, Cloudflare Werknemers AI, lokale Ollama, Nace, Liquid AI, LunaRoute, EU-Jev, AI SENSE, lokale Laya). Nace serveert `nace/drex-max-v1.2` en `nace/drex-max-finance`. Vloeibare AI -beslissingsmodellen gebruiken het voorvoegsel `liquid/` (bijvoorbeeld `liquid/d1.2`), en LunaRoute bedient `lunaroute/clef-flash` en `lunaroute/djev` (`lr/` werkt ook). EU-Jev bedient `eu-jev/eu-jeff-latest`, AI SENSE bedient `aisenseapi/clef`, `aisenseapi/nimble` en `aisenseapi/tev1`, en een Laya-server bedient `laya/english`, `laya/multilingual` en `laya/typed-decisions`. Elk gebruikt de API sleutel van zijn eigen verbinding; AI SENSE en Laya werken ook zonder sleutel.
 - `POST /v1/decisions` — native OpenAI Beslissingen `{ model, input, questions: [...] }`, bediend door een `openai` verbinding. Het model is `openai/gpt-6-luna` (de kale `gpt-6-luna` werkt ook). De antwoorden komen terug in vraagvolgorde, onaangeroerd.
 - `GET /v1/systemone/models` — één catalogus van beide soorten; elke rij noemt zijn `api_format` (`systemone` of `decisions`). `limit` / `after` pagina de definitieve lijst. De `X-OmniRoute-Catalog-Status` header luidt `complete`, `partial` of `unavailable` (503).
 
@@ -926,43 +944,25 @@ Kostenberekening is het platte register `costPerQuery`, met uitzondering van Exa
 
 ---
 
-## Web Fetch API
+## Web ophalen API
 
-Extraheer inhoud van een URL via een geconfigureerde provider voor het ophalen van webinhoud (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
+Extraheer inhoud van een URL via een geconfigureerde web-fetch-provider (Firecrawl, Jina Reader, Tavily Extract, TinyFish Fetch, AnySearch, Context7, Nimble Extract, Parallel Extract, Keenable Fetch, DeepSeek Fetch, AI/ML API, Outcrawl Scrape, fastCRW Scrape).
 
-Parallel Extract (`parallel-search`, dezelfde API-sleutel als Parallel Search) retourneert alleen Markdown — elke andere
-`format` resulteert in een `400` — en beperkt de inhoud tot 100.000 tekens. Wanneer de doelpagina zelf niet kan worden
-geëxtraheerd, rapporteert de upstream dit binnen een HTTP 200;
-OmniRoute geeft dit door als een `422` met een vaste melding.
+Parallel Extract (`parallel-search`, dezelfde API sleutel als Parallel Search) retourneert alleen Markdown — elke andere `format` is een `400` — en beperkt de inhoud tot 100.000 tekens. Wanneer de doelpagina zelf niet kan worden geëxtraheerd, rapporteert de upstream dit in een HTTP 200; OmniRoute brengt dat naar voren als een `422` met een vaste boodschap.
 
-Keenable Fetch (`keenable-search`) retourneert ook alleen Markdown (elke andere `format` resulteert in een
-`400`) en beperkt de inhoud tot 100.000 tekens. Het werkt zonder sleutel: een expliciet verzoek met
-`provider: "keenable-search"` zonder verbinding gebruikt het sleutelvrije eindpunt van Keenable
-(rate limits per IP). Een geconfigureerde sleutel heft alleen deze limieten op; automatische selectie gebruikt Keenable
-alleen wanneer er een sleutel is geconfigureerd.
+Keenable Fetch (`keenable-search`) retourneert ook alleen Markdown (elke andere `format` is een `400`) en beperkt de inhoud tot 100.000 tekens. Het werkt zonder sleutel: een expliciet `provider: "keenable-search"` verzoek zonder verbinding maakt gebruik van het sleutelloze eindpunt van Keenable (snelheidslimieten per IP). Een geconfigureerde sleutel heft alleen die limieten op; automatisch selecteren gebruikt Keenable alleen als er een sleutel is geconfigureerd.
+
+Epochal Fetch (`epochal-search`, dezelfde API sleutel als Epochal Search) retourneert alleen Markdown (elke andere `format` is een `400`) en beperkt de inhoud tot OmniRoute's ophaallimiet van 100.000 tekens (upstream staat `max_characters` toe tot 1.000.000). Het verzendt `Cache-Control: max-age=0, stale-if-error=0` zodat het om een nieuwe live-lezing vraagt zonder terugval in de verouderde cache; een mislukte live-lezing komt terug als `status: "error"` (niet-gefactureerd stroomopwaarts) en wordt toegewezen aan `502`. Het rapporteert de laatste URL na omleidingen (`final_url`, gevalideerd als HTTP(S)) als `url`. Bij automatische selectie vallen `402` en `429` (en `403` -typen `spend_limit_reached`/`organization_suspended` op accountniveau, opnieuw toegewezen aan `402`) door naar de volgende ophaalprovider; expliciete `provider` verzoeken vallen nooit terug in de pool, en URL blokken (`403 url_not_allowed`) doen dat niet. Epochal Search kost $5/1k tot 10 resultaten plus $1/1k per geretourneerd resultaat boven de 10 (`includedResults: 10`, `extraResultCost: 0.001`, `maxMaxResults: 20`, `defaultMaxResults: 5`).
 
 | Methode | Pad             | Beschrijving                                                       |
 | ------- | --------------- | ------------------------------------------------------------------ |
-| POST    | `/v1/web/fetch` | Een URL ophalen/scrapen — body gevalideerd door `v1WebFetchSchema` |
+| POST    | `/v1/web/fetch` | Fetch/scrape een URL — lichaam gevalideerd door `v1WebFetchSchema` |
 
-**Authenticatie:** Bearer API-sleutel (`extractApiKey` + `isValidApiKey`). Beleid wordt afgedwongen via
-`enforceApiKeyPolicy`.
+**Autorisatie:** Drager API sleutel (`extractApiKey` + `isValidApiKey`). Beleid wordt afgedwongen via `enforceApiKeyPolicy`.
 
-Benoemde combinaties gebruiken het [`model`-routeringscontract](#named-searchfetch-combinations)
-hierboven, waarbij fetch-specifieke opties en antwoorden behouden blijven.
+Benoemde combinaties gebruiken het bovenstaande [`model` routeringscontract](#named-searchfetch-combinations), waarbij ophaalspecifieke opties en antwoorden behouden blijven.
 
-**Quota-bewuste fallback (#8297):** wanneer noch `provider` noch `model` is opgegeven, wordt de pool
-(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search` → `keenable-search`) in een vaste
-prioriteitsvolgorde (fill-first) doorlopen — een provider die beperkt wordt door rate limiting maar wel is geconfigureerd,
-wordt overgeslagen in plaats van het verzoek vroegtijdig af te breken, en een herhaalbare upstream-fout of quota-fout
-(HTTP 429 altijd; 402/403 voor quota-achtige gratis abonnementen van Firecrawl/Tavily/TinyFish —
-niet voor Jina Reader, en nooit voor een gewone onjuiste 400-aanvraag) gaat tijdens het verzoek door naar de volgende
-nog niet geprobeerd provider met geldige referenties. Wanneer elke provider in de pool is uitgeput, retourneert het
-eindpunt één `429` (met een `Retry-After`-header) in plaats van de eerdere algemene `400`. Wanneer expliciet een
-`provider` wordt aangevraagd, is er **geen** stille fallback — een provider met rate limiting of een falende expliciete
-provider geeft zijn eigen fout door (`429` bij rate limiting, anders de upstream-status).
+**Quotabewuste fallback (#8297):** wanneer noch `provider` noch `model` is gegeven, wordt de pool (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `anysearch-search` → `nimble-search` → → `parallel-search` `keenable-search` → `deepseek-search` → `outcrawl` → `fastcrw` `context7` en `aimlapi` alleen antwoorden als een verzoek ze een naam geeft) in vaste prioriteitsvolgorde gelopen (eerst vullen) — een provider met een beperkte maar geconfigureerde snelheid wordt overgeslagen in plaats van het verzoek kort te sluiten, en een upstream-fout van retryable/quota ( altijd HTTP 429; 402/403 voor gratis niveaus Firecrawl/Tavily/TinyFish -quotumstijl — niet voor Jina Reader, en nooit voor een gewoon 400-slecht verzoek) valt op het moment van de aanvraag door naar de volgende niet-geprobeerde, geaccrediteerde provider. Wanneer elke provider in de pool uitgeput is, retourneert het eindpunt een enkele `429` (met een `Retry-After` header) in plaats van de vorige generieke `400`. Wanneer een expliciete `provider` wordt aangevraagd, is die er** Nee** stille terugval — een expliciete provider met een beperkte snelheid of een falende provider brengt zijn eigen fout naar voren (`429` indien een beperkte snelheid, anders de upstream-status).
 
 ---
 
@@ -1231,7 +1231,7 @@ OmniRoute beantwoordt de drie beheerendpoints van [CLIProxyAPI](https://github.c
 
 ## Dashboard & Beheer
 
-Beheerroutes (`/api/*` behalve openbare auth/login) zijn dat wel** niet** geautoriseerd door gewone API sleutels. Voorbeelden van referentiefamilies, bereiken en curl: [Management Authentication](../guides/MANAGEMENT-AUTH.md).
+Beheerroutes (`/api/*` behalve openbare auth/login) zijn dat wel** niet** geautoriseerd door gewone API sleutels voor gevolgtrekking. Voorbeelden van referentiefamilies, bereiken en curl: [Management Authentication](../guides/MANAGEMENT-AUTH.md).
 
 ### Authenticatie
 
@@ -1274,7 +1274,7 @@ Om het gedrag vast te zetten voor een backend die die metagegevens niet openbaar
 }
 ```
 
-Stuur dat lichaam met `PUT /api/providers/<connection-id>`. In dat verband wordt een expliciete redeneerinspanning van `none` verzonden als `chat_template_kwargs.thinking=false` en `chat_template_kwargs.enable_thinking=false`. Expliciete native sjabloonwaarden blijven gezaghebbend, tenzij een redeneerregel aan de serverzijde een inspanning afdwingt. De instelling is alleen van toepassing wanneer een aangepaste OpenAI-compatibele verbinding een Chat Completions-tekst verzendt; Reactieverzoeken en gewone providers behouden hun oorspronkelijke verzoekvorm. Stel `reasoningControl` in op `openai` om gewone OpenAI `reasoning_effort` passthrough te forceren, of laat it/set weg naar `null` om automatische detectie te gebruiken.
+Stuur dat lichaam met `PUT /api/providers/<connection-id>`. In dat verband wordt een expliciete redeneerinspanning van `none` verzonden als `chat_template_kwargs.thinking=false` en `chat_template_kwargs.enable_thinking=false`. Expliciete native sjabloonwaarden blijven gezaghebbend tenzij een redeneerregel aan de serverzijde een inspanning afdwingt. De instelling is alleen van toepassing wanneer een aangepaste OpenAI-compatibele verbinding een Chat Completions-tekst verzendt; Reactieverzoeken en gewone providers behouden hun oorspronkelijke verzoekvorm. Stel `reasoningControl` in op `openai` om gewone OpenAI `reasoning_effort` passthrough te forceren, of laat it/set weg naar `null` om automatische detectie te gebruiken.
 
 Claude Code auto-modus classifier vraagt om standaard native denken uit te schakelen als ze geen expliciete redeneringsbesturingselementen bevatten. Detectie maakt gebruik van de systeemmarkering van de classificatie in verzoeken in Claude-indeling, en niet van modelnamen of voltooiingslimieten. Expliciete hoofdtekstcontroles, ondersteunde effort/thinking headers, routeringsregels en opgeloste modelinspanningen behouden hun bestaande prioriteit. Beide classificatiefasen behouden hun aanwijzingen, voltooiingslimieten, stopreeksen en echte upstream-toestemmingsvonnissen; de tweede fase kan nog steeds de gevraagde zichtbare redenering als gewone tekst produceren.
 
@@ -1286,14 +1286,14 @@ Claude Code auto-modus classifier vraagt om standaard native denken uit te schak
 
 ### Routering en configuratie
 
-| Eindpunt              | Methode      | Beschrijving                       |
-| --------------------- | ------------ | ---------------------------------- |
-| `/api/models`         | GET/PUT      | Modellijst / alias-update          |
-| `/api/models/alias`   | GET/POST     | Modelaliassen                      |
-| `/api/models/catalog` | GET          | Alle modellen per aanbieder + type |
-| `/api/combos*`        | Verscheidene | Combinatiebeheer                   |
-| `/api/keys*`          | Verscheidene | API sleutelbeheer                  |
-| `/api/pricing`        | GET          | Modelprijzen                       |
+| Eindpunt              | Methode        | Beschrijving                       |
+| --------------------- | -------------- | ---------------------------------- |
+| `/api/models`         | GET/PUT        | Modellijst / alias-update          |
+| `/api/models/alias`   | GET/PUT/DELETE | Modelaliassen                      |
+| `/api/models/catalog` | GET            | Alle modellen per aanbieder + type |
+| `/api/combos*`        | Verscheidene   | Combinatiebeheer                   |
+| `/api/keys*`          | Verscheidene   | API sleutelbeheer                  |
+| `/api/pricing`        | GET            | Modelprijzen                       |
 
 #### Modellimiet herkomst
 
@@ -1314,15 +1314,15 @@ Implementatie: `getResolvedModelCapabilitiesWithLimitSources()` in `src/lib/mode
 
 ### Gebruik en analyse
 
-| Eindpunt                         | Methode         | Beschrijving                                                                                                                                                                                                                                                                                                                     |
-| -------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | Gebruiksgeschiedenis                                                                                                                                                                                                                                                                                                             |
-| `/api/usage/logs`                | GET             | Gebruikslogboeken                                                                                                                                                                                                                                                                                                                |
-| `/api/usage/request-logs`        | GET             | Logboeken op aanvraagniveau                                                                                                                                                                                                                                                                                                      |
-| `/api/usage/[connectionId]`      | GET             | Gebruik per verbinding                                                                                                                                                                                                                                                                                                           |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Tokenlimietbudgetten per API-sleutel                                                                                                                                                                                                                                                                                             |
-| `/api/usage/model-latency-stats` | GET             | Rollend per-provider/model -latentieaggregaat (avg/p50/p95/p99, succespercentage); filters: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                      |
-| `/api/usage/cache-health`        | GET             | Prompt-cache gezondheidssamenvatting over `call_logs` — write/read verhouding, p50/p90/p99 -schrijfgrootteverdeling, zware schrijfconcentratie, splitsing per model en een `healthy`/`degraded`/`thrash`/`no-data` -oordeel; queryparameters `range` (`1h`\| `24h`\| `7d`\| `30d`, standaard `24h`) en optionele `model` (#8827) |
+| Eindpunt                         | Methode         | Beschrijving                                                                                                                                                                                                                                                                                                                       |
+| -------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Gebruiksgeschiedenis                                                                                                                                                                                                                                                                                                               |
+| `/api/usage/logs`                | GET             | Gebruikslogboeken                                                                                                                                                                                                                                                                                                                  |
+| `/api/usage/request-logs`        | GET             | Logboeken op aanvraagniveau                                                                                                                                                                                                                                                                                                        |
+| `/api/usage/[connectionId]`      | GET             | Gebruik per verbinding                                                                                                                                                                                                                                                                                                             |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Tokenlimietbudgetten per API-sleutel                                                                                                                                                                                                                                                                                               |
+| `/api/usage/model-latency-stats` | GET             | Rollend per-provider/model -latentieaggregaat (avg/p50/p95/p99, succespercentage); filters: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                        |
+| `/api/usage/cache-health`        | GET             | Prompt-cache gezondheidssamenvatting over `call_logs` — write/read verhouding, p50/p90/p99 -schrijfgroottedistributie, zware schrijfconcentratie, splitsing per model en een `healthy`/`degraded`/`thrash`/`no-data` -oordeel; queryparameters `range` (`1h`\| `24h`\| `7d`\| `30d`, standaard `24h`) en optionele `model` (#8827) |
 
 ### API -sleutelrechten
 
@@ -1498,9 +1498,9 @@ GET antwoord omvat `agents[]` (id, naam, binair, versie, geïnstalleerd, protoco
 
 ### Beleid
 
-| Eindpunt        | Methode         | Beschrijving                |
-| --------------- | --------------- | --------------------------- |
-| `/api/policies` | GET/POST/DELETE | Beheer het routeringsbeleid |
+| Eindpunt        | Methode  | Beschrijving                                                                                                                                   |
+| --------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/policies` | GET/POST | Lijst met identificatiegegevens die zijn uitgesloten door mislukte pogingen (GET) of ontgrendel er één (POST `{action: "unlock", identifier}`) |
 
 ### Naleving
 
@@ -1591,28 +1591,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transcribeer audiobestanden met elke geconfigureerde STT-provider. Het eerste padsegment
-selecteert de native provider (`openai/…`, `deepgram/…`). Gateways die het model van
-een andere leverancier opnieuw aanbieden, gebruiken een gekwalificeerde id
-(`openrouter/deepgram/nova-3`).
+Transcribeer audiobestanden met elke geconfigureerde STT provider. Het eerste padsegment selecteert de native provider (`openai/…`, `deepgram/…`). Gateways die het model van een andere leverancier opnieuw exporteren, gebruiken een gekwalificeerde id (`openrouter/deepgram/nova-3`).
 
-Selecteer **Codex Transcribe (OAuth)** op het tabblad **Speech to Text**, of stuur
-`model=cx/transcribe` (`codex/transcribe` werkt ook). OmniRoute hergebruikt een
-bestaande Codex OAuth-verbinding en stuurt de opname naar het interne
-transcriptie-eindpunt van ChatGPT.
+Selecteer**Codex Transcriberen (OAuth)** in de** Spraak naar tekst** tab, of stuur `model=cx/transcribe` (`codex/transcribe` werkt ook). OmniRoute hergebruikt een bestaande Codex OAuth verbinding en stuurt de opname naar het interne transcriptie-eindpunt van ChatGPT.
 
-> **Niet-officieel eindpunt.** Dit is geen gedocumenteerde OpenAI API. De audio wordt naar
-> OpenAI gestuurd onder het Codex OAuth-account (via de geconfigureerde proxy van de verbinding),
-> en het eindpunt kan zonder voorafgaande kennisgeving veranderen of niet meer werken. Het is
-> alleen opt-in per model: `cx/transcribe` wordt nooit automatisch geselecteerd. Gebruik dit
-> alleen voor audio die je bevoegd bent naar OpenAI te sturen.
+> **Onofficieel eindpunt.** Dit is geen gedocumenteerde OpenAI API. De audio wordt naar OpenAI verzonden onder het Codex OAuth -account (via de geconfigureerde proxy van de verbinding) en het eindpunt kan zonder voorafgaande kennisgeving worden gewijzigd of gestopt met werken. Het is alleen opt-in per model: `cx/transcribe` wordt nooit automatisch geselecteerd. Gebruik het alleen voor audio die u naar OpenAI mag sturen.
 
-Dit model accepteert een multipart `file` van maximaal 25 MiB en 120 seconden. De optionele
-`response_format` is `json` (standaard, met een veld `text`) of `text`. Taal,
-prompts, tijdstempels en ondertitelformaten worden niet ondersteund. FFmpeg converteert de
-audio lokaal naar mono 16 kHz PCM16 WAV. FFmpeg moet op `PATH` staan: de standaard-Docker
-image bevat het niet, dus bouw met `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Zonder FFmpeg mislukt het verzoek met 503.
+Dit model accepteert een meerdelige `file` tot 25 MiB en 120 seconden. De optionele `response_format` is `json` (standaard, met een `text` veld) of `text`. Taal, prompts, tijdstempels en ondertitelformaten worden niet ondersteund. FFmpeg converteert de audio lokaal naar mono 16 kHz PCM16 WAV. FFmpeg moet op `PATH` staan: de standaard Docker image bevat dit niet, dus bouw met `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Zonder FFmpeg mislukt het verzoek met 503.
 
 **Verzoek:**
 
@@ -1620,7 +1605,7 @@ Zonder FFmpeg mislukt het verzoek met 503.
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Antwoord:**
@@ -1628,27 +1613,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Voorbeeld-id's van modellen:** `openai/whisper-1` (vereist een OpenAI-sleutel),
-`openrouter/deepgram/nova-3` (vereist een OpenRouter-sleutel),
-`deepgram/nova-3` (vereist een native Deepgram-sleutel). Een verzoek met alleen
-`deepgram/nova-3` gebruikt **niet** OpenRouter.
+**Voorbeeldmodel-ID's:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Het voorvoegsel kiest de provider. Wanneer die provider geen sleutel heeft, gaat het verzoek naar de eerste verbonden provider die hetzelfde model vermeldt en die jouw API sleutel niet blokkeert, dus `deepgram/nova-3` gaat door OpenRouter als alleen OpenRouter een sleutel heeft. Audio voor een aangepaste provider blijft bij die provider.
 
 **Ondersteunde formaten:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transcriptie in bestandsmodus via de Gemini Live
-WebSocket (vereist een Gemini API-sleutel). De upload wordt met `ffmpeg` geconverteerd naar
-16 kHz mono PCM (`ffmpeg` moet op `PATH` staan, tenzij het bestand al een 16 kHz mono PCM WAV is),
-naar de sessie gestreamd en de definitieve tekst wordt geretourneerd als `{ "text": "..." }`.
-Optionele formuliervelden `language` en `prompt` worden doorgestuurd. Limieten: uploads van meer
-dan 25 MiB of gedecodeerde audio die langer dan 10 minuten duurt, geven antwoord
-`413`; een conversie die langer dan 60 s duurt, wordt beëindigd en geeft antwoord `504`. De API-sleutel
-wordt alleen in de header `x-goog-api-key` verzonden, nooit in de WebSocket-URL.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** gebruik het `json` formaat met `gpt-transcribe`. Er zijn herhaalde `languages[]` en `keywords[]` -formuliervelden nodig; een enkele `language` wordt doorgestuurd als `languages[]`. Voor tijdstempels, `verbose_json`, `srt` of `vtt`, gebruik `whisper-1`, die OpenAI samen met `/v1/audio/translations` op 26-02-2027 afsluit.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transcriptie in bestandsmodus via de Gemini Live WebSocket (vereist een Gemini API sleutel). De upload wordt geconverteerd naar 16 kHz mono PCM met `ffmpeg` (moet op `PATH` staan, tenzij het bestand al een 16 kHz mono PCM WAV is), gestreamd naar de sessie en de definitieve tekst wordt geretourneerd als `{ "text": "..." }`. Optionele `language` en `prompt` -formuliervelden worden doorgestuurd. Limieten: uploads boven 25 MiB of gedecodeerde audio langer dan 10 minuten antwoord `413`; een conversie die langer duurt dan 60 s wordt afgebroken en antwoordt `504`. De API sleutel wordt alleen in de `x-goog-api-key` header verzonden, nooit in de WebSocket URL.
 
 ---
 
@@ -1749,6 +1724,8 @@ Content-Type: application/json
 ```
 
 > **Schemanotities** (`setBudgetSchema`): `apiKeyId` is vereist; minstens één van `dailyLimitUsd`, `weeklyLimitUsd` of `monthlyLimitUsd` moet groter zijn dan nul. Optionele velden: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). De oude `{keyId, limit, period}` vorm retourneert `400 Bad Request`.
+
+<!-- -->
 
 > Elke limiet boven nul wordt gehandhaafd over zijn eigen periode (dag, week vanaf maandag, kalendermaand; UTC, verschoven met `resetTime`). `resetInterval` selecteert de periode waarover de samenvatting en de waarschuwing rapporteren. Eén oudere regel geldt daarbovenop nog steeds: als `resetInterval` `weekly` of `monthly` is en de limiet van die periode nul is, wordt `dailyLimitUsd` ook getoetst aan de uitgaven voor de hele periode. De `Retry-After` van een geweigerd verzoek is het opnieuw instellen van de limiet die het verzoek weigert; wanneer meerdere dat doen, de laatste.
 
@@ -1874,24 +1851,24 @@ curl -X POST http://localhost:20128/api/v1/agents/tasks \
 
 ---
 
-## Management-proxy's
+## Beheervolmachten
 
-Uitgaande HTTP(S)/SOCKS-proxy's die aan providers, accounts of globaal kunnen worden toegewezen.
+Uitgaande HTTP(S)/SOCKS -proxy's die kunnen worden toegewezen aan providers, accounts of wereldwijd.
 
-| Method | Path                                         | Description                                                                                                                                                         |
-| ------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/management/proxies`                 | Proxy's weergeven (met `?id=` wordt er één geretourneerd; met `?id=&where_used=1` wordt de toewijzingsgrafiek geretourneerd)                                        |
-| POST   | `/api/v1/management/proxies`                 | Proxy aanmaken — body gevalideerd door `createProxyRegistrySchema`                                                                                                  |
-| PATCH  | `/api/v1/management/proxies`                 | Proxy bijwerken — body gevalideerd door `updateProxyRegistrySchema` (vereist `id`)                                                                                  |
-| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Proxy verwijderen (gebruik `force=1` om toewijzingen los te koppelen)                                                                                               |
-| GET    | `/api/v1/management/proxies/assignments`     | Toewijzingen weergeven — filterbaar op `proxy_id`, `scope`, `scope_id`; geef `resolve_connection_id=<id>` door om de actieve proxy voor een verbinding op te lossen |
-| PUT    | `/api/v1/management/proxies/assignments`     | Toewijzen — body gevalideerd door `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Wist de dispatcher-cache                                                 |
-| PUT    | `/api/v1/management/proxies/bulk-assign`     | Bulksgewijs toewijzen — body gevalideerd door `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                                         |
-| GET    | `/api/v1/management/proxies/health?hours=24` | Geaggregeerde proxygezondheid (aantallen geslaagde/mislukte verzoeken, latentie) over een periode                                                                   |
+| Methode | Pad                                          | Beschrijving                                                                                                                                              |
+| ------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/api/v1/management/proxies`                 | Lijstproxy's weergeven (waarbij `?id=` één retourneert; met `?id=&where_used=1` retourneert de toewijzingsgrafiek)                                        |
+| POST    | `/api/v1/management/proxies`                 | Maak een proxy — lichaam gevalideerd door `createProxyRegistrySchema`                                                                                     |
+| PATCH   | `/api/v1/management/proxies`                 | Update proxy — body gevalideerd door `updateProxyRegistrySchema` (vereist `id`)                                                                           |
+| DELETE  | `/api/v1/management/proxies?id=...&force=1`  | Proxy verwijderen (gebruik `force=1` om toewijzingen los te koppelen)                                                                                     |
+| GET     | `/api/v1/management/proxies/assignments`     | Lijsttoewijzingen — filterbaar op `proxy_id`, `scope`, `scope_id`; pass `resolve_connection_id=<id>` om de actieve proxy voor een verbinding op te lossen |
+| PUT     | `/api/v1/management/proxies/assignments`     | Wijs — lichaam toe, gevalideerd door `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Wist de cache van de verzender                              |
+| PUT     | `/api/v1/management/proxies/bulk-assign`     | Bulk-toewijzing — tekst gevalideerd door `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                                    |
+| GET     | `/api/v1/management/proxies/health?hours=24` | Verzamel de proxystatus (success/fail -tellingen, latentie) over een venster                                                                              |
 
-**Authenticatie:** managementsessie/API-sleutel vereist op elke route (`requireManagementAuth`).
+**Autorisatie:** beheer session/API sleutel op elke route (`requireManagementAuth`).
 
-> De taakbeschrijving van `POST /api/v1/management/proxies/[id]/assignments` en `POST /api/v1/management/proxies/[id]/health` wordt afgehandeld door de hierboven getoonde platte routes `/assignments` en `/health` — er zijn geen subroutes per id in de codebase.
+> Er zijn geen per-id-subroutes. Gebruik de vlakke `/assignments` en `/health` routes hierboven.
 
 ---
 
@@ -1930,24 +1907,23 @@ Volledige conceptuele referentie en standaardwaarden voor breakers: zie [`CLAUDE
 
 ---
 
-## Skills
+## Vaardigheden
 
-Skillframework voor het uitbreiden van OmniRoute met aangepaste uitvoerbare handlers en marketplace-integraties.
+Vaardighedenframework voor het uitbreiden van OmniRoute met aangepaste uitvoerbare handlers, plus marktplaatsintegraties.
 
-| Methode | Pad                               | Beschrijving                                                                                                                               |
-| ------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET     | `/api/skills`                     | Geïnstalleerde skills weergeven — filterbaar met `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, gepagineerd            |
-| GET     | `/api/skills/[id]`                | Eén skill ophalen                                                                                                                          |
-| PUT     | `/api/skills/[id]`                | Skill bijwerken (naam, beschrijving, modus, schema, handler, tags)                                                                         |
-| DELETE  | `/api/skills/[id]`                | Een skill verwijderen                                                                                                                      |
-| POST    | `/api/skills/install`             | Een skill installeren vanuit een onbewerkt manifest — body: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}` |
-| GET     | `/api/skills/executions`          | Recente uitvoeringen van skills weergeven (audittrail met invoer/uitvoer/duur)                                                             |
-| GET     | `/api/skills/marketplace?q=...`   | Zoekopdracht/populaire lijst uit de SkillsMP-marketplace (`skillsmpApiKey`-instelling vereist)                                             |
-| POST    | `/api/skills/marketplace/install` | Een skill op id installeren vanuit SkillsMP                                                                                                |
-| GET     | `/api/skills/skillssh?q=&limit=`  | Zoeken in het skills.sh-register                                                                                                           |
-| POST    | `/api/skills/skillssh/install`    | Een skill op id installeren vanuit skills.sh                                                                                               |
+| Methode | Pad                               | Beschrijving                                                                                                                                    |
+| ------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/api/skills`                     | Lijst met geïnstalleerde vaardigheden — filterbaar op `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, gepagineerd            |
+| PUT     | `/api/skills/[id]`                | Een vaardigheid in- of uitschakelen, of de modus ervan instellen (`enabled`, `mode`)                                                            |
+| DELETE  | `/api/skills/[id]`                | Een vaardigheid verwijderen                                                                                                                     |
+| POST    | `/api/skills/install`             | Installeer een vaardigheid uit een onbewerkt manifest — lichaam: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}` |
+| GET     | `/api/skills/executions`          | Lijst met recente uitvoeringen van vaardigheden (audittraject met inputs/outputs/duration)                                                      |
+| GET     | `/api/skills/marketplace?q=...`   | Search/popular -lijst van de SkillsMP marktplaats (vereist `skillsmpApiKey` instelling)                                                         |
+| POST    | `/api/skills/marketplace/install` | Installeer een vaardigheid op id van SkillsMP                                                                                                   |
+| GET     | `/api/skills/skillssh?q=&limit=`  | Zoek in het skills.sh register                                                                                                                  |
+| POST    | `/api/skills/skillssh/install`    | Installeer een vaardigheid op id van skills.sh                                                                                                  |
 
-**Authenticatie:** beheersessie/API-sleutel. Marketplace-zoekroutes accepteren zowel beheerdersauthenticatie als een Bearer API-sleutel (`isAuthenticated`).
+**Autorisatie:** beheer session/API sleutel. Zoekroutes op de marktplaats accepteren beheerauthenticatie of een Bearer API sleutel (`isAuthenticated`).
 
 ---
 
@@ -2044,22 +2020,22 @@ Retourneert de openbare A2A-agentkaart (naam, beschrijving, mogelijkheden, vaard
 
 ---
 
-## Cloud, evaluaties en Assess
+## Cloud, evaluaties en beoordeling
 
 | Methode | Pad | Beschrijving |
 | ------ | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| POST | `/api/cloud/auth` | Een Bearer-sleutel verifiëren en gemaskeerde providerverbindingen + modelaliassen retourneren voor cloudsync-clients |
-| POST | `/api/cloud/credentials/update` | Versleutelde referenties voor een cloudsynchroon gemaakte provider bijwerken |
-| POST | `/api/cloud/model/resolve` | Een logische model-id omzetten naar een concrete provider/een concreet model met behulp van de lokale routeringstabel |
-| GET | `/api/cloud/models/alias` | Modelaliassen weergeven zoals deze aan cloudsynchronisatie worden blootgesteld |
-| GET | `/api/assess` | De meest recente beoordelingscategoriseringen lezen (per provider/model) |
-| POST | `/api/assess` | Een beoordeling uitvoeren — body: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
-| GET | `/api/evals` | Ingebouwde evaluatiesuites + meest recente uitvoeringen weergeven |
-| POST | `/api/evals` | Een evaluatie-uitvoering starten |
-| POST | `/api/evals/suites` | Een aangepaste evaluatiesuite aanmaken — body gevalideerd door `evalSuiteSaveSchema` |
-| GET | `/api/evals/suites/[id]` | Een aangepaste evaluatiesuite ophalen |
+| POST | `/api/cloud/auth` | Controleer een Bearer-sleutel en retourneer gemaskeerde providerverbindingen + -modelaliassen voor cloudsynchronisatieclients |
+| PUT | `/api/cloud/credentials/update` | Update gecodeerde inloggegevens voor een cloud-gesynchroniseerde provider |
+| POST | `/api/cloud/model/resolve` | Los een logisch model-ID om naar een concrete provider/model met behulp van de lokale routeringstabel |
+| GET | `/api/cloud/models/alias` | Geef modelaliassen weer die zijn blootgesteld aan cloudsynchronisatie |
+| GET | `/api/assess` | Lees de nieuwste beoordelingscategorisaties (per-provider/model) |
+| POST | `/api/assess` | Voer een beoordeling uit — body: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
+| GET | `/api/evals` | Maak een lijst van ingebouwde eval-suites + de meest recente runs |
+| POST | `/api/evals` | Activeer een evaluatierun |
+| POST | `/api/evals/suites` | Maak een aangepaste eval suite — body gevalideerd door `evalSuiteSaveSchema` |
+| GET | `/api/evals/suites/[id]` | Haal een aangepaste evaluatiesuite op |
 
-**Authenticatie:** `/api/cloud/auth` valideert rechtstreeks een Bearer-sleutel en retourneert de gemaskeerde sleutel en `projectId` van elke verbinding alleen voor een sleutel met de scope `manage` / `admin`; voor de overige routes onder `/api/cloud/*`, `/api/evals/*` en `/api/assess` zijn een managementsessie of management-API-sleutel vereist. De POST-aanroep naar `/api/assess` gebruikt `validateBody` met een schema voor een onderscheidende unie van scopes.
+**Autorisatie:** `/api/cloud/auth` valideert een Bearer-sleutel rechtstreeks en retourneert de gemaskeerde sleutel en `projectId` van elke verbinding alleen voor een sleutel met het `manage` / `admin` -bereik; voor de andere `/api/cloud/*`, `/api/evals/*` en `/api/assess` routes is de beheersleutel session/API vereist. `/api/assess` POST gebruikt `validateBody` met een scopeschema voor gediscrimineerde vakbonden.
 
 ---
 
@@ -2215,41 +2191,39 @@ Endpoints die alleen toegankelijk zijn voor beheerders voor operationeel beheer.
 
 ---
 
-## Beheer van CLI-tools
+## CLI Toolsbeheer
 
-Beheer CLI-tools die integreren met OmniRoute (antigravity, commandCode,
-devin-cli, enz.). Zie [Provider Reference](./PROVIDER_REFERENCE.md) voor de volledige lijst.
+Beheer CLI tools die integreren met OmniRoute (antigravity, commandCode, devin-cli, etc.). Zie [Providerreferentie](./PROVIDER_REFERENCE.md) voor de volledige lijst.
 
-| Methode | Pad                                     | Beschrijving                                                                                                                                                                                 |
-| ------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET     | `/api/cli-tools/all-statuses`           | Status van alle CLI-tools (geïnstalleerd, versie, laatst gezien)                                                                                                                             |
-| GET     | `/api/cli-tools/status`                 | Statusdetails voor één CLI-tool (`?tool=` query)                                                                                                                                             |
-| POST    | `/api/cli-tools/apply`                  | De gegenereerde configuratie van een tool schrijven (`dryRun` geeft een voorbeeld weer; `422` + `containerEphemeralTarget` bij containergebruik; `migration` vermeldt een legacy Codex YAML) |
-| GET     | `/api/cli-tools/backups`                | Back-ups van CLI-toolconfiguraties weergeven                                                                                                                                                 |
-| POST    | `/api/cli-tools/backups`                | Een back-up van alle CLI-toolconfiguraties maken                                                                                                                                             |
-| POST    | `/api/cli-tools/backups`                | Herstellen: hetzelfde endpoint met `{tool, backupId}` in de body herstelt die back-up                                                                                                        |
-| GET     | `/api/cli-tools/antigravity-mitm`       | Status van de Antigravity MITM-proxy (de CLI-tool "antigravity-mitm")                                                                                                                        |
-| POST    | `/api/cli-tools/antigravity-mitm/alias` | Aliassen voor antigravity-mitm configureren                                                                                                                                                  |
+| Methode | Pad                                     | Beschrijving                                                                                                                                                                   |
+| ------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET     | `/api/cli-tools/all-statuses`           | Status van alle CLI tools (geïnstalleerd, versie, laatst gezien)                                                                                                               |
+| GET     | `/api/cli-tools/status`                 | Statusdetail voor één CLI tool (`?tool=` query)                                                                                                                                |
+| POST    | `/api/cli-tools/apply`                  | Schrijf de gegenereerde configuratie van een tool (`dryRun` previews; `422` + `containerEphemeralTarget` wanneer gecontaineriseerd; `migration` noteert een oudere Codex YAML) |
+| GET     | `/api/cli-tools/backups`                | Maak een lijst van back-ups CLI -toolconfiguratie                                                                                                                              |
+| POST    | `/api/cli-tools/backups`                | Maak een back-up van alle CLI -toolconfiguraties                                                                                                                               |
+| POST    | `/api/cli-tools/backups`                | Herstellen: hetzelfde eindpunt met `{tool, backupId}` in de hoofdtekst herstelt die back-up                                                                                    |
+| GET     | `/api/cli-tools/antigravity-mitm`       | Antigravity MITM proxystatus (de "antigravity-mitm" CLI tool)                                                                                                                  |
+| GET     | `/api/cli-tools/antigravity-mitm/alias` | Maak een lijst van antigravity-mitm-aliassen (`?tool=` beperkt ze tot één tool)                                                                                                |
+| PUT     | `/api/cli-tools/antigravity-mitm/alias` | Configureer antigravity-mitm-aliassen                                                                                                                                          |
 
-**Authenticatie:** Vereist een beheersessie.
+**Autorisatie:** Vereist een managementsessie.
 
 ---
 
-## Agentvaardigheden
+## Vaardigheden van agenten
 
-Beheer vaardigheden voor AI-agents (vergelijkbaar met de aangepaste GPT's van OpenAI, maar voor agents).
+Een catalogus met `SKILL.md` -bestanden die externe agenten leren hoe ze de API REST CLI van OmniRoute moeten gebruiken. De catalogus is alleen-lezen via API: je kunt hier geen vaardigheden aanmaken, bewerken of verwijderen. Voor vaardigheden die binnen OmniRoute worden uitgevoerd, zie [Vaardigheden](#skills). Gids: [Catalogus met vaardigheden van agenten](../frameworks/AGENT-SKILLS.md).
 
-| Methode | Pad                          | Beschrijving                                                                                      |
-| ------- | ---------------------------- | ------------------------------------------------------------------------------------------------- |
-| GET     | `/api/agent-skills`          | Alle agentvaardigheden weergeven (ingebouwde + aangepaste)                                        |
-| GET     | `/api/agent-skills/[id]`     | Een specifieke agentvaardigheid ophalen                                                           |
-| POST    | `/api/agent-skills`          | Een aangepaste agentvaardigheid maken — body: `{name, description, prompt, model?, temperature?}` |
-| PUT     | `/api/agent-skills/[id]`     | Een aangepaste agentvaardigheid bijwerken                                                         |
-| DELETE  | `/api/agent-skills/[id]`     | Een aangepaste agentvaardigheid verwijderen                                                       |
-| GET     | `/api/agent-skills/[id]/raw` | Ruwe prompt + metagegevens ophalen (zonder uitvoering)                                            |
-| POST    | `/api/agent-skills/generate` | Met AI een nieuwe vaardigheid genereren op basis van een beschrijving in natuurlijke taal         |
+| Methode | Pad                          | Beschrijving                                                                                                                                                                                                                                                                      |
+| ------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/api/agent-skills`          | Maak een lijst van de catalogus. Filters: `?category=api\|cli\|config`, `?area=`                                                                                                                                                                                                  |
+| GET     | `/api/agent-skills/[id]`     | Metagegevens van één vaardigheid                                                                                                                                                                                                                                                  |
+| GET     | `/api/agent-skills/[id]/raw` | De vaardigheid is `SKILL.md` als `text/markdown`                                                                                                                                                                                                                                  |
+| GET     | `/api/agent-skills/coverage` | Hoeveel catalogusvaardigheden hebben een `SKILL.md` -bestand op deze server                                                                                                                                                                                                       |
+| POST    | `/api/agent-skills/generate` | Genereer de `SKILL.md` bestanden opnieuw. Lichaam: `{dryRun?, prune?, onlyIds?}`. `dryRun` is standaard `true`; `prune: true` met `dryRun: false` verwijdert elke map in de uitvoermap waarvan de naam geen catalogus ID is, met of zonder `SKILL.md`; `onlyIds` beperkt het niet |
 
-**Authenticatie:** Vereist een beheersessie of een API-sleutel met beheerbereik.
+**Autorisatie:** Beheersessie, beheergerichte API -sleutel of CLI -toegangstoken. Wanneer inloggen op het dashboard is uitgeschakeld, zijn de vier GET -routes geopend. `generate` vereist dit altijd.
 
 ---
 
@@ -2272,38 +2246,40 @@ Beheer de semantische cache en de redeneercache.
 
 ## Geheugensysteem
 
-Beheer persistent geheugen (FTS5 + vectorembeddings).
+Beheer persistent geheugen (FTS5 + vectorinbedding).
 
-| Methode | Pad                | Beschrijving                                                                          |
-| ------- | ------------------ | ------------------------------------------------------------------------------------- |
-| GET     | `/api/memory`      | Geheugenvermeldingen weergeven (filteren op scope, type, zoekquery)                   |
-| POST    | `/api/memory`      | Een nieuwe geheugenvermelding maken — body: `{scope, type, content, metadata?}`       |
-| GET     | `/api/memory/[id]` | Een specifieke geheugenvermelding ophalen                                             |
-| PUT     | `/api/memory/[id]` | Een geheugenvermelding bijwerken                                                      |
-| DELETE  | `/api/memory/[id]` | Een geheugenvermelding verwijderen                                                    |
-| GET     | `/api/memory?q=`   | Geheugen doorzoeken (FTS5 + vector) — statistieken zijn opgenomen in dezelfde respons |
+| Methode | Pad                | Beschrijving                                                                     |
+| ------- | ------------------ | -------------------------------------------------------------------------------- |
+| GET     | `/api/memory`      | Geheugenvermeldingen weergeven (filteren op bereik, type, zoekopdracht)          |
+| POST    | `/api/memory`      | Maak een nieuw geheugenitem — body: `{scope, type, content, metadata?}`          |
+| GET     | `/api/memory/[id]` | Haal een specifiek geheugenitem op                                               |
+| PUT     | `/api/memory/[id]` | Een geheugenvermelding bijwerken                                                 |
+| DELETE  | `/api/memory/[id]` | Een geheugenitem verwijderen                                                     |
+| GET     | `/api/memory?q=`   | Zoekgeheugen (FTS5 + vector) — statistieken zijn opgenomen in hetzelfde antwoord |
 
-**Authenticatie:** Vereist een beheersessie of een API-sleutel met beheerscope.
+**Autorisatie:** Vereist een beheersessie of API -sleutel met beheerbereik.
 
 ---
 
-## Webhooks
+<a id="webhooks-1"></a>
 
-Beheer webhookabonnementen voor gebeurtenissen.
+## Webhook-abonnementen en leveringen
 
-| Methode | Pad                             | Beschrijving                                                                                   |
-| ------- | ------------------------------- | ---------------------------------------------------------------------------------------------- |
-| GET     | `/api/webhooks`                 | Alle webhookabonnementen weergeven                                                             |
-| POST    | `/api/webhooks`                 | Een webhookabonnement maken — body: `{url, events[], secret?, active?}`                        |
-| GET     | `/api/webhooks/[id]`            | Een specifiek webhookabonnement ophalen                                                        |
-| PUT     | `/api/webhooks/[id]`            | Een webhookabonnement bijwerken                                                                |
-| DELETE  | `/api/webhooks/[id]`            | Een webhookabonnement verwijderen                                                              |
-| GET     | `/api/webhooks/[id]/deliveries` | Bezorgingsgeschiedenis voor een webhook weergeven (logboek van geslaagde/mislukte bezorgingen) |
-| POST    | `/api/webhooks/[id]/test`       | Een testgebeurtenis naar een webhook sturen                                                    |
+Beheer webhookabonnementen voor evenementen.
 
-**Authenticatie:** Vereist een beheersessie.
+| Methode | Pad                             | Beschrijving                                                              |
+| ------- | ------------------------------- | ------------------------------------------------------------------------- |
+| GET     | `/api/webhooks`                 | Geef een overzicht van alle webhookabonnementen                           |
+| POST    | `/api/webhooks`                 | Maak een webhookabonnement — body: `{url, events[], secret?, active?}`    |
+| GET     | `/api/webhooks/[id]`            | Neem een specifiek webhookabonnement                                      |
+| PUT     | `/api/webhooks/[id]`            | Een webhookabonnement bijwerken                                           |
+| DELETE  | `/api/webhooks/[id]`            | Een webhookabonnement verwijderen                                         |
+| GET     | `/api/webhooks/[id]/deliveries` | Geef de leveringsgeschiedenis weer voor een webhook (success/failure log) |
+| POST    | `/api/webhooks/[id]/test`       | Stuur een testgebeurtenis naar een webhook                                |
 
-Zie [Webhooks-framework](../frameworks/WEBHOOKS.md) voor alle gebeurtenistypen.
+**Autorisatie:** Vereist een managementsessie.
+
+Zie [Webhooks Framework](../frameworks/WEBHOOKS.md) voor volledige gebeurtenistypen.
 
 ---
 

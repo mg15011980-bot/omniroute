@@ -42,14 +42,14 @@ Dessa leverantörer erbjuder registreringsbidrag eller kampanjkrediter, med för
 | **Cerebras**  | Engångskredit på 5 USD; upphör efter 30 dagar                             | Aktuell slutledningskatalog | Konto och giltig betalningsmetod                             |
 | **DeepSeek**  | 5 miljoner gratis tokens                                                  | DeepSeek V4                 | Registrera dig på platform.deepseek.com                      |
 | **LongCat**   | 10M-token engångsbidrag                                                   | LongCat 2.0                 | API nyckel + KYC; pay-as-you-go efter bidraget               |
-| **Vertex AI** | $300 registreringskredit representerat som ~ 300M tokens i budgetmodellen | Gemini och partnermodeller  | Google Cloud-konto; fakturering och behörighetsregler gäller |
+| **Vertex AI** | $300 registreringskredit representerad som ~ 300M tokens i budgetmodellen | Gemini och partnermodeller  | Google Cloud-konto; fakturering och behörighetsregler gäller |
 
 ### Annan begränsad tillgång
 
 Dessa leverantörer har** gratis nivåer** med specifika gränser:
 
-| Leverantör                     | Gratis gräns                                                                                  | Modeller                                | Bäst för |
-| ------------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------- | -------- |
+| Leverantör                     | Gratis gräns                                                                                  | Bäst för                                |
+| ------------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------- |
 | **GitHub modeller**            | Reviderad delad pool uppskattar ~ 18M tokens/month                                            | Bred modellutvärdering                  |
 | **Kramar ansikte**             | Liten återkommande månadspool                                                                 | Experiment och modellvariation          |
 | **OpenRouter gratis modeller** | Delad pool med begränsad begäran; valfri engångspåfyllning ökar den återkommande ersättningen | Bred reservkatalog                      |

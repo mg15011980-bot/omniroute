@@ -176,7 +176,7 @@ O'zgarishlarni buzish: qamrovdan keyin `BREAKING CHANGE:` altbilgisi yoki `!` qo
 ### i18n
 
 - [ ] `npm run i18n:check` manba hujjatlari bilan sinxronlangan holda 0 — tarjima holatidan (`.i18n-state.json`) chiqadi (qattiq rejimda oʻzgargan manbalar yoʻq; ogohlantirish rejimi boʻyicha maslahat soʻnggi daqiqada hujjatni qayta koʻrib chiqish uchun qabul qilinadi, lekin teglashdan oldin 0 boʻlishi kerak)
-- [ ] `npm run i18n:check-ui-coverage` 80% qamrov darajasida yoki undan yuqori boʻlgan har bir UI lokalida 0 — chiqadi
+- [ ] `npm run i18n:check-ui-coverage` 80% qamrov darajasida yoki undan yuqori bo‘lgan har bir UI lokalida 0 — chiqadi
 - [ ] `npm run i18n:sync-ui:dry` barcha 66 maqsadli tilda ( `en` manbasidan tashqari har bir mahalliy) 0 ta kalit yetishmayotgani haqida xabar beradi
 - [ ] Agar manba ingliz hujjatlari oʻzgartirilsa, teg qoʻyishdan oldin `npm run i18n:run` ( `.env` da `OMNIROUTE_TRANSLATION_API_KEY` talab qilinadi) ni ishga tushiring.
 - [ ] Agar kichik bo'lsa, tarjima hissalari keyingi nashrga qoldirilishi mumkin ( CHANGELOG trek)
@@ -251,6 +251,7 @@ Do NOT run `npm run build` keyin alohida `npm run build:cli` — joylashtirish u
   - Changelog tanasi bilan GitHub relizini ochadi
   - Electron o'rnatuvchilarni biriktiradi (agar qurilgan bo'lsa)
 - [ ] Yoki qo'lda:
+
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
@@ -277,7 +278,7 @@ Joylashtirish ko'nikmalari yorug'lik rsync oqimidan foydalanadi — no `npm pack
 
 - [ ] Run `/capture-release-evidences-cc` (Claude Code mahorati)
   - Yangi funksiyalarning WebP screenshots/recordings suratga oladi
-  - Eslatmalar/blog postlarini chiqarish uchun biriktiriladi
+  - Eslatmalar / blog postlari uchun biriktiriladi
 - [ ] Chiqarish e'lonlari bilan GitHub Discussions / Discord ni yangilang
 - [ ] Keyingi versiya uchun muhim bosqichni oching
 - [ ] Agar muhim bo'lsa: ilova ichidagi banner uchun muhokamani belgilang yoki `news.json` -da post qoldiring
@@ -335,34 +336,25 @@ Ichki xizmatlarga oid o‘zgarishlarni o‘z ichiga olgan har qanday relizni chi
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` `403 LOCAL_ONLY` qaytaradi
 - [ ] `/api/services/*` xato javoblarida `err.stack` yoki mutlaq fayl yo‘llari mavjud emas
 
-## v3.8.0+ tekshiruvlari
+## v3.8.0 + tekshiruvlari
 
-Har qanday v3.8.x relizini chiqarishdan oldin quyidagi qo‘shimcha bandlarni tekshiring:
+Har qanday v3.8.x versiyasini jo‘natishdan oldin quyidagi qo‘shimcha elementlarni tekshiring:
 
-- [ ] `omniroute --tray` macOS’da ishga tushadi (systray2 `~/.omniroute/runtime/` ichiga o‘rnatilgan)
-- [ ] `omniroute --tray` Linux’da ishga tushadi (DISPLAY talab qilinadi; o‘rnatilmagan bo‘lsa, xato to‘g‘ri qayta ishlanadi)
-- [ ] `omniroute --tray` Windows’da ishga tushadi (PowerShell NotifyIcon, qo‘shimcha binar fayllarsiz)
-- [ ] `omniroute config tray enable` avtomatik ishga tushirish yozuvini yaratadi; o‘chirish uni olib tashlaydi
-- [ ] `npm install -g omniroute@<this-version>` postinstall jarayonini kritik xato bilan yakunlanmasdan bajaradi
-- [ ] Yangilash yo‘li ixtiyoriy bog‘liqliklarni saqlab qoladi: `omniroute update --apply` va avtomatik yangilovchi
-      `npm install -g … --include=optional` buyrug‘ini bajaradi, shunda `optionalDependencies` (better-sqlite3,
-      keytar, tls-client va llmlingua SLM steki: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) yangilashdan keyin ham saqlanib qoladi. Ultra `modelPath` SLM darajasi uchun ham
-      tinybert modeli kerak bo‘lib, u birinchi foydalanishda avtomatik ravishda `${DATA_DIR}/models/llmlingua` manziliga yuklab olinadi. Shundan so‘ng postinstall
-      (`scripts/build/colocateOptionals.mjs`) SLM’ning ixtiyoriy bog‘liqliklar to‘plamini
-      `dist/node_modules` ichiga yonma-yon joylashtiradi, natijada worker YAGONA `@huggingface/transformers` ^4.2.0
-      nusxasini aniqlaydi — mustaqil trace faqat transformers’ni to‘plamga kiritadi, dinamik import qilinadigan
-      ixtiyoriy bog‘liqliklarni emas, shuning uchun busiz worker llmlingua-2’ni ildizdagi transformers bilan yuklaydi
-      va SLM darajasi sezdirmasdan ochiq rejimga o‘tadi.
-- [ ] `omniroute status` `.env` mavjud bo‘lmaganda ham ishlaydi (CLI token yo‘li, faqat loopback)
-- [ ] `curl http://localhost:20128/api/shutdown` 401 qaytaradi (har doim himoyalangan marshrut)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 401 qaytaradi (loopback himoyasi)
-- [ ] SQLite runtime birinchi ishga tushirishda `bundled` sifatida aniqlanadi (to‘plamdagi binar fayl platforma uchun yaroqli)
-- [ ] `node_modules/better-sqlite3` o‘chirilganda SQLite runtime `runtime` variantiga qaytadi
-- [ ] Aqlli MCP filtri haqiqiy `playwright-mcp browser_snapshot` natijasini siqadi (≥50% qisqarish)
-- [ ] Barcha 10 ta `skills/omniroute*/SKILL.md` fayli raw GitHub URL orqali hammaga ochiq tarzda yuklab olinadi
-- [ ] Dastlabki sozlashda onboarding ustasi "U qanday ishlaydi" darajalar bo‘yicha tanishtiruv bosqichini ko‘rsatadi
-- [ ] Bosh sahifa boshqaruv panelidagi darajalar qamrovi vidjeti sozlangan/faol miqdorlarni ko‘rsatadi
+- [ ] macOS da `omniroute --tray` boots (systray2 `~/.omniroute/runtime/` ichiga o'rnatilgan)
+- [ ] `omniroute --tray` boots on Linux ( DISPLAY talab qiladi; agar sozlanmagan boʻlsa yaxshi xato)
+- [ ] Windows -da `omniroute --tray` boots (PowerShell NotifyIcon, qo'shimcha ikkilik fayllar yo'q)
+- [ ] `omniroute config tray enable` avtomatik ishga tushirish yozuvini yaratadi; disable uni olib tashlaydi
+- [ ] `npm install -g omniroute@<this-version>` o'limga olib kelmasdan postinstall-da ishlaydi
+- [ ] Yangilanish yoʻli ixtiyoriy maʼlumotlarni saqlaydi: `omniroute update --apply` va avtomatik yangilovchi `npm install -g … --include=optional` ishlaydi, shuning uchun `optionalDependencies` (better-sqlite3, keytar va llmlingua SLM stek: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) yangilanishdan omon qoladi. Ultra `modelPath` SLM darajasiga birinchi foydalanishda avtomatik ravishda `${DATA_DIR}/models/llmlingua` -ga yuklab olinadigan tinybert modeli ham kerak. Postinstall (`scripts/build/colocateOptionals.mjs`) keyin SLM ixtiyoriy yopilishini `dist/node_modules` ga birga joylashtiradi, shuning uchun ishchi SINGLE `@huggingface/transformers` ^4.3.2 — misolini hal qiladi, mustaqil iz faqat transformatorlarni to‘playdi, dinamik import qilinadigan opsiyalarni emas, shuning uchun bu holda ishchi llmlingua-2 SLM -openz transformatorlariga qarshi yuklaydi va muvaffaqiyatsiz bo‘ladi.
+- [ ] `omniroute status` hech qanday `.env` ishlaydi (CLI token yo'li, faqat loopback)
+- [ ] `curl http://localhost:20128/api/shutdown` 401 ni qaytaradi (har doim himoyalangan marshrut)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 401 ni qaytaradi (ko‘chadan himoyachi)
+- [ ] SQLite ish vaqti birinchi ishga tushirishda `bundled` ga o'tadi (platforma uchun to'plamli ikkilik)
+- [ ] `node_modules/better-sqlite3` o'chirilganda SQLite ish vaqti `runtime` ga qaytadi
+- [ ] Smart MCP filtri haqiqiy `playwright-mcp browser_snapshot` chiqishini siqadi (≥ 50% qisqartirish)
+- [ ] Barcha 10 ta `skills/omniroute*/SKILL.md` fayllarni raw GitHub URL orqali ommaga yuklab olish mumkin
+- [ ] O'rnatish ustasi yangi sozlash bo'yicha "Bu qanday ishlaydi" bosqichli sayohat bosqichini ko'rsatadi
+- [ ] Uy boshqaruv paneli darajasidagi qamrov vidjeti configured/active hisoblarini ko‘rsatadi
 
 ---
 

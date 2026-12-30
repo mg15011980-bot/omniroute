@@ -204,7 +204,7 @@ src/app/api/services/
 
 Megfelelő műszerfal UI: `src/app/(dashboard)/dashboard/providers/services/` — kétlapos oldal (CLIProxyAPI + 9Router). Fordított proxy a 9Router beágyazott UI: `src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts` számára
 
-Mély merülés: `docs/frameworks/EMBEDDED-SERVICES.md`
+Mélymerülés: `docs/frameworks/EMBEDDED-SERVICES.md`
 
 #### 3.1.3 `src/app/api/v1/` — OpenAI-kompatibilis nyilvános API
 
@@ -318,9 +318,9 @@ Domain modules (each owns one or more tables): `apiKeys.ts`, `backup.ts`, `batch
 
 `migrations/` 281 verziójú `.sql` fájlt tartalmaz (idempotens, tranzakciós), és `migrationRunner.ts` hajtja végre rendszerindításkor.
 
-Az áttelepítések során létrehozott táblázatok (összesen 123):
+Néhány tábla, amelyet az áttelepítések hoznak létre:
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers` `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `key_value` `mcp_tool_audit` `files` `hourly_usage_summary`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots` `request_detail_logs` `reasoning_cache`, `registered_keys`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history` `webhooks` `version_manager` `routing_decisions` FTS5 virtuális memóriakereső táblák).
+`account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history` `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `mcp_tool_audit` `memories` `hourly_usage_summary` `key_value`, `model_combo_mappings`, `provider_connections`, `provider_key_limits` `webhooks` `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache` `routing_decisions` `registered_keys`, `request_detail_logs`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager` `semantic_cache` plusz FTS5 virtuális táblák a memóriakereséshez).
 
 ### 3.3 `src/domain/` — Domain réteg
 
@@ -338,7 +338,7 @@ Az élő szabályzat felületei `src/shared/utils/apiKeyPolicy.ts` és `src/sse/
 | `comboResolver.ts`                         | Fenntartott kombinált kiválasztási szerződés       |
 | `connectionModelRules.ts`                  | Csatlakozásonkénti modellszűrők                    |
 | `modelAvailability.ts`                     | A modell elérhetőségének ellenőrzése               |
-| `degradation.ts`                           | Degradált módú átmenetek                           |
+| `degradation.ts`                           | Csökkentett módú átmenetek                         |
 | `providerExpiration.ts`                    | Lejárt account/key észlelés                        |
 | `quotaCache.ts`                            | Gyorsítótárazott kvótadöntések                     |
 | `responses.ts`, `omnirouteResponseMeta.ts` | Válaszforma segítők                                |
@@ -348,7 +348,7 @@ Az élő szabályzat felületei `src/shared/utils/apiKeyPolicy.ts` és `src/sse/
 
 ### 3.4 `src/server/` — Csak szerver
 
-Nem importálható a kliens összetevőkből.
+Nem importálható az ügyfélösszetevőkből.
 
 ```
 server/
@@ -419,7 +419,7 @@ open-sse/
 
 ### 4.2 `open-sse/executors/`
 
-170 legfelső szintű végrehajtó modul (`*.ts` mínusz `base.ts`, `index.ts` és tesztek — a count `npm run check:docs-counts` intézkedések). Minden végrehajtó osztály kiterjeszti `BaseExecutor` (`base.ts`), közvetlenül vagy `DefaultExecutor` vagy más végrehajtón keresztül; a többi modul szolgáltatónkénti segítők (eszközsémák, fetch/TTS adapterek, quirk kezelők). A végrehajtók közé tartozik:
+170 legfelső szintű végrehajtó modul (`*.ts` mínusz `base.ts`, `index.ts` és tesztek — a count `npm run check:docs-counts` intézkedések). Minden végrehajtó osztály kiterjeszti `BaseExecutor` (`base.ts`), közvetlenül vagy `DefaultExecutor` vagy egy másik végrehajtón keresztül; a többi modul szolgáltatónkénti segítők (eszközsémák, fetch/TTS adapterek, quirk-kezelők). A végrehajtók közé tartozik:
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex` `vertex` `commandCode` `cursor` `default` `devin-cli` `muse-spark-web` `nlpcloud` `opencode` `perplexity-web` `petals` `pollinations` `qoder` `devin-desktop` `claudeIdentity.ts` ) `index.ts`
 
@@ -443,28 +443,28 @@ Hub-and-spoke fordítás (OpenAI a központ).
 
 Fénypontok (a teljes lista `open-sse/services/` alatt):
 
-| Vonatkozik                 | Fájlok                                                                                                                                                                                                                                                   |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kombinált útválasztás      | `combo.ts` (22 stratégia), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                     |
-| Auto Combo motor           | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Rugalmasság                | `accountFallback.ts` (lehűlés + lockout), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                          |
-| Kvóták                     | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Gyorsítótárazás            | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Útválasztási intelligencia | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Modellkezelés              | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Tömörítés                  | `compression/` — teljes kompressziós motor huzalozás                                                                                                                                                                                                     |
-| Token + munkamenet         | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Tier / manifest            | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / hálózat               | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Tételek                    | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Használat                  | `usage.ts`                                                                                                                                                                                                                                               |
+| Vonatkozik                 | Fájlok                                                                                                                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kombinált útválasztás      | `combo.ts` (22 stratégia), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                              |
+| Auto Combo motor           | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`      |
+| Rugalmasság                | `accountFallback.ts` (lehűlés + lockout), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                   |
+| Kvóták                     | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `antigravityCredits.ts`                 |
+| Gyorsítótárazás            | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                     |
+| Útválasztási intelligencia | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                      |
+| Modellkezelés              | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                       |
+| Tömörítés                  | `compression/` — teljes kompressziós motor huzalozás                                                                                                                                                                                              |
+| Token + munkamenet         | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts` |
+| Tier / manifest            | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                     |
+| IP / hálózat               | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                             |
+| Tételek                    | `batchProcessor.ts`                                                                                                                                                                                                                               |
+| Használat                  | `usage.ts`                                                                                                                                                                                                                                        |
 
 ### 4.6 `open-sse/mcp-server/`
 
 - **Eszközök** vezetékes `server.ts`-ban: a kanonikus készlet `schemas/tools.ts` -ben, valamint a memória, a készségek, az ügynök-készségek, a GitHub-készségek, a pool, a gamification, a plugin, Notion, Obsidian, a helyi korpusz, a tömörítés és a Rosebud modulok. `countUniqueMcpTools` minden szerszámnevet egyszer számol.
 - **3 szállítás** : stdio, HTTP streamelhető, SSE.
 - **Hatókör** futás közben kényszerítve: az alaplista `src/shared/constants/mcpScopes.ts`-ban van, a teljes készlet pedig az egyes eszközmodulok által deklarált hatókörök uniója.
-- Ellenőrzési táblázat: `mcp_tool_audit` ( `audit.ts` népesíti be).
+- Audit tábla: `mcp_tool_audit` ( `audit.ts` népesíti be).
 - Fájlok: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plusz tesztek a `__tests__/` alatt.
 - A teljes szerszámkatalógusért lásd [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
 
@@ -532,28 +532,28 @@ A `package.json` → `bin` alatt két bináris van elérhetővé téve:
 
 ## 7. `tests/`
 
-| Könyvtár                                             | Típus                                                                                                     |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Egységtesztek a Node natív tesztfuttatójával (1821 fájl, valamint `api/`, `auth/`, `authz/` alkönyvtárak) |
-| `tests/integration/`                                 | Modulok közötti és adatbázis-állapotot vizsgáló tesztek                                                   |
-| `tests/e2e/`                                         | Playwright felhasználóifelület-tesztek                                                                    |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokollok teljes folyamatot lefedő tesztjei                                                     |
-| `tests/translator/`                                  | Fordítóspecifikus tesztek                                                                                 |
-| `tests/security/`                                    | Biztonsági regressziós tesztek                                                                            |
-| `tests/load/`                                        | Terhelési/stressztesztek                                                                                  |
-| `tests/golden-set/`                                  | Referenciakimenetek a fordító regressziós tesztjeihez                                                     |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Támogató segédanyagok                                                                                     |
+| Címtár                                               | Írja be                                                                                                     |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Egységtesztek a Node natív tesztfutóján keresztül (1821 fájl, plusz `api/`, `auth/`, `authz/` alkönyvtárak) |
+| `tests/integration/`                                 | Modulok közötti + DB-állapottesztek                                                                         |
+| `tests/e2e/`                                         | Playwright UI tesztek                                                                                       |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokoll e2e                                                                                       |
+| `tests/translator/`                                  | Fordítóspecifikus tesztek                                                                                   |
+| `tests/security/`                                    | Biztonsági regressziók                                                                                      |
+| `tests/load/`                                        | Terhelési / stressz tesztek                                                                                 |
+| `tests/golden-set/`                                  | Referenciakimenetek fordítói regressziókhoz                                                                 |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Támogatás                                                                                                   |
 
 Gyakori parancsok:
 
-| Parancs                                                  | Mit futtat                                                                           |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `npm run test:unit`                                      | Az összes `tests/unit/*.test.ts` fájl a Node tesztfuttatójával (10-es párhuzamosság) |
-| `npm run test:vitest`                                    | Vitest tesztcsomag (MCP, autoCombo, gyorsítótár)                                     |
-| `npm run test:e2e`                                       | Playwright felhasználóifelület-tesztcsomag                                           |
-| `npm run test:protocols:e2e`                             | MCP + A2A protokollok teljes folyamatot lefedő tesztjei                              |
-| `npm run test:coverage`                                  | Lefedettségi küszöb (≥60% sorok/utasítások/függvények/elágazások)                    |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Egyetlen fájl futtatása                                                              |
+| Parancs                                                                                                                                       | Mit fut                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Minden `tests/unit/*.test.ts` a Node tesztfutón keresztül (10-es párhuzamosság) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, gyorsítótár)                                      |
+| `npm run test:e2e`                                                                                                                            | Playwright UI suite                                                             |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokoll e2e                                                         |
+| `npm run test:coverage`                                                                                                                       | Lefedési kapu (≥ 60% lines/statements/functions/branches)                       |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Egy fájl futtatása                                                              |
 
 ---
 

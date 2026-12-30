@@ -12,22 +12,22 @@
 
 ## Зміст
 
-- [Огляд цін](#-pricing-at-a-glance)
-- [Варіанти використання](#-use-cases)
-- [Налаштування провайдера](#-provider-setup)
-- [Інтеграція з CLI](#-cli-integration)
+- [Ціноутворення з першого погляду](#-pricing-at-a-glance)
+- [Випадки використання](#-use-cases)
+- [Налаштування постачальника](#-provider-setup)
+- [Інтеграція CLI](#-cli-integration)
 - [Розгортання](#-deployment)
 - [Доступні моделі](#-available-models)
-- [Розширені можливості](#-advanced-features)
-- [Автоматична маршрутизація (без налаштування)](#-auto-routing-zero-config)
+- [Розширені функції](#-advanced-features)
+- [Автоматична маршрутизація (без конфігурації)](#-auto-routing-zero-config)
 - [Інтеграція MCP та A2A](#-mcp--a2a-integration)
 - [Система навичок](#-skills-system)
-- [Система пам’яті](#-memory-system)
+- [Система пам'яті](#-memory-system)
 - [Вебхуки](#-webhooks)
-- [Хмарні агенти](#-cloud-agents)
-- [Програмне керування](#-programmatic-management)
+- [Хмарні агенти](#️-cloud-agents)
+- [Програмний менеджмент](#️-programmatic-management)
 - [Внутрішній CLI](#-internal-cli)
-- [Настільний застосунок (Electron)](#-desktop-application-electron)
+- [Настільна програма (Electron)](#️-desktop-application-electron)
 
 ---
 
@@ -235,13 +235,15 @@
 
 ## Комбінації 🎨
 
-Ви можете змінити порядок комбінованих карт безпосередньо в** Приладова панель → Combos** перетягуючи маркер на кожній картці. Порядок зберігається в SQLite і відновлюється після перезавантаження.
+Ви можете змінити порядок комбо-карт безпосередньо в** Приладова панель → Combo** перетягуючи маркер на кожній картці. Порядок зберігається в SQLite і відновлюється після перезавантаження.
+
+Для комбінації без цілей чату її картка показує кількість цілей, налаштованих для кожного непорожнього маршруту можливостей. Редагування відкривається в чаті, якщо він має цілі, або в першій налаштованій можливості в іншому випадку. У керованому режимі на етапі «Кроки» відображаються цілі вибраного маршруту; можливості перемикання з Steps залишають цей етап відкритим.
 
 ### Знайдіть постачальника, модель або обліковий запис
 
 У «Створити» або «Редагувати комбіноване» покрокові засоби вибору постачальника, моделі, облікового запису та комбо-посилання містять поле локального пошуку. Шукайте за відображеним ім’ям, ідентифікатором, псевдонімом постачальника або джерелом моделі, а потім клацніть результат або скористайтеся клавішами зі стрілками та Enter. Усі пошукові терміни мають збігатися. Очистивши поле пошуку або натиснувши клавішу Escape, вибране значення залишиться без змін.
 
-Автоматичний вибір облікового запису залишається видимим під час пошуку. Додатковий список обмежень для облікових записів має окремий фільтр: вибрані облікові записи за межами видимих результатів залишаються вибраними, і кількість включає їх. Приховані фрагменти електронної пошти недоступні для пошуку, якщо ввімкнено конфіденційність електронної пошти. Додайте крок і збережіть комбінацію як зазвичай; введення запиту нічого не зберігає і не перевіряє.
+Автоматичний вибір облікового запису залишається видимим під час пошуку. Додатковий список обмежень для облікових записів має окремий фільтр: вибрані облікові записи за межами видимих результатів залишаються вибраними, і кількість включає їх. Приховані фрагменти електронної пошти недоступні для пошуку, якщо ввімкнено конфіденційність електронної пошти. Додайте крок і збережіть комбінацію як зазвичай; введення запиту не зберігає та не перевіряє нічого.
 
 Такий самий локальний пошук доступний для моделей перевірки з’єднання, спеціальних моделей CLI за замовчуванням і псевдонімів, а також варіантів збережених проксі. Наявні дії збереження, застосування та перевірки залишаються окремими.
 
@@ -494,7 +496,7 @@ docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-dat
 
 ### Void Linux (xbps-src)
 
-Користувачі Void Linux можуть пакувати та інсталювати OmniRoute нативно за допомогою фреймворку крос-компіляції `xbps-src`. Це автоматизує окрему збірку Node.js разом із необхідними власними прив’язками `better-sqlite3`.
+Користувачі Void Linux можуть пакувати та інсталювати OmniRoute нативно за допомогою фреймворку крос-компіляції `xbps-src`. Це автоматизує окрему збірку Node.js разом із необхідними власними зв’язками `better-sqlite3`.
 
 <details>
 <summary><b>Переглянути шаблон xbps-src</b></summary>
@@ -521,60 +523,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -582,11 +584,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -627,9 +629,9 @@ post_install() {
 <details>
 <summary><b>Переглянути всі доступні моделі</b></summary>
 
-> Наведений нижче список створено з `open-sse/config/providerRegistry.ts` для v3.8.0. Хмарні каталоги (Gemini, OpenRouter тощо) динамічно синхронізуються — для повного відкритого живого каталогу** Панель інструментів → Провайдери → [провайдер] → Доступні моделі** або телефонуйте `GET /api/models/catalog`.
+> Наведений нижче список створено з `open-sse/config/providerRegistry.ts` для v3.8.0. Хмарні каталоги (Gemini, OpenRouter тощо) динамічно синхронізуються — для повного відкритого живого каталогу** Інформаційна панель → Providers → [provider] → Доступні моделі** або телефонуйте `GET /api/models/catalog`.
 >
-> Якщо вбудований список постачальника змінився, використовуйте** Імпортувати з /models** на цій сторінці (або ввімкніть** Автоматична синхронізація** ), щоб отримати доступний каталог. Це було перевірено у v3.8.50 для LLM7.io (`gemini-3.1-flash-lite`) і UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Анонімний доступ до запилення залишався обмеженим вгору під час того самого проходження тесту.
+> Якщо вбудований список постачальника змінився, використовуйте** Імпорт із /models** на цій сторінці (або ввімкніть** Автоматична синхронізація** ), щоб отримати доступний каталог. Це було перевірено у v3.8.50 для LLM7.io (`gemini-3.1-flash-lite`) і UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Анонімний доступ до запилення залишався обмеженим вгору під час того самого проходження тесту.
 
 **код Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
@@ -671,11 +673,11 @@ post_install() {
 
 **Хмара Ollama (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)** : синхронізовано наживо за ключем API із Google — без статичного списку. Підключіть ключ** Інформаційна панель → провайдерів** потім використовуйте** Доступні моделі** щоб імпортувати поточний каталог (наприклад, `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)** : Синхронізовано в реальному часі для ключа API із Google — без статичного списку. Підключіть ключ** Інформаційна панель → провайдерів** потім використовуйте** Доступні моделі** щоб імпортувати поточний каталог (наприклад, `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-#### Vertex AI з обліковими даними програми за замовчуванням
+### Vertex AI з обліковими даними програми за замовчуванням
 
-ADC вимкнено за замовчуванням. Спочатку встановіть `OMNIROUTE_VERTEX_ADC=true` на сервері: це дозволяє безключовому з’єднанню Vertex використовувати власний Google Cloud ідентифікатор хоста OmniRoute.
+ADC вимкнено за замовчуванням. Спочатку встановіть `OMNIROUTE_VERTEX_ADC=true` на сервері: це дозволяє безключовому з’єднанню Vertex використовувати власний ідентифікатор Google Cloud хоста OmniRoute.
 
 Для локального сервера OmniRoute виконайте ці команди як користувач, який запускає сервер:
 
@@ -686,9 +688,9 @@ export GOOGLE_CLOUD_PROJECT=my-vertex-project
 
 Запустіть OmniRoute з цим середовищем. в** Інформаційна панель → Провайдери** , додати a** Вершина AI** або** Партнери Vertex AI** підключення. Залиште поле облікових даних порожнім, введіть проект Google Cloud ID якщо ви хочете замінити проект сервера, і виберіть регіон. Типовим регіоном є `us-central1`. використання** Перевірте** щоб підтвердити, що сервер може отримати маркер перед збереженням.
 
-Наданий ключ API або облікові дані сервісного облікового запису мають пріоритет. Якщо поле порожнє, OmniRoute перевіряє `GOOGLE_APPLICATION_CREDENTIALS` на наявність облікового запису служби або файл JSON авторизованого користувача, потім локальний файл ADC, створений gcloud, а потім підключений обліковий запис служби в Google Cloud. Запустіть gcloud, де процес OmniRoute може прочитати свій файл ADC. Для віддаленого сервера або контейнера надайте облікові дані в цьому середовищі.
+Наданий ключ API або облікові дані служби мають пріоритет. Якщо поле порожнє, OmniRoute перевіряє `GOOGLE_APPLICATION_CREDENTIALS` на наявність облікового запису служби або файл JSON авторизованого користувача, потім локальний файл ADC, створений gcloud, а потім підключений обліковий запис служби в Google Cloud. Запустіть gcloud, де процес OmniRoute може прочитати свій файл ADC. Для віддаленого сервера або контейнера надайте облікові дані в цьому середовищі.
 
-Проект підключення має перевагу над `GOOGLE_CLOUD_PROJECT` та `GCLOUD_PROJECT`. Якщо жодного не встановлено, файл облікового запису служби або середовище виконання Google Cloud може надати свій проект. Файл ADC користувача gcloud може встановити проект квоти окремо від проекту ресурсу Vertex. Перегляньте [посібник із налаштування ADC від Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) і [вимоги до проекту REST щодо квот](https://docs.cloud.google.com/docs/authentication/rest).
+Проект підключення має пріоритет над `GOOGLE_CLOUD_PROJECT` та `GCLOUD_PROJECT`. Якщо жодного не встановлено, файл облікового запису служби або середовище виконання Google Cloud може надати свій проект. Файл ADC користувача gcloud може встановити проект квоти окремо від проекту ресурсу Vertex. Перегляньте [посібник із налаштування ADC від Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) і [вимоги до проекту квоти REST](https://docs.cloud.google.com/docs/authentication/rest).
 
 **Інші сумісні постачальники** (вибрано): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (через `aws-bedrock`), `azure-ai`, `openrouter` (перехідний каталог), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Кожен з них підтримує власний список моделей у `providerRegistry.ts` та може бути автоматично синхронізований, коли постачальник надає кінцеву точку `/models`.
 
@@ -718,7 +720,7 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 Примітки:
 
-- З провайдерів OpenRouter та OpenAI/Anthropic-compatible можна керувати** Доступні моделі** тільки. Додавання, імпорт і автоматична синхронізація вручну перебувають у тому самому списку доступних моделей, тому для цих постачальників немає окремого розділу «Настроювані моделі».
+- З провайдерів OpenRouter та OpenAI/Anthropic-compatible можна керувати** Доступні моделі** тільки. Додавання, імпорт і автоматична синхронізація вручну все потрапляє в той самий список доступних моделей, тому для цих постачальників немає окремого розділу «Користувацькі моделі».
 - The** Спеціальні моделі** розділ призначений для постачальників, які не надають імпорту керованої доступної моделі.
 
 ### Вбудований Anthropic з власною кінцевою точкою Messages
@@ -742,21 +744,21 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 #### Зарезервовані префікси
 
-Префікс не може бути ідентифікатором або псевдонімом вбудованого постачальника (наприклад `openai`, `cf`), ані ідентифікатором вилученого постачальника. Резолвер моделі перевіряє вбудовані ідентифікатори та псевдоніми перед користувальницькими вузлами, тому вузол, який використовує один із цих префіксів, ніколи не отримуватиме трафік: замість цього `<prefix>/model` спрямовуватиметься до вбудованого постачальника або не закриється, якщо цей постачальник припинить роботу. Створення або редагування вузла з таким префіксом відхиляється з:
+Префікс не може бути ідентифікатором або псевдонімом вбудованого постачальника (наприклад `openai`, `cf`), ані ідентифікатором вилученого постачальника. Резолвер моделі перевіряє вбудовані ідентифікатори та псевдоніми перед користувальницькими вузлами, тому вузол, який використовує один із цих префіксів, ніколи не отримуватиме трафік: замість цього `<prefix>/model` спрямовуватиметься до вбудованого постачальника або не закриватиметься, якщо цей постачальник припинить роботу. Створення або редагування вузла з таким префіксом відхиляється з:
 
 ```text
 prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
 ```
 
-Виберіть чіткий префікс (`mygw`, `acme-proxy`). Якщо запити до настроюваного вузла завершуються помилкою з іменем вбудованого постачальника або його обліковими даними, перевірте, чи зарезервовано префікс вузла: вузли, збережені до того, як існувало це правило, усе ще зберігаються, але їхні префікси спрямовуються до вбудованого постачальника. Відредагуйте вузол і дайте йому новий префікс.
+Виберіть чіткий префікс (`mygw`, `acme-proxy`). Якщо запити до настроюваного вузла завершуються помилкою, яка називає вбудованого постачальника або його облікові дані, перевірте, чи зарезервовано префікс вузла: вузли, збережені до того, як існувало це правило, все ще зберігаються, але їхні префікси спрямовуються до вбудованого постачальника. Відредагуйте вузол і дайте йому новий префікс.
 
 #### Параметри шлюзу для кожного з’єднання
 
 Ці ключі входять до `providerSpecificData` підключення (наприклад, через `PUT /api/providers/{id}`):
 
 - `toolNameMaxLength` (ціле число, 1–1024) — для з’єднань, сумісних із форматом чату OpenAI чий шлюз відхиляє довгі назви інструментів. Довші імена надсилаються як короткі псевдоніми та відновлюються у відповіді. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go і Muse Code вже містять псевдоніми понад 64 символи без налаштування. Значення з’єднання замінює значення за замовчуванням Azure OpenAI / Azure AI Foundry (з’єднання Azure за суворішим шлюзом) і встановлює обмеження для спеціального сумісного вузла; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go і Muse Code зберігають обмеження реєстру та ігнорують його.
-- `quotaEndpoint` — кінцева точка quota/credits шлюзу, прочитайте для панелі квот і маршрутизації з урахуванням квот. Працює на підключеннях, сумісних як з OpenAI, так і з Anthropic; повна форма задокументована в `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: встановіть значення `"openai-format"`, щоб зберігати маркери клієнта `cache_control` у запитах формату OpenAI для вихідних потоків, які їх приймають, наприклад LiteLLM або сумісні з Anthropic проксі. За замовчуванням він вимкнений. Підключення, сумісні з OpenAI, також мають його на інформаційній панелі, як** Передача контролю кешу** у діалогових вікнах Додати та Редагувати підключення. Самого цього варіанту недостатньо. с** Контроль кешу клієнта** автоматично (за замовчуванням), маркери зберігаються лише для запитів коду Claude і лише тоді, коли підключення також встановлює для `cache.supportsPromptCaching` значення `true`, як у прикладі нижче. Щоб зберегти їх для кожного клієнта, обирайте** Завжди зберігати** замість цього. `PUT` замінює весь об’єкт `cache`, тому надсилайте обидва ключі.
+- `quotaEndpoint` — кінцева точка quota/credits шлюзу, прочитайте для панелі квот і маршрутизації з урахуванням квот. Працює як на підключеннях, сумісних з OpenAI, так і на Anthropic; повна форма задокументована в `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: встановіть для нього значення `"openai-format"`, щоб зберігати маркери клієнта `cache_control` у запитах у форматі OpenAI для висхідних потоків, які їх приймають, наприклад LiteLLM або сумісні з Anthropic проксі. За замовчуванням він вимкнений. Підключення, сумісні з OpenAI, також мають його на інформаційній панелі, як** Передача контролю кешу** у діалогових вікнах Додати та Редагувати підключення. Самого цього варіанту недостатньо. с** Контроль кешу клієнта** автоматично (за замовчуванням), маркери зберігаються лише тоді, коли підключення також встановлює для `cache.supportsPromptCaching` `true`, як у прикладі нижче. Щоб залишити їх без цього ключа, залиште перехід увімкненим і встановіть** Контроль кешу клієнта** до** Завжди зберігати** . `PUT` замінює весь об’єкт `cache`, тому надсилайте обидва ключі.
 
 ```json
 {
@@ -794,7 +796,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 Заголовок `X-OmniRoute-Peer-Trace` отримують лише запити, надіслані однорангові URL з явно дозволеного списку. Шлюз відхиляє повторний екземпляр ID або вичерпаний бюджет переходу за допомогою HTTP `508 Loop Detected`; звичайні провайдери висхідного потоку не отримують однорангових метаданих.
 
-Однорангове з’єднання не є реплікацією бази даних або відновленням хоста після відмови. Кожен шлюз зберігає незалежний стан SQLite, кеші, лічильники швидкості та сеанси. Використовуйте перевірений зворотний проксі-сервер або відмову клієнта для доступності active/passive або active/active і ніколи не монтуйте одну базу даних SQLite у кілька запущених екземплярів OmniRoute.
+Однорангове з’єднання не є реплікацією бази даних або відновленням хоста після відмови. Кожен шлюз зберігає незалежний стан SQLite, кеші, лічильники швидкості та сеанси. Використовуйте перевірений зворотний проксі-сервер або клієнтське перемикання після відмови для доступності active/passive або active/active і ніколи не монтуйте одну базу даних SQLite у кілька запущених екземплярів OmniRoute.
 
 ### Виділені маршрути провайдера
 
@@ -1066,7 +1068,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Перевірка імпорту:** Імпортований файл перевіряється на цілісність (SQLite pragma check), необхідні таблиці (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) і розмір (макс. 100 МБ).
 
-**Ключі системи API :** обидва завантаження не містять секрету ключів API, що належать системі (ключі, які функція сервера створює та використовує лише всередині сервера). Натомість файл `.sqlite` та архів містять несекретний маркер, тому після імпортування завантаженого файлу ці ключі більше не можна використовувати (`required_api_key_unavailable`), а функція, яка ними володіє, має зв’язати новий ключ. Відновлення резервної копії сервера за ідентифікатором (`POST /api/db-backups`) зберігає їх. Звичайні ключі API експортуються, як і раніше.
+**Ключі системи API :** обидва завантаження не містять секрету системних ключів API (ключі, які функція сервера створює та використовує лише всередині сервера). Натомість файл `.sqlite` та архів містять несекретний маркер, тому після імпортування завантаженого файлу ці ключі більше не можна використовувати (`required_api_key_unavailable`), а функція, яка ними володіє, має зв’язати новий ключ. Відновлення резервної копії сервера за ідентифікатором (`POST /api/db-backups`) зберігає їх. Звичайні ключі API експортуються, як і раніше.
 
 **Випадки використання:**
 
@@ -1096,7 +1098,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 ### Управління витратами та бюджетом
 
-Доступ через** Витрати на інформаційну панель →** .
+Доступ через** Приладова панель → Витрати** .
 
 | вкладка           | призначення                                                                                                    |
 | ----------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -1130,10 +1132,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` є рідним маршрутом Deepgram і потребує ключа Deepgram API. Якщо налаштовано лише OpenRouter, використовуйте `openrouter/deepgram/nova-3`.
+Префікс вибирає постачальника. Якщо цей постачальник не має ключа, запит надходить до першого підключеного постачальника, який вказує ту саму модель, тому `deepgram/nova-3` проходить через OpenRouter, якщо лише OpenRouter має ключ.
 
 **Перетворення мови в текст (транскрипція)** провайдери:
 
@@ -1144,10 +1146,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` (папуга, канарка)
 - `huggingface/` (варіанти пошепки)
 - `qwen/`
+- `lemonfox/` (Whisper large-v3)
+- `speechflow/` (читає аудіо як англійську, якщо запит не вказує мову)
+- `voicegain/` (до 60 секунд аудіо)
+- `google-cloud-speech/` (приблизно одна хвилина аудіо, без MP3)
 
 **Синтез мовлення (`POST /v1/audio/speech`)** провайдери:
 
-- `openai/` (OpenAI вимикає свої мовні моделі 06.01.2027)
+- `openai/` (OpenAI вимикає свої моделі мовлення 06.01.2027)
 - `hyperbolic/`
 - `deepgram/` (аура)
 - `nvidia/` (Сорока TTS)
@@ -1155,12 +1161,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` (кожна модель, крім `tts-ai/kokoro`, потребує `voice` у запиті)
 
 Підтримувані аудіоформати для транскрипції: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. Вихідні формати TTS залежать від постачальника (mp3, wav, opus, pcm, mulaw).
 
@@ -1235,19 +1243,19 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## 🔌 Інтеграція MCP та A2A
+## Інтеграція 🔌 MCP і A2A
 
-OmniRoute одночасно є **сервером MCP** (Model Context Protocol) і **сервером A2A** (Agent-to-Agent JSON-RPC 2.0). Будь-яке IDE або середовище запуску агентів, сумісне з MCP, може безпосередньо викликати інструменти OmniRoute — додаткова обгортка не потрібна.
+OmniRoute одночасно є an** сервер MCP** (Model Context Protocol) і ан** сервер A2A** (Агент-агенту JSON-RPC 2.0). Будь-який MCP-сумісний IDE або хост-агент можуть безпосередньо викликати інструменти OmniRoute — без додаткової обгортки.
 
-### Транспорти MCP
+### MCP транспортує
 
 - **SSE**: `http://localhost:20128/api/mcp/sse`
-- **Потоковий HTTP**: `http://localhost:20128/api/mcp/stream`
-- **stdio**: `omniroute --mcp` (для плагінів IDE, які віддають перевагу stdio)
+- **Потоковий HTTP** : `http://localhost:20128/api/mcp/stream`
+- **stdio** : `omniroute --mcp` (для плагінів IDE, які віддають перевагу stdio)
 
-### Підключення Claude Desktop
+### Підключіть Claude Desktop
 
-Відредагуйте `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) або відповідний файл у Windows/Linux:
+Відредагуйте `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) або еквівалент на Windows/Linux:
 
 ```json
 {
@@ -1260,13 +1268,13 @@ OmniRoute одночасно є **сервером MCP** (Model Context Protocol
 }
 ```
 
-### Підключення Cursor / Continue / VS Code MCP
+### Підключити Cursor / Продовжити / VS Код MCP
 
-Використовуйте SSE URL `http://localhost:20128/api/mcp/sse` і Bearer API-ключ, створений у розділі **Панель керування → API-ключі**.
+Використовуйте ключ SSE URL `http://localhost:20128/api/mcp/sse` і носій API згенерований у** Приладова панель → API Ключі** .
 
-### Області доступу
+### Області застосування
 
-Наразі MCP визначає 32 іменовані області доступу. Кожен Bearer-ключ можна обмежити певними областями доступу — актуальний перелік областей та інструментів наведено в [MCP-SERVER.md](../frameworks/MCP-SERVER.md), а схему JSON-RPC — у [A2A-SERVER.md](../frameworks/A2A-SERVER.md).
+MCP визначає іменовані області. Кожен ключ носія може бути обмежений певними областями — див. [MCP-SERVER.md](../frameworks/MCP-SERVER.md) для повноважної області та списку інструментів і [A2A-SERVER.md](../frameworks/A2A-SERVER.md) для схеми JSON-RPC.
 
 ---
 

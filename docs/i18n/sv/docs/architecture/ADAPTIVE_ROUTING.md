@@ -226,23 +226,16 @@ integrerad i `createSSEStream` (open-sse/utils/stream.ts):
 TTFT/ITL/avbrottsstatus överförs till `RoutingEvent` (`ttftMs`, `itlMs`) och
 exporteras som GenAI/OmniRoute-spanattribut av OTel-sinken.
 
-## 4. OpenTelemetry-/GenAI-observerbarhet
+## 4. observerbarhet OpenTelemetry / GenAI
 
 Filer: `open-sse/services/routing/otel.ts`
 
-- Beroendefri OTLP/HTTP JSON-exportör (använder global `fetch`, inget
-  `@opentelemetry/*`-SDK).
-- Span följer GenAI:s semantiska konventioner (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) samt OmniRoutes
-  routningsattribut (utfall, status, ttft, återförsök, reservväg).
-- `record()` köar endast i en begränsad buffert (O(1)); en bakgrundstimer
-  tömmer den asynkront via `POST {endpoint}/v1/traces`. Vid överbelastning
-  tas de äldsta händelserna bort (`dropped`-räknare) — dataplanet utsätts aldrig
-  för baktryck.
-- **Inaktiverad om den inte konfigureras.** `OMNIROUTE_OTEL_ENDPOINT` (eller
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) måste anges; annars registreras inte sinken
-  och ingen OTel-kod körs.
+- Beroendefri OTLP/HTTP JSON exportör (använder global `fetch`, ingen `@opentelemetry/*` SDK).
+- Spännen följer GenAI semantiska konventioner (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) plus OmniRoute routingattribut (outcome, status, ttft, retries, fallback).
+- `gen_ai.usage.cache_read.input_tokens` och `gen_ai.usage.cache_creation.input_tokens` är en del av `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` är en del av `gen_ai.usage.output_tokens`. En span har dem bara när leverantören rapporterar dem.
+- `gen_ai.request.model` är modellnamnet som klienten skickade, till exempel ett kombinationsnamn. `gen_ai.response.model` är modellen som OmniRoute kallade. `omniroute.combo.name` är kombinationen som dirigerade begäran. Dessa namn är desamma som i call-log OTLP export (`src/lib/logExport/destinations/otlpHttp.ts`).
+- `record()` köar endast in i en avgränsad buffert (O(1)); en bakgrundstimer spolar asynkront via `POST {endpoint}/v1/traces`. Under överbelastning släpps de äldsta händelserna (`dropped` räknare) — får aldrig mottrycka dataplanet.
+- **Inaktiverad om inte konfigurerad.** `OMNIROUTE_OTEL_ENDPOINT` (eller `OTEL_EXPORTER_OTLP_ENDPOINT`) måste ställas in; annars är diskbänken inte registrerad och noll OTel kod körs.
 
 ## 5. Förklarbarhet
 

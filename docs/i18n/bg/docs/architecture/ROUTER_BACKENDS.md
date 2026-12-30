@@ -72,9 +72,9 @@
 
 **Обратният предпазител** е най-често срещаният източник на `403`: `/api/services/` е в `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) и `src/server/authz/policies/management.ts` отхвърля всеки не-loopback/не-private-LAN caller** преди авт** , тъй като тези маршрути създават дъщерни процеси (твърди правила 15 и 17). Достигането до тях през обществен тунел е `403` по проект.
 
-## Backend за маршрутизиране на реле за ос B — (страна на изпращане)
+## Бекенд за маршрутизиране на реле за ос B — (страна на изпращане)
 
-Само релейният прокси път `/api/v1/relay/chat/completions` избира бекенд за изпращане; основната повърхност `/api/v1/chat/completions` никога не се консултира `routingBackend.ts`.
+Релейният прокси път `/api/v1/relay/chat/completions` избира бекенд за изпращане. `/v1/chat/completions` и `/v1/messages` четат една и съща настройка чрез `src/shared/services/bifrost/bifrostRouting.ts` и запазват някои заявки в родния конвейер: вижте [крайните точки на Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Избор** (`resolveRelayRoutingBackend`): едно глобално превключване на env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ако не е зададено, `auto` когато Bifrost е конфигуриран + активиран, в противен случай `ts`.
 - **Поведение:**
@@ -83,7 +83,7 @@
   - `ts` / пост-резервно: естественият тръбопровод `open-sse` translator/executor.
 - **Време за изчакване:** per-`baseUrl` неизправност охлаждане в `bifrostCooldown.ts`.
 
-Изборът е** всичко или нищо на ниво щафета днес** — няма размяна на двигател на доставчик или на заявка на `release/v3.8.43`. Входът за заявка се добавя от работата на sidecar-manifest ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), което позволява `auto` да маршрутизира само доставчици, които отговарят на условията за манифест, през Bifrost.
+Изборът е** всичко или нищо на ниво щафета днес** — няма размяна на двигател на доставчик или на заявка на `release/v3.8.43`. Входът за заявка се добавя от работата с манифест на страничната кола ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), което позволява `auto` да насочва само отговарящи на изискванията на манифест доставчици през Bifrost.
 
 ## Интеграция с таблото
 

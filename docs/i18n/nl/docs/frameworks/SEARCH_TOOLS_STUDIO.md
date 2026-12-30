@@ -56,7 +56,7 @@ Nieuw tabblad voor het extraheren van inhoud uit een URL via `POST /v1/web/fetch
 - Verzend → haal → render `ScrapeResult.tsx`.
 - `ScrapeResult` geeft markdown-voorbeeld weer + raw-schakelaar.
 - Cap: als antwoordlichaam >** 256 KB** , UI toont `(truncated, view raw)` en opent rauw in een Monaco-modal (D21).
-- Metadatapaneel: provider (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latentie, kosten, responsgrootte, aantal links.
+- Metadatapaneel: provider (een van `WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`), latentie, kosten, responsgrootte, aantal links.
 - Maakt gebruik `useScrapeFetch.ts` haak.
 
 ### Vergelijk Tab
@@ -105,7 +105,7 @@ Voert dezelfde query/URL uit tot** 4 aanbieders parallel** (D22):
 
 ### DeepSeek Zoeken en ophalen
 
-De**DeepSeek Zoeken** kaart hoort eronder** Zoekaanbieders** op `/dashboard/providers`, met zowel zoek- als ophaalmogelijkheden. Het maakt gebruik van de zelfstandige DeepSeek tools APIs, onafhankelijk van het DeepSeek chatmodel. Voeg een DeepSeek API sleutel toe aan `deepseek-search`, of laat de zoek- en ophaalroutes een actieve `deepseek` chatverbinding hergebruiken. Verbindingsbeperkingen voor API-sleutels zijn nog steeds van toepassing op die terugval.
+De**DeepSeek Zoeken** kaart hoort eronder** Zoekproviders** op `/dashboard/providers`, met zowel zoek- als ophaalmogelijkheden. Het maakt gebruik van de zelfstandige DeepSeek tools APIs, onafhankelijk van het DeepSeek chatmodel. Voeg een DeepSeek API sleutel toe aan `deepseek-search`, of laat de zoek- en ophaalroutes een actieve `deepseek` chatverbinding hergebruiken. Verbindingsbeperkingen voor API-sleutels zijn nog steeds van toepassing op die terugval.
 
 `POST /v1/search` gebruikt DeepSeek Search alleen als het verzoek er een naam aan geeft. Een aanvraag zonder `provider` blijft kiezen tussen de andere zoekmachines, ook als er een DeepSeek verbinding actief is.
 
@@ -119,7 +119,7 @@ Elke succesvolle, niet-lege stroomopwaartse aanvraag kost** $ 0,00075** , onafha
 
 `ProviderCatalog.tsx` toont de volledige providerlijst van `GET /api/search/providers` (uitgebreid in F4 met ophaalproviders):
 
-| `kind` | `"search"` (24 providers) of `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, scherp zoeken) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` in `open-sse/config/searchRegistry.ts`) of `"fetch"` (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) |
 
 De status is** afgeleid op aanvraagtijdstip** door te controleren of er inloggegevens bestaan en of alle sleutels momenteel in cooldown zijn.
 
@@ -143,7 +143,7 @@ Voor deze functie was slechts één wijziging in de backend nodig:
 
 `src/app/api/search/providers/route.ts` werd uitgebreid naar:
 
-- Neem elke ophaalprovider (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) op in de array.
+- Neem elke ophaalprovider (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) op in de array.
 - Voeg `kind: "search" | "fetch"` toe aan elk item.
 - Voeg `status: "configured" | "missing" | "rate_limited"` toe die is afgeleid van de live-referentiestatus.
 - Behoud achterwaartse compatibiliteit — bestaande velden (`id`, `name`, etc.) ongewijzigd.

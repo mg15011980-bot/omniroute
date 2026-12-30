@@ -75,7 +75,7 @@ Alla spårade filer i arkivets rot (`git ls-files | grep -v /`), grupperade efte
 | Fil         | Ändamål                                                                                         |
 | ----------- | ----------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | En enda källa till sanning för varje AI assistent: konventioner, kvalitetsgrindar, hårda regler |
-| `CLAUDE.md` | Claude Code-specifika deltan; importerar `AGENTS.md`                                            |
+| `CLAUDE.md` | Claude Kodspecifika deltan; importerar `AGENTS.md`                                              |
 | `GEMINI.md` | Gemini-specifika delta; pekar tillbaka på `AGENTS.md`                                           |
 
 Kapslade guider finns också bredvid koden de beskriver: `open-sse/services/AGENTS.md` och `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Kapslade guider finns också bredvid koden de beskriver: `open-sse/services/AGEN
 | `eslint.complexity.config.mjs`            | Fristående konfiguration med bara kärnan `complexity` + `max-lines-per-function` (används av tester)         |
 | `prettier.config.mjs` / `.prettierignore` | Prettier regler och undantag                                                                                 |
 | `.editorconfig`                           | Redaktörens standardinställningar (indrag med två mellanslag)                                                |
-| `.markdownlint.json`                      | Rådgivande markdown lint (`npm run lint:md`)                                                                 |
+| `.markdownlint.json`                      | Rådgivande markdown lint (`npm run lint:md`), filer som den hoppar över i `.markdownlint-cli2.jsonc`         |
 | `.vale.ini`                               | Rådgivande prosa lint (`npm run lint:prose`), ordförråd i `.vale/`                                           |
 
 ### Tester, utvärdering och bevakning
@@ -219,7 +219,7 @@ src/
 | `app/api/tools/traffic-inspector/`                                  | Trafikinspektör REST API — se [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                               |
 | `app/(dashboard)/dashboard/`                                        | En mapp per instrumentpanelsektion (leverantörer, kombinationer, loggar, användning, kostnader, cache, komprimering, minne, lekplats, sökverktyg, inställningar, verktyg, …)                           |
 | `app/(dashboard)/home/`                                             | Hemskärmen och dess widgets                                                                                                                                                                            |
-| `app/docs/`                                                         | Dokumentvisaren som återger Fumadocs-sektionerna listade i `source.config.ts`                                                                                                                          |
+| `app/docs/`                                                         | Dokumentvisning som återger Fumadocs-sektionerna listade i `source.config.ts`                                                                                                                          |
 | `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Rotlayout, rotpost (omdirigeringar), PWA -manifest, global CSS                                                                                                                                         |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Felgränser och fallbacks                                                                                                                                                                               |
 
@@ -560,8 +560,9 @@ Fullständig matris: `CONTRIBUTING.md` → "Running Tests" och [COVERAGE_PLAN.md
 | Väg                                                | Ändamål                                                                                                      |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `deploy/helm/omniroute/`                           | Styrdiagram (`Chart.yaml`, `values.yaml`, mallar för distribution, service, ingress, PVC, secret, configmap) |
-| `deploy/kubernetes/base/`                          | Anpassa bas (namnområde, distribution, tjänst, PVC, configmap, `secret.example.yaml`)                        |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klusterspecifika överlagringar (ingång, lagringsklass, resurser, sonder)                                     |
+| `deploy/kubernetes/base/`                          | Anpassa bas (namnområde, distribution, tjänst, PVC, configmap, nätverkspolicy, `secret.example.yaml`)        |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klusterspecifika överlagringar (lagringsklass, resurser, sonder)                                             |
+| `deploy/kubernetes/components/`                    | Välj Ingress för ingress-nginx eller Traefik, var och en med sin NetworkPolicy allow-regel                   |
 
 Se [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

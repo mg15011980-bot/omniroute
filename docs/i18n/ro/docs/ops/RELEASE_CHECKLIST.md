@@ -175,7 +175,7 @@ Modificări de ruptură: adăugați `BREAKING CHANGE:` subsol sau `!` după dome
 
 ### i18n
 
-- [ ] `npm run i18n:check` iese din starea de traducere — 0 (`.i18n-state.json`) în sincronizare cu documentele sursă (fără surse deplasate în modul strict; avertismentul în modul avertisment este acceptabil pentru retușările documentelor de ultimă oră, dar ar trebui să fie 0 înainte de etichetare)
+- [ ] `npm run i18n:check` iese din starea de traducere — (`.i18n-state.json`) în sincronizare cu documentele sursă (fără surse deplasate în modul strict; avertismentul în modul avertisment este acceptabil pentru retușările de ultimă oră a documentelor, dar ar trebui să fie 0 înainte de etichetare)
 - [ ] `npm run i18n:check-ui-coverage` iese din 0 — în fiecare locație UI la sau peste pragul de acoperire de 80%
 - [ ] `npm run i18n:sync-ui:dry` raportează 0 chei lipsă în toate cele 66 de locații țintă (fiecare localitate, cu excepția sursei `en` )
 - [ ] Dacă documentele sursă în limba engleză s-au schimbat, rulați `npm run i18n:run` (necesită `OMNIROUTE_TRANSLATION_API_KEY` în `.env`) înainte de a eticheta
@@ -197,7 +197,7 @@ Modificări de ruptură: adăugați `BREAKING CHANGE:` subsol sau `!` după dome
   - [ ] Toți furnizorii au câmpuri obligatorii (`id`, `label`, `kind`, etc.)
   - [ ] `freeNote` oferit pentru noi furnizori gratuiti
   - [ ] Furnizorii OAuth au `oauthConfig` înregistrat în `src/lib/oauth/constants/oauth.ts`
-- [ ] Dacă s-a adăugat un furnizor nou: executorul corespunzător în `open-sse/executors/`
+- [ ] Dacă a fost adăugat un furnizor nou: executorul corespunzător în `open-sse/executors/`
 - [ ] Dacă nu este format OpenAI: traducător în `open-sse/translator/`
 - [ ] Modele înmatriculate în `open-sse/config/providerRegistry.ts`
 - [ ] Teste unitare în clasificarea și rutarea furnizorilor de acoperire `tests/unit/`
@@ -251,6 +251,7 @@ Rulați NOT `npm run build` urmat de un `npm run build:cli` separat pentru deplo
   - Deschide GitHub Release cu corpul jurnalului de modificări
   - Atașează instalatorii Electron (dacă sunt construite)
 - [ ] Sau manual:
+
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
@@ -273,7 +274,7 @@ Abilitățile de implementare folosesc fluxul rsync light — no `npm pack`, no 
   - Verificați că `/api/monitoring/health` returnează întrerupătoarele `CLOSED`
   - Confirmați răspunsul transporturilor MCP (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### După lansare
+### Post-lansare
 
 - [ ] Executați `/capture-release-evidences-cc` ( abilitate de cod Claude )
   - Captează WebP screenshots/recordings de noi funcții
@@ -282,7 +283,7 @@ Abilitățile de implementare folosesc fluxul rsync light — no `npm pack`, no 
 - [ ] Deschideți reperul pentru următoarea versiune
 - [ ] Dacă este critic: fixați discuția sau postați în `news.json` pentru bannerul în aplicație
 
-### Poartă publică de lansare radar
+### Radar public-poarta de lansare
 
 Anunțul Radar este comis în mod intenționat cu `active: false`. Activarea este o schimbare separată după ce fiecare element de mai jos este evidențiat:
 
@@ -335,34 +336,25 @@ Anunțul Radar este comis în mod intenționat cu `active: false`. Activarea est
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` returnează `403 LOCAL_ONLY`
 - [ ] Răspunsurile de eroare de la `/api/services/*` nu conțin `err.stack` sau căi absolute către fișiere
 
-## Verificări pentru v3.8.0+
+## v3.8.0 verificări +
 
-Înainte de a publica orice versiune v3.8.x, verificați și următoarele elemente:
+Înainte de a expedia orice versiune v3.8.x, verificați aceste articole suplimentare:
 
-- [ ] `omniroute --tray` pornește pe macOS (systray2 instalat în `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` pornește pe Linux (necesită DISPLAY; eroare gestionată elegant dacă nu este setată)
-- [ ] `omniroute --tray` pornește pe Windows (PowerShell NotifyIcon, fără fișiere binare suplimentare)
-- [ ] `omniroute config tray enable` creează intrarea de pornire automată; dezactivarea o elimină
+- [ ] `omniroute --tray` boots pe macOS (systray2 instalat în `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` boots pe Linux (necesită DISPLAY; eroare grațioasă dacă nu este setată)
+- [ ] `omniroute --tray` boots pe Windows (PowerShell NotifyIcon, fără binare suplimentare)
+- [ ] `omniroute config tray enable` creează o intrare de pornire automată; disable îl elimină
 - [ ] `npm install -g omniroute@<this-version>` rulează postinstall fără ieșire fatală
-- [ ] Calea de actualizare păstrează dependențele opționale: `omniroute update --apply` și actualizatorul automat
-      rulează `npm install -g … --include=optional`, astfel încât `optionalDependencies` (better-sqlite3,
-      keytar, tls-client și stiva SLM llmlingua: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) să supraviețuiască unei actualizări. Nivelul SLM ultra `modelPath` necesită și modelul
-      tinybert, descărcat automat în `${DATA_DIR}/models/llmlingua` la prima utilizare. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) amplasează apoi împreună în `dist/node_modules` ansamblul dependențelor opționale SLM,
-      astfel încât worker-ul să rezolve o SINGURĂ instanță `@huggingface/transformers` ^4.2.0
-      — urma autonomă include numai transformers, nu și dependențele opționale importate dinamic,
-      astfel încât, fără această măsură, worker-ul ar încărca llmlingua-2 folosind transformers din rădăcină,
-      iar nivelul SLM ar eșua silențios în modul permisiv.
-- [ ] `omniroute status` funcționează fără `.env` (calea tokenului CLI, numai loopback)
-- [ ] `curl http://localhost:20128/api/shutdown` returnează 401 (rută protejată permanent)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` returnează 401 (protecție loopback)
-- [ ] La prima rulare, runtime-ul SQLite este rezolvat la `bundled` (fișierul binar inclus este valid pentru platformă)
-- [ ] Runtime-ul SQLite revine la `runtime` când `node_modules/better-sqlite3` este șters
-- [ ] Filtrul MCP inteligent comprimă ieșirea reală `playwright-mcp browser_snapshot` (reducere ≥50%)
-- [ ] Toate cele 10 fișiere `skills/omniroute*/SKILL.md` pot fi accesate public printr-un URL GitHub raw
-- [ ] Expertul de integrare afișează pasul de prezentare a nivelurilor „Cum funcționează” la configurarea inițială
-- [ ] Widgetul de acoperire a nivelurilor din panoul principal afișează numărul elementelor configurate/active
+- [ ] Calea de actualizare păstrează dep-urile opționale: `omniroute update --apply` și actualizatorul automat rulează `npm install -g … --include=optional` astfel încât `optionalDependencies` (better-sqlite3, keytar și stiva llmlingua SLM : `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) supraviețuiesc unei actualizări. Nivelul ultra `modelPath` SLM are nevoie și de modelul tinybert, descărcat automat în `${DATA_DIR}/models/llmlingua` la prima utilizare. Postinstall (`scripts/build/colocateOptionals.mjs`) apoi co-localizează închiderea opțională SLM în `dist/node_modules`, astfel încât lucrătorul să rezolve o instanță SINGLE `@huggingface/transformers` ^4.3.2 — -ul de urmărire autonomă include numai transformatoare, nu opționalele importate dinamic, astfel încât, fără aceasta, lucrătorul ar încărca llmlingua-2 împotriva transformatoarelor zq-penotier silențioase ale SLM -penotier.
+- [ ] `omniroute status` funcționează fără `.env` (calea tokenului CLI, doar loopback)
+- [ ] `curl http://localhost:20128/api/shutdown` returnează 401 (rută întotdeauna protejată)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` returnează 401 (garda loopback)
+- [ ] Timpul de execuție SQLite se rezolvă în `bundled` la prima rulare (binarul pachet valid pentru platformă)
+- [ ] Timpul de rulare SQLite revine la `runtime` când `node_modules/better-sqlite3` este șters
+- [ ] Filtrul inteligent MCP comprimă ieșirea `playwright-mcp browser_snapshot` reală (reducere ≥ 50%)
+- [ ] Toate cele 10 fișiere `skills/omniroute*/SKILL.md` pot fi preluate public prin URLGitHub
+- [ ] Asistentul de integrare arată pasul tur al nivelului „Cum funcționează” la o nouă configurare
+- [ ] Widgetul de acoperire a nivelului tabloului de bord principal arată numărul configured/active
 
 ---
 

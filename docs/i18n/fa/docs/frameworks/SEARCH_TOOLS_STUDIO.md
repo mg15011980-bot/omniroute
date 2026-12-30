@@ -55,7 +55,7 @@ Search Tools Studio صفحهٔ `/dashboard/search-tools` را از یک محیط
 - ارسال → fetch → رندر `ScrapeResult.tsx`.
 - `ScrapeResult` ضامن پیش نمایش علامت گذاری + خام را ارائه می دهد.
 - سرپوش: اگر بدن پاسخ >** 256 KB** ، UI `(truncated, view raw)` نشان می دهد و به صورت خام در حالت موناکو (D21) باز می شود.
-- پانل فراداده: ارائه دهنده (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search)، تأخیر، هزینه، اندازه پاسخ، تعداد پیوندها.
+- پانل فراداده: ارائه دهنده (یکی از `WEB_FETCH_PROVIDERS` در `open-sse/config/webFetchProviders.ts`)، تأخیر، هزینه، اندازه پاسخ، تعداد پیوندها.
 - از قلاب `useScrapeFetch.ts` استفاده می کند.
 
 ### برگه مقایسه
@@ -118,7 +118,7 @@ Search Tools Studio صفحهٔ `/dashboard/search-tools` را از یک محیط
 
 `ProviderCatalog.tsx` فهرست کامل ارائهدهندگان را از `GET /api/search/providers` نشان میدهد (در F4 گسترش یافته تا ارائهدهندگان واکشی را نیز شامل شود):
 
-| `kind` | `"search"` (24 ارائه دهنده) یا `"fetch"` (firecrawl، jina-reader، tavily-search، tinyfish، nimble-search، anysearch-search، parallel-search، enable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` در `open-sse/config/searchRegistry.ts`) یا `"fetch"` (`WEB_FETCH_PROVIDERS` در `open-sse/config/webFetchProviders.ts`) |
 
 وضعیت است** به دست آمده در زمان درخواست** با بررسی اینکه آیا اعتبارنامه ها وجود دارند و آیا همه کلیدها در حال حاضر در حالت خنک کننده هستند یا خیر.
 
@@ -136,13 +136,13 @@ curl / Python / TypeScript را برای فراخوانیهای `/v1/search` و 
 
 ## تغییرات Backend
 
-فقط یک تغییر باطن برای این ویژگی مورد نیاز بود:
+فقط یک تغییر Backend برای این ویژگی مورد نیاز بود:
 
-### توسعه یافته `GET /api/search/providers`
+### ممتد `GET /api/search/providers`
 
 `src/app/api/search/providers/route.ts` به:
 
-- هر ارائه دهنده واکشی (`firecrawl`، `jina-reader`، `tavily-search`، `tinyfish`، `nimble-search`، `anysearch-search`، `parallel-search`، `keenable-search`) را در آرایه قرار دهید.
+- هر ارائه دهنده واکشی (`WEB_FETCH_PROVIDERS` در `open-sse/config/webFetchProviders.ts`) را در آرایه قرار دهید.
 - `kind: "search" | "fetch"` به هر مورد اضافه کنید.
 - `status: "configured" | "missing" | "rate_limited"` مشتق شده از حالت اعتبار زنده را اضافه کنید.
 - فیلدهای موجود — (`id`، `name`، و غیره) سازگاری عقب مانده را بدون تغییر حفظ کنید.

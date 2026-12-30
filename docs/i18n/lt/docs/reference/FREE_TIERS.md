@@ -6,7 +6,9 @@
 
 > **Vartotojams** : Ieškote paprasto vadovo? Išsamias instrukcijas, kaip gauti nemokamą AI rasite [nemokamų lygių vadove](../getting-started/FREE-TIERS-GUIDE.md).
 
-> **Paskutinį kartą tikrinta:** 2026-11-23. Tą dieną kiekviena eilutė su kvota, kiekvienas atsisakytas pasiūlymas ir visi kortelių vartai buvo iš naujo atidaromi tiekėjo puslapyje (`config/quality/free-catalog-evidence.json`). Ankstesni leidimai: 2026-06-17 vienam teikėjui atliktas tyrimas ir 2026-09-02 dalinis pakartotinis auditas.** Tiesos šaltinis (katalogas):** `open-sse/config/freeModelCatalog.ts` (biudžetai pagal MODELIUS, atšaukti iš fondo). Toliau pateikti žetonų biudžeto skaičiai gauti iš tiesioginio žiniatinklio tyrimo ir yra** aproksimacija** — žr. [metodiką ir įspėjimus](#methodology--caveats).
+<!-- -->
+
+> **Paskutinį kartą tikrinta:** 2026-11-23. Tą dieną kiekviena eilutė su kvota, kiekvienas nebenaudojamas pasiūlymas ir kiekvienas kortelių užraktas buvo iš naujo atidarytas paties teikėjo puslapyje (`config/quality/free-catalog-evidence.json`). Ankstesni leidimai: 2026-06-17 vienam teikėjui atliktas tyrimas ir 2026-09-02 dalinis pakartotinis auditas.** Tiesos šaltinis (katalogas):** `open-sse/config/freeModelCatalog.ts` (biudžetai pagal MODELIUS, atšaukti iš fondo). Toliau pateikti žetonų biudžeto skaičiai gauti iš tiesioginių žiniatinklio tyrimų ir yra** aproksimacija** — žr. [metodiką ir įspėjimus](#methodology--caveats).
 
 ## TL;DR — kiek laisvos išvados iš tikrųjų surenka OmniRoute ?
 
@@ -106,34 +108,34 @@ Jei skaičiavimas iš eilės nustoja būti įprastas arba prižiūrėtojas taip 
 
 Teikėjai, kurių nemokamas pasiūlymas baigėsi arba kurių nepavyko patvirtinti. Jie lieka registre su `hasFree: false` (arba išbraukiami iš nemokamo katalogo) ir niekada neįskaičiuojami į jokią nemokamą skaičių. Tai nėra teikėjų, pašalintų iš OmniRoute paprašius (`docs/reference/REMOVED_PROVIDERS.md`), sąrašas.
 
-| Teikėjas                 | Kadangi    | Kodėl                                                                                      | Šaltinis                                  |
-| ------------------------ | ---------- | ------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| `logfare`                | 2026-12-17 | Įmonė uždaryta (svetainė ir API tamsu); teikėjas visiškai pašalintas                       | logfare.ai                                |
-| `mistral`                | 2026-11-23 | Nemokamas režimas nebeturi prieigos prie API                                               | docs.mistral.ai (naudojimo apribojimai)   |
-| `nara`                   | 2026-11-23 | Nemokamame plane nėra modelių                                                              | `router.bynara.id/api/plans`              |
-| `llm7`                   | 2026-11-23 | Nė vienas oficialus puslapis neskelbia nemokamos kvotos                                    | teikėjo svetainė                          |
-| `navy`                   | 2026-11-23 | Oficialiuose puslapiuose laisvos kvotos patvirtinti nepavyko                               | api.navy                                  |
-| `bluesminds`             | 2026-11-23 | Naudojimui reikalingas kreditas, pirktas iš teikėjo                                        | `api.bluesminds.com/api/status`           |
-| `arcee-ai`               | 2026-11-23 | Tik mokama kaina                                                                           | docs.arcee.ai (kainodara)                 |
-| `huggingface`            | 2026-11-23 | Nemokamose paskyrose reikia įsigyti kreditų arba atnaujinti į PRO                          | huggingface.co (išvadų teikėjų kainodara) |
-| `huggingchat`            | 2026-11-23 | Apkabinimas veidas daro išvadą, kad reikia įsigyti kreditų arba PRO                        | huggingface.co (išvadų teikėjų kainodara) |
-| `ainative`               | 2026-11-23 | „Hobbyist“ planas mokamas po 3 dienų bandomojo laikotarpio                                 | teikėjo kainodaros puslapis               |
-| `stepfun`                | 2026-11-23 | Tik mokėjimas už naudojimą                                                                 | teikėjo kainodaros puslapis               |
-| `predibase`              | 2026-11-23 | Produktas nutrauktas                                                                       | predibase.com                             |
-| `poolside`               | 2026-10-31 | Tiesioginė išvada išjungta                                                                 | platform.poolside.ai                      |
-| `amazon-q`               | 2026-05-15 | Nėra naujų nemokamos pakopos registracijų                                                  | teikėjo puslapis                          |
-| `chat-oripe`             | 2026-11-23 | API šeimininkas atsako HTTP 530                                                            | API šeimininkas                           |
-| `naga-ai`                | 2026-11-23 | Naga.ac teikėjo dublikatas                                                                 | api.naga.ac                               |
-| `dxnt`                   | 2026-11-23 | Registracijos premija yra, bet joks modelis jos nepriima                                   | dxnt.com                                  |
-| `ollama-cloud`           | 2026-11-09 | Debesų modeliai yra mokami už žetoną arba padengiami pagal mokamus planus                  | ollama.com (#19334)                       |
-| `chutes`                 | 2026-03    | Nemokama pakopa baigėsi                                                                    | teikėjo puslapis                          |
-| `phind`                  | 2026-01    | Įmonė uždaryta                                                                             | teikėjo puslapis                          |
-| `kluster`                | 2026-06-09 | Saulėlydis (perkeltas į MITO)                                                              | teikėjo puslapis                          |
-| `gitlawb`, `gitlawb-gmi` | 2026-05-24 | MiMo free atšauktas; Nemotron akcija baigėsi 2026-06 (pakartotinai patvirtinta 2026-06-18) | teikėjo puslapis                          |
-| `aimlapi`                | 2026-06-18 | Nemokama pakopa pristabdyta                                                                | teikėjo puslapis                          |
-| `yi`                     | 2026-06-18 | „Yi-Light“ išėjo į pensiją, mokamas kaip einantis                                          | teikėjo puslapis                          |
-| `featherless-ai`         | 2026-06    | Nėra dabartinės nemokamos pakopos                                                          | teikėjo puslapis                          |
-| `chipotle`               | 2026-09-15 | Už jo esantis pokalbių valdiklis atsako į 404 kiekviename maršrute (#13131, #4037)         | amelia.chipotle.com                       |
+| Teikėjas         | Kadangi    | Kodėl                                                                              | Šaltinis                                  |
+| ---------------- | ---------- | ---------------------------------------------------------------------------------- | ----------------------------------------- |
+| `logfare`        | 2026-12-17 | Įmonė uždaryta (svetainė ir API tamsu); teikėjas visiškai pašalintas               | logfare.ai                                |
+| `mistral`        | 2026-11-23 | Nemokamas režimas nebeturi prieigos prie API                                       | docs.mistral.ai (naudojimo apribojimai)   |
+| `nara`           | 2026-11-23 | Nemokamame plane nėra modelių                                                      | `router.bynara.id/api/plans`              |
+| `llm7`           | 2026-11-23 | Nė vienas oficialus puslapis neskelbia nemokamos kvotos                            | teikėjo svetainė                          |
+| `navy`           | 2026-11-23 | Oficialiuose puslapiuose laisvos kvotos patvirtinti nepavyko                       | api.navy                                  |
+| `bluesminds`     | 2026-11-23 | Naudojimui reikalingas kreditas, pirktas iš teikėjo                                | `api.bluesminds.com/api/status`           |
+| `arcee-ai`       | 2026-11-23 | Tik mokama kaina                                                                   | docs.arcee.ai (kainodara)                 |
+| `huggingface`    | 2026-11-23 | Nemokamose paskyrose reikia įsigyti kreditų arba atnaujinti į PRO                  | huggingface.co (išvadų teikėjų kainodara) |
+| `huggingchat`    | 2026-11-23 | Apkabinimas veidas daro išvadą, kad reikia įsigyti kreditų arba PRO                | huggingface.co (išvadų teikėjų kainodara) |
+| `ainative`       | 2026-11-23 | „Hobbyist“ planas mokamas po 3 dienų bandomojo laikotarpio                         | teikėjo kainodaros puslapis               |
+| `stepfun`        | 2026-11-23 | Tik mokėjimas už naudojimą                                                         | teikėjo kainodaros puslapis               |
+| `predibase`      | 2026-11-23 | Produktas nutrauktas                                                               | predibase.com                             |
+| `poolside`       | 2026-10-31 | Tiesioginė išvada išjungta                                                         | platform.poolside.ai                      |
+| `amazon-q`       | 2026-05-15 | Nėra naujų nemokamos pakopos registracijų                                          | teikėjo puslapis                          |
+| `chat-oripe`     | 2026-11-23 | API šeimininkas atsako HTTP 530                                                    | API šeimininkas                           |
+| `naga-ai`        | 2026-11-23 | Naga.ac teikėjo dublikatas                                                         | api.naga.ac                               |
+| `dxnt`           | 2026-11-23 | Registracijos premija yra, bet joks modelis jos nepriima                           | dxnt.com                                  |
+| `ollama-cloud`   | 2026-11-09 | Debesų modeliai yra mokami už žetoną arba padengiami pagal mokamus planus          | ollama.com (#19334)                       |
+| `chutes`         | 2026-03    | Nemokama pakopa baigėsi                                                            | teikėjo puslapis                          |
+| `phind`          | 2026-01    | Įmonė uždaryta                                                                     | teikėjo puslapis                          |
+| `kluster`        | 2026-06-09 | Saulėlydis (perkeltas į MITO)                                                      | teikėjo puslapis                          |
+| `gitlawb-gmi`    | 2026-12-25 | `gitlawb` dublikatas; teikėjas pašalintas                                          | teikėjo dokumentai                        |
+| `aimlapi`        | 2026-06-18 | Nemokama pakopa pristabdyta                                                        | teikėjo puslapis                          |
+| `yi`             | 2026-06-18 | „Yi-Light“ išėjo į pensiją, mokamas kaip einantis                                  | teikėjo puslapis                          |
+| `featherless-ai` | 2026-06    | Nėra dabartinės nemokamos pakopos                                                  | teikėjo puslapis                          |
+| `chipotle`       | 2026-09-15 | Už jo esantis pokalbių valdiklis atsako į 404 kiekviename maršrute (#13131, #4037) | amelia.chipotle.com                       |
 
 `iflytek` / `sparkdesk` likti sąraše su TS perspėjimu: „Spark Lite“ yra nemokama, tačiau ToS riboja tarpinio serverio ir relės naudojimą.
 
@@ -231,7 +233,9 @@ Dauguma „nemokamų žetonų per mėnesį“ skaičių šioje srityje yra kiekv
 
 ## ToS dėmesio lentelė
 
-> **ToS vėliava yra patariamoji, o ne maršruto vartai.** Teikėjai, pažymėti `tos` pagal numatytuosius nustatymus vis dar įtraukiami į maršruto parinkimą ir combo/fallback ; vėliava yra tik ant `/dashboard/free-tiers` ir `/api/free-tier/summary`. `excludeTosAvoid` užklausos parametras turi įtakos tik suvestinės rodiniui, o ne visuotiniam maršruto parinkimui. Verdiktas gyvuoja `open-sse/config/freeTierCatalog.ts` (informacinis, neskaitomas maršruto parinkimo variklių).
+> **`avoid` taip pat neleidžia tiekėjui patekti į `auto` maršrutus.** Pagal numatytuosius nustatymus (`excludeTosAvoid`) automatinis maršruto parinkimas praleidžia teikėjus, pažymėtus `avoid`, net jei paskyra prijungta; Tiesioginis modelio prašymas vis dar veikia. Norėdami juos įtraukti, kombinacijų puslapyje įjunkite parinktį „Įtraukti teikėjus, pažymėtus ToS: vengti automatiškai“. Kiti verdiktai yra patariamojo pobūdžio ir pateikiami tik `/dashboard/free-tiers` ir `/api/free-tier/summary` srityse. To galutinio taško `excludeTosAvoid` užklausos parametras filtruoja tik suvestinę, o ne maršrutą. Nuosprendis gyvena `open-sse/config/freeTierCatalog.ts`.
+
+<!-- -->
 
 > Greitai perskaitykite kiekvieno teikėjo sąlygas, skirtas savarankiškai priglobtam vienam vartotojui asmeniniam įgaliotajam serveriui. `caution` = asmeninio naudojimo arba tarpinio serverio sąlyga, kurią verta patikrinti; `ambiguous` = neaiškus; `ok` = aiškiai leidžiama. Informacinės, o ne teisinės konsultacijos — jūs nuspręsite.
 
@@ -266,7 +270,6 @@ Dauguma „nemokamų žetonų per mėnesį“ skaičių šioje srityje yra kiekv
 | `bluesminds`     | dviprasmiškas | Nerasta jokių aiškių ToS sąlygų, susijusių su savarankišku tarpiniu serveriu arba perpardavimu; kainodaros puslapyje dėmesys sutelkiamas į feature/rate ribas…                                 |
 | `bytez`          | dviprasmiškas | Nebuvo pasiekiamas joks aiškus ToS puslapis (404); Dokumentuose nerasta jokių viešo įvertinimo arba tarpinio serverio neįtraukimo sąlygų, tačiau platforma…                                    |
 | `doubao`         | dviprasmiškas | Viešai indeksuotuose dokumentuose nėra aiškaus proxy/resale draudimo; „Volcengine“ yra į kūrėjus orientuotas debesis…                                                                          |
-| `gitlawb-gmi`    | dviprasmiškas | Nerasta jokios aiškios ToS sąlygos, draudžiančios savarankiškai priglobtą asmeninį įgaliotąjį serverį; nemokamas Nemotron modelis turi NVIDIA diską…                                           |
 | `monsterapi`     | dviprasmiškas | MonsterAPIToS puslapis (monsterapi.ai/terms-of-service) tyrimo metu buvo nepasiekiamas; jokio konkretaus proxy/resale/person...                                                                |
 | `nous-research`  | dviprasmiškas | Pats Nous portalas yra aggregator/proxy paslauga; naudojant jį kaip užpakalinę programą kitam savarankiškai priglobtam tarpiniam serveriui sukuriamas tarpinis serveris…                       |
 | `stepfun`        | dviprasmiškas | Nerasta jokio aiškaus draudimo savarankiškai priglobti asmeninį tarpinį serverį, tačiau „Step Plan ToS taikoma kūrėjams, naudojantiems konkrečias bendras…                                     |
@@ -301,7 +304,7 @@ Dauguma „nemokamų žetonų per mėnesį“ skaičių šioje srityje yra kiekv
 | `nomic`          | atsargiai     | ToS suteikia neišimtinę, neperleidžiamą API licenciją; 6.b skirsnyje draudžiama kurti konkurencingą paslaugą. Naudojant t…                                                                     |
 | `novita`         | atsargiai     | ToS draudžia perparduoti ir konkuruoti su paslaugomis, tačiau nėra aiškiai nurodyta asmeninių savarankiškai priglobtų įgaliotųjų serverių; asmeniniam naudojimui…                              |
 | `nscale`         | atsargiai     | AUP draudžia „kopijuoti, keisti, kopijuoti... kadruoti, atspindėti, publikuoti iš naujo... platinti visą arba bet kurią Nscale platformos dalį...                                              |
-| `nvidia`         | atsargiai     | Nemokama pakopa yra skirta tik prototyping/dev/research/evaluation, kad būtų galima naudoti — gamyboje (aptarnauti tikruosius galutinius vartotojus), reikia…                                  |
+| `nvidia`         | atsargiai     | Nemokama pakopa yra aiškiai skirta tik prototyping/dev/research/evaluation, kad būtų galima naudoti — gamyboje (aptarnauti tikrus galutinius vartotojus), reikia…                              |
 | `openrouter`     | atsargiai     | ToS aiškiai draudžia perparduoti API prieigą arba kurti konkuruojančią paslaugą; vieno vartotojo savarankiškai priglobtas asmeninis tarpinis serveris…                                         |
 | `pollinations`   | atsargiai     | MIT Licencija, nurodyta API dokumentuose, siūlo liberalų pakartotinį naudojimą; nerasta jokio aiškaus savarankiško prieglobos tarpinio serverio draudimo. Tačiau jūs…                          |
 | `predibase`      | atsargiai     | Predibase yra įmonės fine-tuning/serving platforma; nemokama bandomoji versija skirta tyrinėti ir…                                                                                             |
@@ -319,7 +322,7 @@ Dauguma „nemokamų žetonų per mėnesį“ skaičių šioje srityje yra kiekv
 | `uncloseai`      | atsargiai     | Asmeninio įgaliotojo serverio naudojimas yra tikėtinas, bet aiškiai neleidžiamas; ToS uždraudžia kurti „konkuruojančias mašininio mokymosi paslaugas su…                                       |
 | `veoaifree-web`  | atsargiai     | ToS aiškiai uždraudžia automatizuotus robotus ar scenarijus, veikiančius „nežmonišku greičiu“, ir draudžia kopijuoti platformą, kad būtų sukurta...                                            |
 | `vertex`         | atsargiai     | Google Cloud Service sąlygos riboja perpardavimą tik įgaliotiems perpardavėjams (14 skirsnyje reikalaujama perpardavėjo sutarties); kaip…                                                      |
-| `voyage-ai`      | atsargiai     | ToS suteikia svetainės turinį „asmeniniam, nekomerciniam naudojimui“ ir draudžia dalytis credential/account su trečiosiomis šalimis;…                                                          |
+| `voyage-ai`      | atsargiai     | ToS suteikia svetainės turinį „asmeniniam, nekomerciniam naudojimui“ ir draudžia credential/account bendrinti su trečiosiomis šalimis;…                                                        |
 | `xkiro`          | atsargiai     | ToS (2026-07-30) draudžia reselling/redistributing teikti paslaugą ir pažeisti tiekėjų sąlygas; asmeninis profesionalas…                                                                       |
 | `360ai`          | nežinomas     | ToS kūrėjui API nėra viešai prieinamas be registracijos; prieigai reikalingas programos patvirtinimas, o tai reiškia…                                                                          |
 | `chutes`         | nežinomas     | ToS puslapis yra adresu chutes.ai/terms, bet turinys nebuvo pasiekiamas naudojant iškvietimą; jokių aiškių proxy/resale sąlygų nerasta…                                                        |
@@ -458,12 +461,12 @@ Dauguma „nemokamų žetonų per mėnesį“ skaičių šioje srityje yra kiekv
 - **`duckduckgo-web`** — Pagrindinis „nemokamos anoniminės prieigos“ aprašymas vis dar galioja, tačiau paslauga gerokai pažengė į priekį: dabar ji turi aiškias mokamas pakopas (Plus/Pro) su aukštesnėmis ribomis, o tai reiškia, kad nemokama pakopa yra norma-constr…
 - **`exa-search`** — Katalogas pristatomas freeNote „(nėra)“, tačiau „Exa“ turi dokumentais patvirtintą pasikartojančią nemokamą 1 000 requests/month. pakopą. Tai yra reikšmingas skirtumas — nemokama pakopa egzistuoja ir yra nuolatinė.
 - **`featherless-ai`** — Mūsų išsiųstame freeNote parašyta „Galima nemokama pakopa“, tačiau bendros nemokamos pakopos nėra. Vienintelė nemokama prieiga yra per invitation/application-based Builder Series programą, kuri nėra standartinė nemokama…
-- **`firecrawl`** — Mūsų kataloge buvo išsiųsta freeNote "(nėra)", tai reiškia, kad nėra nemokamos pakopos. Tiesą sakant, „Firecrawl“ turi dokumentais patvirtintą pasikartojantį nemokamą planą su 1 000 credits/month — katalogo įrašas yra neteisingas.
-- **`freemodel-dev`** — Mūsų išsiųstas freeNote yra "(nėra)" — tai tikriausiai buvo rezervuota vieta, reiškianti, kad teikėjas dar nebuvo įtrauktas į katalogą. Iš tikrųjų teikėjas turi 300 USD vienkartinio bandomojo kredito pasiūlymą. Tačiau tai yra ao…
+- **`firecrawl`** — Mūsų kataloge buvo išsiųstas freeNote "(nėra)", tai reiškia, kad nėra nemokamos pakopos. Tiesą sakant, „Firecrawl“ turi dokumentais patvirtintą pasikartojantį nemokamą planą su 1 000 credits/month — katalogo įrašas yra neteisingas.
+- **`freemodel-dev`** — Mūsų išsiųstas freeNote yra "(nėra)" — tai tikriausiai buvo rezervuota vieta, reiškianti, kad teikėjas dar nebuvo įtrauktas į katalogą. Tiesą sakant, paslaugų teikėjas turi 300 USD vienkartinio bandomojo kredito pasiūlymą. Tačiau tai yra ao…
 - **`friendliai`** — Siunčiama freeNote („nemokama išvadų be serverio pakopa“) yra iš dalies tikslus, bet klaidinantis. Yra nemokama prieiga per 0 pakopą ir laisvai paskirtus modelius, tačiau tarifų ribos neapibrėžtos ir ada…
 - **`gemini`** — Pateiktame freeNote rašoma „1 500 req/day Gemini 2.5 Flash“ — tai buvo tikslu iki 2025 m. gruodžio mėn. Google sumažino laisvos Gemini ribas 50–80 % 2025 m. gruodžio mėn.
 - **`gitlawb`** — Siunčiama freeNote „Galima nemokama pakopa“ yra iš esmės pasenusi. Pradinė nemokama MiMo prieiga buvo pašalinta 2026 m. gegužės mėn.; vienintelė likusi „nemokama“ parinktis yra laikinas reklaminis modelis (Nemotron 3 U…
-- **`gitlawb-gmi`** — Vis dar yra iš dalies tiksli nemokama — pakopa, bet dabar ji susiaurinta iki vieno modelio (Nemotron 3 Ultra), nes nemokama prieiga MiMo buvo atšaukta 2026 m. gegužės mėn. pabaigoje. Išsiųsta pastaba „Pasiekiama nemokama pakopa“ nurodo…
+- **`gitlawb-gmi`** — Pašalinta 3.8.57 versijoje. Tai buvo antrasis `gitlawb` įrašas, kuris lieka: operatorius dabar dokumentuoja vieną API adresą.
 - **`groq`** — Siunčiama freeNote "30 RPM / 14.4K RPD" yra tiksli tik llama-3.1-8b-moment. Daugumos kitų modelių (įskaitant llama-3.3-70b-versatile) 1K RPD dangtelis yra daug mažesnis. Pastaboje nėra konkretaus modelio…** Išspręsta 2026-09-02:** `freeNote` dabar rašoma: „Nemokamas planas: kiekvienam modeliui taikomi dydžiai (200 000 tokens/day vienam pokalbio modeliui; žr. console.groq.com/docs/rate-limits RPM/RPD) — nėra mokėjimo metodo“. ir kataloge pateikiami penki 6M modelio dangteliai (llama-3.3-70b – universalus, ištrauktas iš nemokamos pakopos 2026-08-16) — žr. [2026-09-02 pakartotinio audito pastabą](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
 - **`huggingchat`** — Atsiųstas freeNote („Nemokamas LLM pokalbis — nereikia prenumeratos. Taikomi tarifo apribojimai.“) yra iš dalies tikslus, tačiau jame yra daug mažiau apribojimų. Nemokama pakopa dabar veikia už 0,10 USD už…
 - **`huggingface`** — Žymiai sugriežtintas. Siunčiama freeNote („nemokama išvada API tūkstančiams modelių“) reiškė unlimited/generous nemokamą prieigą, tačiau nuo mid-2025 nemokama pakopa yra ribojama iki 0.10/month USD, pasikartojant...
@@ -483,7 +486,7 @@ Dauguma „nemokamų žetonų per mėnesį“ skaičių šioje srityje yra kiekv
 - **`nomic`** — Mūsų išsiųstame freeNote parašyta „Free Nomic Embed API“ be jokios kvalifikacijos, o tai reiškia nuolatinę nemokamą prieigą. Realybė yra vienkartinis 1 mln. žetono bandomasis kreditas, tik — žetonų biudžetą, sumokami abonementai…
 - **`nous-research`** — Pakartotinai patikrinta 2026-10-15: [„Nous Portal Free“ planas](https://portal.nousresearch.com/) siūlo nemokamus modelius su 0 USD mėnesiniu kreditu, bet nesuteikia nemokamos Hermes-4-405B ar Hermes-4-70B prieigos. Abu nepatvirtinti įrašai neįtraukiami į išsiųstą nemokamą katalogą. Tai nereiškia, kad Nous neturi nemokamų modelių. Kadangi #19562 tik nemokamas importavimas skaito Nous tiesioginį modelių sąrašą taip pat, kaip SiliconFlow(#17028): modelis, kurio tiesioginis ID baigiasi `:free`, importuojamas kaip nemokamas, o aiškiai apmokėta žyma arba teigiama kaina tame pačiame įraše jį vetuoja. Hermes-4 yra nemokamas tik tuo atveju, jei paties Nous modelių sąrašas taip pažymėtas.
 - **`nvidia`** — Du aktyvūs nemokamo katalogo galiniai taškai (Gemma 4 31B ir Nemotron 3.5 Super VL) klasifikuojami kaip `recurring-uncapped`: [NVIDIAFAQ](https://docs.api.nvidia.com/nim/docs/product) suteikia kūrėjų programos nariams nemokamą API prieigą prototipams kurti, o jų modelių puslapiuose reklamuojami nemokami galiniai taškai. Reikalinga paskyra ir API raktas. [Katalogo tarifo limito pranešimas](https://build.nvidia.com/search) skelbiamas iki 40 RPM ir 10 000 requests/day, atsižvelgiant į modelio ir eismo ribojimą; joje neskelbiama jokia skaitinė žetonų priemoka. Nulinės token/credit sumos reiškia neapibrėžtą prieigą, o ne neribotą pralaidumą ar atsiskaitymo garantiją. Bandomojo naudojimo apribojimai išlieka (`tos: caution`); bandomosios sąlygos gali leisti kreditus. Pasenusi `openai/gpt-oss-120b` eilutė tvarkoma atskirai [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) ir neįtraukta į du pirmiau nurodytus aktyvius modelius.
-- **`ollama-cloud`** — Pakartotinis auditas 2026-11-09 (#19334): Ollama baigė savo nemokamą pakopą ir visus debesų modelius perkėlė į mokėjimą, kaip einate už prieigos raktą (https://ollama.com/pricing). Pašalintas iš laisvos pakopos katalogo.
+- **`ollama-cloud`** — Pakartotinis auditas 2026-11-09 (#19334): Ollama baigė savo nemokamą pakopą ir visus debesų modelius perkėlė į mokėjimą, kaip einate už prieigos raktą (<https://ollama.com/pricing>). Pašalintas iš laisvos pakopos katalogo.
 - **`openrouter`** — RPD sugriežtintas nuo 200 iki 50 nulinio kredito sąskaitoms (RPM nepakito – 20). Katalogo pastaba buvo tiksli RPM, bet RPD buvo pervertinta 4 kartus pagrindinei be kreditų pakopai.** Vykdymo laiko stebėjimas (#6842)** : tai nebėra tik statinis užrašas — `open-sse/services/openrouterQuotaFetcher.ts` apklausos `/api/v1/key` + `/api/v1/credits` už rakto kreditą cap/remaining/reset ir daily/weekly/monthly USD išlaidas, o `open-sse/services/openrouterFreeWindow.ts` lokaliai seka `:free` -model 50 arba 1 000 per dieną `X-RateLimit-*` atsakymus iš aukščiau aprašytų + 20 RPM atsakymų 429s), pasirodė informacijos suvestinės → teikėjo kvotoje.
 - **`phind`** — Phind uždarytas 2026 m. sausio 16 d. Teikėjas dabar buvo** visiškai pašalintas** iš katalogo (registras, vykdytojas ir žiniatinklio slapuko bei API rakto katalogo įrašai) — atitinkantis neveikiančios paslaugos pašalinimo precedentą (#5246 Gemini CLI).
 - **`pollinations`** — Iš dalies atitinka — teiginys "nereikia API rakto" vis dar galioja anoniminei prieigai, tačiau kataloge freeNote nenurodyta, kad: (1) galioja normos ribos ( ~ 1 req/6-15s intervalo droselis anoniminiam...

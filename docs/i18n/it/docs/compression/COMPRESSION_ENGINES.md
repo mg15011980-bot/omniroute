@@ -73,11 +73,11 @@ Oltre a Caveman, RTK e LLMLingua-2, il registro fornisce diversi motori speciali
 | sessione-deup               | `session-dedup`  | Deduplicazione cross-turn indirizzata al contenuto (ispirata a TokenMizer): elide il testo già visto nei turni precedenti della stessa sessione.                                                                                                                  |
 | ciclo di vita della lettura | `read-lifecycle` | Attivazione, disattivazione predefinita. Comprime il risultato dello strumento di lettura in un breve stub una volta che uno Read/Write strettamente successivo tocca lo stesso percorso. Con perdita e semantico: riscrive un messaggio a sua volta già inviato. |
 
-**CCR istruzione del protocollo di recupero (#8033):** la prima volta che CCR sostituisce ≥ 1 blocco in una richiesta, il motore antepone un singolo messaggio `system` idempotente (che porta con la sentinella `[CCR protocol]` ) insegnando al chiamante il contratto dello strumento marcatore → : cosa significa un marcatore `[CCR retrieve hash=<24hex> chars=N]`, che l'hash deve essere copiato alla lettera (tutti i 24 caratteri esadecimali — gli hash copiati erroneamente sono la probabile causa di "blocco non trovato") e che un marcatore `[dedup:ref sha=...]` significa "guarda indietro" nella storia", non "chiama lo strumento". La nota viene iniettata** solo quando lo `tools[]` pubblicizzato del chiamante dimostra che può effettivamente raggiungere `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — un semplice chiamante compatibile con OpenAI senza quello strumento non riceve mai un'istruzione per chiamare qualcosa che non può raggiungere. L'idempotenza viene applicata eseguendo la scansione della cronologia dei messaggi per la sentinella prima dell'iniezione, quindi le richieste a più turni (che riproducono i messaggi precedenti) non impilano la nota una volta per turno.
+**CCR istruzione del protocollo di recupero (#8033):** quando la compressione lascia un marcatore in una richiesta, in un messaggio o all'interno di un Claude `tool_result`, la pipeline aggiunge una singola nota di sistema idempotente (che inizia con la sentinella `[CCR protocol]` ). Il corpo dei messaggi Claude lo riceve alla fine del campo `system` di livello superiore; altri organismi ricevono un messaggio `system` principale. Il primo marcatore in una conversazione quindi cambia l'inizio del prompt e costa un prompt-cache miss. La nota insegna al chiamante il contratto dello strumento marcatore → : cosa significa un marcatore `[CCR retrieve hash=<24hex> chars=N]`, che l'hash deve essere copiato alla lettera (tutti i 24 caratteri esadecimali — gli hash copiati erroneamente sono la probabile causa di errori di "blocco non trovato") e che un marcatore `[dedup:ref sha=...]` significa "guarda indietro nella storia", non "chiama lo strumento". La nota viene iniettata** solo quando lo `tools[]` pubblicizzato dal chiamante dimostra che può effettivamente raggiungere `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — un semplice chiamante compatibile con OpenAI senza quello strumento non riceve mai un'istruzione per chiamare qualcosa che non può raggiungere. L'idempotenza viene applicata eseguendo la scansione della cronologia dei messaggi per la sentinella prima dell'iniezione, quindi le richieste a più turni (che riproducono i messaggi precedenti) non impilano la nota una volta per turno.
 
 ### Rilevanza
 
-L'impostazione del passo `compressToolResults` è disattivata per impostazione predefinita. Questo opt-in con perdita valuta i risultati della chat OpenAI di solo testo e dello strumento Anthropic di almeno 1.000 caratteri rispetto all'ultimo utente che ha utilizzato il testo. Mantiene intatti i risultati contrassegnati come errori e l'output che assomiglia al codice sorgente. Le righe vuote, le intestazioni Markdown, il codice in linea, i blocchi di codice recintati e le righe con numeri, percorsi, URLs, prefissi di errore, stack frame o coppie `key=value` vengono mantenute al di fuori del budget dei caratteri.
+L'impostazione del passo `compressToolResults` è disattivata per impostazione predefinita. Questo opt-in con perdita di dati valuta i risultati della chat OpenAI di solo testo e dello strumento Anthropic di almeno 1.000 caratteri rispetto all'ultimo utente che ha utilizzato il testo. Mantiene intatti i risultati contrassegnati come errori e l'output che assomiglia al codice sorgente. Le righe vuote, le intestazioni Markdown, il codice in linea, i blocchi di codice recintati e le righe con numeri, percorsi, URLs, prefissi di errore, stack frame o coppie `key=value` vengono mantenute al di fuori del budget dei caratteri.
 
 ## Cavernicolo
 
@@ -130,20 +130,23 @@ Il modello predefinito è**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingban
 
 ### Dipendenze opzionali e installazione su richiesta
 
-Lo stack peer runtime LLMLingua potabile è** opzionale** . Due pacchetti vengono dichiarati come `optionalDependencies` in `package.json` e mantenuti** esterno** dalla build di produzione (`scripts/build/prepublish.ts` non li raggruppa):
+Lo stack di runtime LLMLingua è** opzionale** . Tre pacchetti vengono dichiarati come `optionalDependencies` in `package.json` e mantenuti** esterno** dalla build di produzione (`scripts/build/prepublish.ts` non li raggruppa):
 
-| Pacchetto            | Versione (perno) | Note                                             |
-| -------------------- | ---------------- | ------------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`          | Pacchetto ingresso; dichiara gli altri come pari |
-| `js-tiktoken`        | `^1.0.20`        | Tokenizzatore                                    |
+| Pacchetto                   | Versione  | Note                                             |
+| --------------------------- | --------- | ------------------------------------------------ |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Pacchetto ingresso; dichiara gli altri come pari |
+| `@huggingface/transformers` | `^4.3.2`  | Carica ed esegue il modello ONNX                 |
+| `js-tiktoken`               | `^1.0.20` | Tokenizzatore                                    |
 
-`@huggingface/transformers` è bloccato su `^4.2.0` (condiviso con il percorso degli incorporamenti locali e anche tracciato nel bundle autonomo); `@atjsh/llmlingua-2@2.0.5` esegue il peer su di esso con `"^3.5.2 || ^4.0.0"`, quindi sono supportati sia Transformers.js v3 che v4. Dalla versione 2.0.4, `@atjsh/llmlingua-2` non richiede più `@tensorflow/tfjs`, il che ha rimosso il singolo contributore più grande (TensorFlow.js) dallo stack SLM. Solo i due pacchetti sopra riportati sono peer SLM potabili. Uno `npm install` standard (dev) installa automaticamente lo stack opzionale a meno che non vengano omesse dipendenze opzionali.
+`@huggingface/transformers` è condiviso con il percorso degli incorporamenti locali e anche tracciato nel bundle autonomo. `@atjsh/llmlingua-2@3.0.0` esegue il peer con `^4.2.0`, quindi non supporta più Transformers.js v3. Dalla versione 2.0.4, `@atjsh/llmlingua-2` non richiede più `@tensorflow/tfjs`, il che ha rimosso il singolo contributore più grande (TensorFlow.js) dallo stack SLM. Uno `npm install` (dev) standard installa automaticamente lo stack opzionale a meno che non vengano omesse dipendenze opzionali.
 
-**Perché su richiesta:** il pacchetto pubblicato da npm, il pacchetto autonomo e la spedizione dell'immagine Docker** senza** questi deps per rimanere magri. Quando sono assenti, il gate di dipendenza del lavoratore (una sonda di risoluzione `@atjsh/llmlingua-2` in `worker.ts`) fallisce e il motore** fail-si apre silenziosamente** — selezionando LLMLingua diventa un no-op (testo restituito invariato, nessun errore registrato). Per attivarlo in un ambiente ridotto, installa lo stack opzionale:
+**Da dove vengono:** l'immagine Docker pubblicata include questi pacchetti. Il pacchetto npm non li porta al suo interno: npm li installa accanto a OmniRoute, a meno che non vengano omesse dipendenze opzionali. Una build autonoma li copia dal root `node_modules` quando vengono installati lì.
+
+Quando sono assenti, il gate di dipendenza del lavoratore (una sonda di risoluzione `@atjsh/llmlingua-2` in `worker.ts`) fallisce e il motore** fail-si apre silenziosamente** — selezionando LLMLingua diventa un no-op (testo restituito invariato, nessun errore registrato). Per attivarlo in un ambiente ridotto, installa lo stack opzionale:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 La rimozione `@tensorflow/tfjs` (2.0.4 +) elimina il contributore ~ 800 MB precedentemente dominante — l'impronta rimanente è costituita dai runtime transformers.js + onnxruntime-node, più il modello TinyBERT (~ 57 MB) scaricato al primo utilizzo (non tramite npm).
@@ -152,7 +155,7 @@ Per ambiente:
 
 - **Dev/ `npm install`** — installato automaticamente a meno che tu non abbia passato `--omit=optional` (o `--no-optional`). Nessuna azione necessaria.
 - **Npm globale (`npm i -g omniroute`)/autonomo** — esegui il comando di installazione sopra all'interno della directory del pacchetto installato o reinstallalo senza omettere deps facoltativo.
-- **Docker** — aggiunge il comando di installazione in un livello di immagine derivato; l'immagine pubblicata è snella in base alla progettazione.
+- **Docker** — l'immagine pubblicata include i pacchetti, quindi non c'è nulla da installare. Il modello viene comunque scaricato dall'hub HuggingFace al primo utilizzo, a meno che `modelPath` non punti a una copia locale.
 - **VPS (PM2)** — installare nello `node_modules` dell'app, quindi riavviare il processo in modo che il lavoratore riesamini il cancello.
 - **Next.js autonomo (`npm run build` → `.build/next/standalone/server.js`)** . Il comando controlla le dipendenze native, compila Next.js, quindi esegue `scripts/build/colocate-standalone.mjs` al termine della compilazione. Lo script di colocation raggruppa il lavoratore con esbuild e copia le sue dipendenze facoltative nell'albero autonomo perché la traccia Next.js le omette. La coubicazione è idempotente e il motore non si apre quando le sue dipendenze sono assenti.
 

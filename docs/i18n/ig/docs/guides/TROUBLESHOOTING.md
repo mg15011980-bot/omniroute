@@ -148,16 +148,18 @@ Ndenye ọpụpụ na-egbochi nko nke okirikiri ndụ na ndabara. `setup:dev` na
 
 ## Gemini Web na Playwright Chromium
 
-Ọ bụrụ na arịrịọ Gemini Web eweghachite `503` yana ozi na awụnyebeghị Playwright Chromium, ngwugwu npm ahụ dị, mana faịlụ binary nke ihe nchọgharị ahụ adịghị. Playwright kpachapụrụ anya kewapụ nbudata ihe nchọgharị na nrụnye ngwugwu npm, ya mere a na-atụ anya nzaghachi a ruo mgbe awụnyere ihe nchọgharị ahụ.
+Maka `gemini-web` na `gweb`, OmniRoute maapụ mgbalị echiche dị irè nke `xhigh` ma ọ bụ `max` ruo `high` mgbe etinyere atụmatụ mmefu ego echiche na iwu ịkwụ ụgwọ. Ọ bụrụ na ntọala ndị ahụ dị ala ma ọ bụ wepụ mbọ ahụ, nhọrọ ahụ ka na-ebute ụzọ. Njikwa ndị ọzọ na-akwadoghị ka nwere ike ịmepụta `400 unsupported_control_for_provider`.
 
-Maka nrụnye npm zuru ụwa ọnụ, wụnye Chromium site na ndekọ ngwugwu OmniRoute ka cache ihe nchọgharị ahụ bụrụ nke otu nrụnye Playwright ahụ:
+Ọ bụrụ na arịrịọ Weebụ Gemini weghachi `503` na ozi na-etinyeghị Playwright Chromium, ngwugwu npm dị mana ọnụọgụ abụọ ihe nchọgharị na-efu. Playwright na-ama ụma na-edobe nbudata ihe nchọgharị dị iche na ntinye npm npm, yabụ a na-atụ anya nzaghachi a ruo mgbe etinyere ihe nchọgharị ahụ.
+
+Maka ntinye npm zuru ụwa ọnụ, wụnye Chromium site na ndekọ ngwungwu OmniRoute ka cache ihe nchọgharị wee bụrụ nke nwụnye Playwright ahụ:
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Malitegharịa OmniRoute mgbe nrụnye ahụ gasịrị, wee nwalee arịrịọ Gemini Web ahụ ọzọ. Ọ bụrụ na ị na-eme OmniRoute site na image Docker, jiri image `-web` (ma ọ bụ build target `runner-web`), nke nwere Chromium na dependencies ya n'ime ya; image ntọala enweghị ha.
+Malitegharịa OmniRoute ka emechara, wee nwaa arịrịọ Weebụ Gemini. Ọ bụrụ na ị na-agba OmniRoute site na onyonyo Docker, jiri foto `-web` (ma ọ bụ `runner-web` wuo ebumnuche), nke jikọtara Chromium na ndabere ya; isi oyiyi adịghị.
 
 ---
 
@@ -213,13 +215,16 @@ Faịlụ ndị ọ na-atụnyere bụ akụkụ ngwaahịa nke ekwuputara, ihe 
 
 **Ihe a ga-eme:**
 
-1. **Buru ụzọ nyochaa nbudata gị** (na-ewepụ faịlụ mebiri emebi). Ntọhapụ ọ bụla na-ebipụta `latest.yml`, nke ubi `sha512` (base64) na-ekpuchi ihe nrụnye `OmniRoute.Setup.<version>.exe`. Na PowerShell, site na folda nwere ihe nrụnye:
+1. **Buru ụzọ nyochaa nbudata gị** (na-ewepụ faịlụ emebi emebi). Ntọhapụ ọ bụla na-ebipụta `latest.yml`, nke ubi `sha512` (base64) na-ekpuchi ihe nrụnye `OmniRoute.Setup.<version>.exe`. Na PowerShell, site na folda nwere ihe nrụnye:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Nsonaazụ ga-adakọrịrị `latest.yml` → `sha512`. Ọ bụrụ na ọ meghị, hichapụ faịlụ ahụ wee budata naanị na [ibe ewepụtara GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
+   Mpụta ga-adakọrịrị `latest.yml` → `sha512`. Ọ bụrụ na ọ meghị, hichapụ faịlụ ahụ wee budata naanị na [ibe ewepụtara GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Weghachite +** — weghachi ihe ndị akpọgharịrị na kwarantaini wee gbakwunye mwepu maka `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions), wee tinyegharịa.
 3. **Kwuo ihe ọma ụgha** — <https://opentip.kaspersky.com/>. Ozi FP nke onye ọrụ nyefere na-eme ka ndetu ikike dị ngwa.
 
@@ -242,10 +247,12 @@ Faịlụ ndị ọ na-atụnyere bụ akụkụ ngwaahịa nke ekwuputara, ihe 
 **Idozi:**
 
 1. Wụnye ntọhapụ Node.js LTS akwadoro (atụ aro: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Nyochaa ụdị gị: `node --version` kwesịrị igosi `v24.0.0` ma ọ bụ nke ọhụrụ na ahịrị 24.x LTS
 3. Tinyegharịa OmniRoute: `npm install -g omniroute`
 4. Malitegharịa ekwentị: `omniroute`
@@ -256,14 +263,14 @@ Faịlụ ndị ọ na-atụnyere bụ akụkụ ngwaahịa nke ekwuputara, ihe 
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-Enwere ike ịnwụ ngwungwu nhọrọ ma ọ bụrụ na etinyere ihe ndabere nhọrọ. Ihe eji arụ ọrụ arụ ọrụ na-abịa na ngwugwu `better-sqlite3` maka ikpo okwu na ụkpụrụ ụlọ akwadoro.
+Enwere ike ịnwụ ngwungwu nhọrọ ma ọ bụrụ na etinyere ihe ndabere nhọrọ. Ihe eji arụ ọrụ arụ ọrụ na-abịa na ngwungwu `better-sqlite3` maka ikpo okwu na ụkpụrụ ụlọ akwadoro.
 
 ```bash
 npm install -g --ignore-scripts --include=optional omniroute
 omniroute runtime check
 ```
 
-Ọ bụrụ na etinyere ngwungwu a na-atụ anya ya na ajụjụ obodo ya daa, kwụsị ihe nkesa wee mee `omniroute runtime repair`. Nke a na-arụ ọrụ isi mmalite nyochara n'ime ngwugwu SQLite arụnyere wee lelee njide ga-esi na ya pụta. Ihe nrụpụta isi iyi kwesịrị idebanye na ngwugwu ahụ, chain toolchain C ++ na nkụnye eji isi Node.js. Na Termux, wụnye ngwá ọrụ ihe nrụpụta mpaghara (`pkg install python clang make`) tupu ị rịọ nrụzi.
+Ọ bụrụ na etinyere ngwungwu a na-atụ anya ma ajụjụ ala ya daa, kwụsị ihe nkesa ahụ wee mee `omniroute runtime repair`. Nke a na-arụ ọrụ isi mmalite nyochara n'ime ngwugwu SQLite arụnyere wee lelee njide ga-esi na ya pụta. Ihe nrụpụta isi iyi kwesịrị idebanye na ngwugwu ahụ, chain toolchain C ++ na nkụnye eji isi Node.js. Na Termux, wụnye ngwá ọrụ ihe nrụpụta mpaghara (`pkg install python clang make`) tupu ị rịọ nrụzi.
 
 OmniRoute nwere ike ịdaba na ndị ọkwọ ụgbọ ala SQLite ndị ọzọ dị. Hụ [mkpebi SQLite Oge ojiri gaa](../ops/SQLITE_RUNTIME.md) maka usoro ọdịda azụ.
 
@@ -387,36 +394,38 @@ lee [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Nsogbu Docker
+## Docker
 
-### Docker IPv6 / Ntọgharị Njikọ
+### Docker IPv6 / Tọgharia njikọ
 
 <a name="docker-ipv6"></a>
 
-**Mgbaàmà:** `curl http://localhost:20128/v1/models` na-eweghachi `curl: (56) Recv failure: Connection reset by peer`. Dashboard na endpoint ndị na-achọghị authentication na-arụ ọrụ, mana endpoint ndị chọrọ authentication anaghị arụ ọrụ — ọ na-adị ka nsogbu auth, mana ọ bụghị.
+**Mgbaàmà:** `curl http://localhost:20128/v1/models` laghachi `curl: (56) Recv failure: Connection reset by peer`. Dashboard na njedebe njedebe na-akwadoghị na-arụ ọrụ, mana njedebe njedebe emepụtara na-ada — ọ dị ka nsogbu nyocha mana ọ bụghị.
 
-**Ihe kpatara ya:** `docker run -p 20128:20128` na-ebipụta na `0.0.0.0` (IPv4) na `::` (IPv6), mana process dị n'ime container na-ege ntị naanị na IPv4. N'elu host ebe `localhost` na-ebu ụzọ resolve gaa na `::1`, njikọ ahụ na-erute port IPv6 e bipụtara nke na-enweghị listener n'azụ ya → a na-emegharị njikọ ahụ.
+**Ihe kpatara:** `docker run -p 20128:20128` na-ebipụta na ma `0.0.0.0` (IPv4) na `::` (IPv6), mana usoro n'ime akpa na-ege ntị na IPv4 naanị. Na ndị ọbịa ebe `localhost` kpebiri na `::1` mbụ, njikọ ahụ rutere na ọdụ ụgbọ mmiri e bipụtara IPv6 na-enweghị onye na-ege ntị n'azụ ya ntọala njikọ →.
 
-**Ndozi:**
+**Idozi:**
 
-1. **Nchọpụta ngwa ngwa:** Gbaa `curl -4 http://localhost:20128/v1/models`. Ọ bụrụ na ọ na-arụ ọrụ site na `-4` mana ọ naghị arụ ọrụ ma ewepụ ya, ị nwere ndakọrịta na-ezighị ezi nke IPv6 bind.
-2. **Ndozi na-adịgide adịgide:** Kee ya na IPv4 kpọmkwem site n'iji `-p 127.0.0.1:20128:20128` n'iwu `docker run` gị:
+1. **Nchọpụta ngwa ngwa:** Gbaa `curl -4 http://localhost:20128/v1/models`. Ọ bụrụ na ọ na-arụ ọrụ na `-4` mana ọ daa na-enweghị, ị nwere njikọ IPv6 bind mismatch.
+2. **Ndozi na-adịgide adịgide:** Jikọọ IPv4 n'ụzọ doro anya site na iji `-p 127.0.0.1:20128:20128` na iwu `docker run` gị:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Nke a na-amanye IPv4 bind ma na-egbochikwa ikpughe proxy ahụ na interface niile nke host.
+
+   Nke a na-amanye njikọ IPv4 ma zere ikpughe proxy na oghere ndị ọbịa niile.
 
 ---
 
-### Ngwa CLI Na-egosi na Awụnyeghị Ya
+### Ihe ngosi CLI adịghị arụnyere
 
-1. Nyochaa field runtime: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Maka mode portable: jiri image target `runner-cli` (CLI ndị agụnyere)
-3. Maka mode host mount: tọọ `CLI_EXTRA_PATHS` ma mount directory bin nke host ka ọ bụrụ read-only
-4. Ọ bụrụ na `installed=true` na `runnable=false`: a chọtara binary ahụ mana ọ dara na healthcheck
+1. Lelee ogige oge ojiri gaa: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Maka ọnọdụ enwere ike ibugharị: jiri `runner-cli` lekwasịrị anya onyonyo (nchịkọta CLIs)
+3. Maka ọnọdụ ugwu nnabata: tọọ `CLI_EXTRA_PATHS` na mount host bin directory dị ka naanị ọgụgụ
+4. Ọ bụrụ `installed=true` na `runnable=false`: ahụrụ ọnụọgụ abụọ mana nyocha ahụike dara
 
-### Nkwado Runtime Ngwa Ngwa
+### Nkwado oge ọsọ ọsọ ọsọ
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -493,18 +502,18 @@ Mgbe circuit breaker nke provider nọ na steeti OPEN, a na-egbochi arịrịọ
 
 ---
 
-## Nsogbu Ntụgharị Ọdịyo Ka Ọ Bụrụ Ederede
+## Okwu ndegharị ọdịyo
 
-### Njehie "Unsupported model"
+### mperi "Ụdị anaghị akwado".
 
-- Jiri model id nke akụkụ mbụ ya bụ provider ị nwere credentials maka ya (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` naanị ya chọrọ native Deepgram key.
-- Nyochaa na ejikọrọ provider ahụ na **Dashboard → Providers**
+- Jiri id nlereanya nke akụkụ nke mbụ bụ onye na-eweta ị nwere nzere maka (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), ma ọ bụ nke onye ọzọ ejikọrọ na-edepụtakwara.
+- Chọpụta na ejikọrọ onye na-eweta ya** Dashboard → Ndị na-enye**
 
-### Ntụgharị ederede na-alọghachi n'efu ma ọ bụ daa
+### Ndegharị na-alaghachi efu ma ọ bụ daa
 
-- Lelee ụdị ọdịyo a na-akwado: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Nyochaa na nha faịlụ ahụ nọ n'ime oke provider (ọ na-abụkarị < 25MB)
-- Lelee izi ezi nke API key provider na kaadị provider ahụ
+- Lelee usoro ọdịyo akwadoro: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Nyochaa nha faịlụ dị n'ime oke ndị na-eweta (ọ na-abụkarị < 25MB)
+- Lelee izi ezi igodo API onye na-eweta na kaadị ndị na-eweta
 
 ---
 

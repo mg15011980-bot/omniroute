@@ -225,23 +225,16 @@ iliyounganishwa kwenye `createSSEStream` (open-sse/utils/stream.ts):
 TTFT/ITL/hali ya kukatizwa huingia kwenye `RoutingEvent` (`ttftMs`, `itlMs`) na
 husafirishwa kama sifa za span za GenAI/OmniRoute kupitia sinki ya OTel.
 
-## 4. Uangalizi wa OpenTelemetry / GenAI
+## 4. uangalizi OpenTelemetry / GenAI
 
 Faili: `open-sse/services/routing/otel.ts`
 
-- Kisafirishaji cha OTLP/HTTP JSON kisichotegemea utegemezi mwingine (hutumia `fetch` ya kimataifa, bila
-  SDK ya `@opentelemetry/*`).
-- Span hufuata kanuni za kisemantiki za GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) pamoja na sifa za uelekezaji za
-  OmniRoute (matokeo, hali, ttft, majaribio ya kurudia, njia mbadala).
-- `record()` huingiza tu kwenye bafa yenye kikomo (O(1)); kipima muda cha usuli
-  hutuma kwa `POST {endpoint}/v1/traces` kwa njia isiyosawazishwa. Wakati wa mzigo kupita kiasi,
-  matukio ya zamani zaidi huondolewa (kihesabu cha `dropped`) — kamwe haitoi shinikizo la nyuma kwenye
-  safu ya data.
-- **Imezimwa isipokuwa ikiwa imesanidiwa.** `OMNIROUTE_OTEL_ENDPOINT` (au
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) lazima iwekwe; vinginevyo sinki haisajiliwi
-  na hakuna msimbo wa OTel unaoendeshwa.
+- Kisafirishaji OTLP/HTTP JSON kisicho na utegemezi (hutumia global `fetch`, no `@opentelemetry/*` SDK).
+- Spans hufuata kaida za GenAI za kisemantiki (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) pamoja na sifa za uelekezaji za OmniRoute (matokeo, hadhi, ttft, kujaribu tena, kurudi nyuma).
+- `gen_ai.usage.cache_read.input_tokens` na `gen_ai.usage.cache_creation.input_tokens` ni sehemu ya `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` ni sehemu ya `gen_ai.usage.output_tokens`. Muda huwa nazo tu wakati mtoa huduma anaziripoti.
+- `gen_ai.request.model` ni jina la mfano ambalo mteja alituma, kwa mfano jina la mchanganyiko. `gen_ai.response.model` ndio mfano ambao OmniRoute iliita. `omniroute.combo.name` ndio mchanganyiko ulioelekeza ombi. Majina haya ni sawa na katika logi ya simu OTLP export (`src/lib/logExport/destinations/otlpHttp.ts`).
+- `record()` huingia tu kwenye bafa iliyo na mipaka (O(1)); kipima saa cha mandharinyuma hutiririka kupitia `POST {endpoint}/v1/traces` bila mpangilio. Chini ya upakiaji kupita kiasi matukio ya zamani zaidi hudondoshwa (`dropped` counter) — kamwe usishinikize ndege ya data.
+- **Imezimwa isipokuwa kusanidiwa.** `OMNIROUTE_OTEL_ENDPOINT` (au `OTEL_EXPORTER_OTLP_ENDPOINT`) lazima iwekwe; vinginevyo kuzama haijasajiliwa na nambari ya OTel ya sifuri inaendesha.
 
 ## 5. Ufafanuzi
 

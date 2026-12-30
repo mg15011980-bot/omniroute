@@ -10,24 +10,24 @@
 
 ---
 
-## فہرستِ مضامین
+## مندرجات کا جدول
 
-- [قیمتوں کا مختصر جائزہ](#-pricing-at-a-glance)
-- [استعمال کے حالات](#-use-cases)
+- [ایک نظر میں قیمتوں کا تعین](#-pricing-at-a-glance)
+- [کیسز استعمال کریں۔](#-use-cases)
 - [فراہم کنندہ سیٹ اپ](#-provider-setup)
 - [CLI انضمام](#-cli-integration)
 - [تعیناتی](#-deployment)
 - [دستیاب ماڈلز](#-available-models)
-- [اعلیٰ خصوصیات](#-advanced-features)
-- [خودکار روٹنگ (بلا کنفیگریشن)](#-auto-routing-zero-config)
-- [MCP اور A2A انضمام](#-mcp--a2a-integration)
-- [مہارتوں کا نظام](#-skills-system)
+- [اعلی درجے کی خصوصیات](#-advanced-features)
+- [آٹو روٹنگ (زیرو کنفگ)](#-auto-routing-zero-config)
+- [MCP اور A2A انٹیگریشن](#-mcp--a2a-integration)
+- [ہنر کا نظام](#-skills-system)
 - [میموری سسٹم](#-memory-system)
-- [ویب ہُکس](#-webhooks)
-- [کلاؤڈ ایجنٹس](#-cloud-agents)
-- [پروگرامی انتظام](#-programmatic-management)
+- [ویب ہکس](#-webhooks)
+- [کلاؤڈ ایجنٹس](#️-cloud-agents)
+- [پروگرامیٹک مینجمنٹ](#️-programmatic-management)
 - [اندرونی CLI](#-internal-cli)
-- [ڈیسک ٹاپ ایپلیکیشن (Electron)](#-desktop-application-electron)
+- [ڈیسک ٹاپ ایپلیکیشن (Electron)](#️-desktop-application-electron)
 
 ---
 
@@ -51,7 +51,7 @@
 |                 | Baidu Qianfan     | استعمال کے مطابق ادائیگی | کوئی نہیں                       | ERNIE ماڈلز                 |
 | **💰 کم لاگت**  | GLM-4.7           | $0.6/1M                  | روزانہ صبح 10 بجے               | بجٹ بیک اپ                  |
 |                 | MiniMax M2.1      | $0.2/1M                  | ہر 5 گھنٹے بعد                  | سب سے سستا انتخاب           |
-|                 | Kimi K2           | $9/ماہ مقررہ             | 10M ٹوکنز/ماہ                   | قابلِ پیش گوئی لاگت         |
+|                 | Kimi K2           | $9/ماہ مقررہ             | 10M ٹوکنز/ماہ                   | قابلِ پیش گوئی لاگت          |
 | **🆓 مفت**      | Qoder             | $0                       | فراہم کنندہ کی حدود لاگو ہوں گی | موجودہ کیٹلاگ کی تصدیق کریں |
 |                 | Kiro              | $0                       | ~50 کریڈٹس/ماہ                  | مفت Claude                  |
 
@@ -248,6 +248,8 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 ## 🎨 کومبوس
 
 آپ کومبو کارڈز کو براہ راست دوبارہ ترتیب دے سکتے ہیں۔** ڈیش بورڈ → کومبوس** ہر کارڈ پر ہینڈل گھسیٹ کر۔ آرڈر کو SQLite میں محفوظ کیا جاتا ہے اور دوبارہ لوڈ کرنے پر بحال کیا جاتا ہے۔
+
+بغیر چیٹ کے اہداف کے کامبو کے لیے، اس کا کارڈ ہر غیر خالی صلاحیت والے راستے کے لیے ترتیب کردہ اہداف کی تعداد دکھاتا ہے۔ ترمیم Chat پر کھلتی ہے اگر اس کے اہداف ہیں، یا دوسری صورت میں پہلی ترتیب شدہ صلاحیت پر۔ گائیڈڈ موڈ میں، سٹیپس سٹیج منتخب راستے کے اہداف دکھاتا ہے۔ Steps سے صلاحیتوں کو تبدیل کرنا اس مرحلے کو کھلا رکھتا ہے۔
 
 ### ایک فراہم کنندہ، ماڈل، یا اکاؤنٹ تلاش کریں۔
 
@@ -533,60 +535,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -594,11 +596,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -608,19 +610,19 @@ post_install() {
 
 | متغیر                                          | طے شدہ                                                        | تفصیل                                                                                                                                                 |
 | ---------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                                   | _(آٹو جنریٹڈ)_                                                | JWT پر دستخط کرنے والا خفیہ — پہلی بار خود کار طریقے سے تیار ہوا اور `server.env` پر قائم رہا۔ جب ڈیٹا ڈائرکٹری عارضی ہو تو اسے واضح طور پر سیٹ کریں۔ |
-| `INITIAL_PASSWORD`                             | _(غیر سیٹ)_                                                   | پہلے لاگ ان پاس ورڈ۔ `.env.example` میں خالی ہے، لہذا npm/source انسٹال ایک کے بغیر شروع ہوتا ہے اور آن بورڈنگ وزرڈ اسے طلب کرتا ہے                   |
+| `JWT_SECRET`                                   | _(خود کار طریقے سے تیار کردہ)_                                | JWT پر دستخط کرنے والا خفیہ — پہلی بار خود کار طریقے سے تیار ہوا اور `server.env` پر قائم رہا۔ جب ڈیٹا ڈائرکٹری عارضی ہو تو اسے واضح طور پر سیٹ کریں۔ |
+| `INITIAL_PASSWORD`                             | _(غیر سیٹ)_                                                   | پہلے لاگ ان پاس ورڈ۔ `.env.example` میں خالی ہے، لہذا npm/source انسٹال ایک کے بغیر شروع ہوتا ہے اور آن بورڈنگ وزرڈ اس کے لیے پوچھتا ہے               |
 | `DATA_DIR`                                     | `~/.omniroute`                                                | ڈیٹا ڈائرکٹری (ڈی بی، استعمال، لاگز)                                                                                                                  |
 | `PORT`                                         | فریم ورک ڈیفالٹ                                               | سروس پورٹ (مثال کے طور پر `20128` )                                                                                                                   |
 | `HOSTNAME`                                     | فریم ورک ڈیفالٹ                                               | میزبان کو پابند کریں (Docker ڈیفالٹس `0.0.0.0` پر )                                                                                                   |
 | `NODE_ENV`                                     | رن ٹائم ڈیفالٹ                                                | تعیناتی کے لیے `production` سیٹ کریں۔                                                                                                                 |
-| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                                      | عوامی بنیاد URL ڈیش بورڈ پر آ گیا اور سرور کے سامنے آ گیا (وراثت `BASE_URL` کی جگہ لے لیتا ہے)                                                        |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                                      | عوامی بنیاد URL ڈیش بورڈ پر ظاہر ہوا اور سرور کے سامنے آ گیا (وراثت `BASE_URL` کی جگہ لے لیتا ہے)                                                     |
 | `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                                       | کلاؤڈ سنک اینڈ پوائنٹ بیس URL (لیگیسی `CLOUD_URL` کی جگہ لے لیتا ہے)                                                                                  |
-| `API_KEY_SECRET`                               | _(آٹو جنریٹڈ)_                                                | HMAC سیکریٹ فار جنریٹڈ API کیز — پہلے رن پر خود کار طریقے سے تیار کی گئی اور `server.env` تک برقرار رہی                                               |
+| `API_KEY_SECRET`                               | _(خود کار طریقے سے تیار کردہ)_                                | HMAC سیکریٹ فار جنریٹڈ API کیز — پہلے رن پر خود کار طریقے سے تیار کی گئی اور `server.env` پر برقرار رہی                                               |
 | `REQUIRE_API_KEY`                              | `false`                                                       | `/v1/*` پر Bearer API کلید کو نافذ کریں۔                                                                                                              |
 | `ALLOW_API_KEY_REVEAL`                         | `false`                                                       | تصدیق شدہ ڈیش بورڈ صارفین کو مطالبہ پر مکمل ذخیرہ شدہ API کلیدی اقدار کو ظاہر کرنے کی اجازت دیں۔                                                      |
 | `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                          | کیشڈ پرووائیڈر لمٹس ڈیٹا کے لیے سرور سائیڈ ریفریش کیڈینس؛ UI ریفریش بٹن اب بھی دستی مطابقت پذیری کو متحرک کرتے ہیں۔                                   |
-| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _( `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` کی پیروی کرتا ہے)_ | کیشڈ فراہم کنندہ کے لیے سرور سائیڈ ریفریش کیڈنس API-key (غیر OAuth) کنکشنز پر ڈیٹا کو محدود کرتا ہے۔ unset OAuth وقفہ کی پیروی کرتا ہے۔               |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _( `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` کی پیروی کرتا ہے)_ | کیشڈ فراہم کنندہ کے لیے سرور سائیڈ ریفریش کیڈینس API-key (غیر OAuth) کنکشنز پر ڈیٹا کو محدود کرتا ہے۔ unset OAuth وقفہ کی پیروی کرتا ہے۔              |
 | `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                                       | writes/import/restore سے پہلے خودکار SQLite سنیپ شاٹس کو غیر فعال کریں۔ دستی بیک اپ اب بھی کام کرتے ہیں۔                                              |
 | `APP_LOG_TO_FILE`                              | `true`                                                        | ایپلیکیشن اور آڈٹ لاگ آؤٹ پٹ کو ڈسک پر فعال کرتا ہے۔                                                                                                  |
 | `AUTH_COOKIE_SECURE`                           | `false`                                                       | `Secure` auth کوکی کو مجبور کریں ( HTTPS ریورس پراکسی کے پیچھے)                                                                                       |
@@ -639,9 +641,9 @@ post_install() {
 <details>
 <summary><b>تمام دستیاب ماڈلز دیکھیں</b></summary>
 
-> ذیل کی فہرست `open-sse/config/providerRegistry.ts` سے v3.8.0 کے لیے تیار کی گئی ہے۔ کلاؤڈ کیٹلاگ (Gemini، OpenRouter، وغیرہ) کو مکمل لائیو کیٹلاگ کھلنے کے لیے متحرک طور پر — مطابقت پذیری کی جاتی ہے** ڈیش بورڈ → فراہم کنندگان → [provider] → دستیاب ماڈلز** یا `GET /api/models/catalog` پر کال کریں۔
+> ذیل کی فہرست `open-sse/config/providerRegistry.ts` سے v3.8.0 کے لیے تیار کی گئی ہے۔ کلاؤڈ کیٹلاگ (Gemini، OpenRouter، وغیرہ) کو مکمل لائیو کیٹلاگ کھلنے کے لیے متحرک طور پر — مطابقت پذیری کی جاتی ہے** ڈیش بورڈ → فراہم کرنے والے → [provider] → دستیاب ماڈلز** یا `GET /api/models/catalog` پر کال کریں۔
 >
-> اگر فراہم کنندہ کی بلٹ ان لسٹ بڑھ گئی ہے تو استعمال کریں۔** /ماڈلز سے درآمد کریں۔** اس صفحہ پر (یا فعال کریں۔** خودکار مطابقت پذیری** ) براہ راست اپ اسٹریم کیٹلاگ کو کھینچنے کے لیے۔ اس کی تصدیق LLM7.io (`gemini-3.1-flash-lite`) اور UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) کے لیے v3.8.50 میں کی گئی تھی۔ اسی ٹیسٹ پاس کے دوران پولینیشن کی گمنام رسائی اپ اسٹریم تک محدود رہی۔
+> اگر فراہم کنندہ کی بلٹ ان لسٹ بڑھ گئی ہے تو استعمال کریں۔** /models سے درآمد کریں۔** اس صفحہ پر (یا فعال کریں۔** خودکار مطابقت پذیری** ) براہ راست اپ اسٹریم کیٹلاگ کو کھینچنے کے لیے۔ اس کی تصدیق LLM7.io (`gemini-3.1-flash-lite`) اور UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) کے لیے v3.8.50 میں کی گئی تھی۔ اسی ٹیسٹ پاس کے دوران پولینیشن کی گمنام رسائی اپ اسٹریم تک محدود رہی۔
 
 **Claude کوڈ (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
@@ -685,7 +687,7 @@ post_install() {
 
 **Gemini (Google کلاؤڈ `gemini/`)** : Google — کوئی جامد فہرست سے لائیو فی API کلید کی مطابقت پذیری۔ اندر ایک کلید جوڑیں۔** ڈیش بورڈ → فراہم کرنے والے** پھر استعمال کریں** دستیاب ماڈلز** موجودہ کیٹلاگ درآمد کرنے کے لیے (جیسے `gemini/gemini-3-pro`، `gemini/gemini-3-flash`)۔
 
-#### Vertex AI ایپلیکیشن ڈیفالٹ اسناد کے ساتھ
+### Vertex AI ایپلیکیشن ڈیفالٹ اسناد کے ساتھ
 
 ADC بطور ڈیفالٹ آف ہے۔ پہلے سرور پر `OMNIROUTE_VERTEX_ADC=true` سیٹ کریں: یہ بغیر کلیدی ورٹیکس کنکشن کو OmniRoute میزبان کی اپنی Google کلاؤڈ شناخت استعمال کرنے دیتا ہے۔
 
@@ -735,7 +737,7 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 ### اپنی مرضی کے پیغامات کے اختتامی نقطہ کے ساتھ بلٹ ان Anthropic
 
-بلٹ ان بھیجنے کے لیے**Anthropic** گیٹ وے کے ذریعے API کلیدی کنکشن، کنکشن میں ترمیم کریں، منتخب کریں۔** ایڈوانسڈ: اوور رائیڈ بیس URL** ، اور گیٹ وے کے مکمل پیغامات کا اختتامی نقطہ داخل کریں، مثال کے طور پر `https://gateway.example/v1/messages?deployment=blue`۔ OmniRoute اس URL درخواستوں اور کنکشن چیک کے لیے استعمال کرتا ہے۔ یہ صرف اس وقت `beta=true` اضافہ کرتا ہے جب استفسار میں کوئی `beta` پیرامیٹر نہ ہو اور بقیہ استفسار کو تحریری طور پر چھوڑ دیا جائے، اس لیے دستخط شدہ URL کام کرتا رہتا ہے۔ ایک URL جو تجزیہ نہیں کرتا ہے، یا جو `http` یا `https` نہیں ہے، `api.anthropic.com` پر واپس آنے کے بجائے درخواست کو ناکام بنا دیتا ہے۔
+بلٹ ان بھیجنے کے لیے**Anthropic** گیٹ وے کے ذریعے API کلیدی کنکشن، کنکشن میں ترمیم کریں، منتخب کریں۔** ایڈوانسڈ: اوور رائیڈ بیس URL** ، اور گیٹ وے کے مکمل پیغامات کا اختتامی نقطہ داخل کریں، مثال کے طور پر `https://gateway.example/v1/messages?deployment=blue`۔ OmniRoute اس URL درخواستوں اور کنکشن چیک کے لیے استعمال کرتا ہے۔ یہ صرف اس وقت `beta=true` اضافہ کرتا ہے جب استفسار میں کوئی `beta` پیرامیٹر نہ ہو اور بقیہ استفسار کو تحریری طور پر چھوڑ دیا جائے، لہذا دستخط شدہ URL کام کرتا رہتا ہے۔ ایک URL جو تجزیہ نہیں کرتا ہے، یا جو `http` یا `https` نہیں ہے، `api.anthropic.com` پر واپس آنے کے بجائے درخواست کو ناکام بنا دیتا ہے۔
 
 اختتامی نقطہ صرف API کیز پر لاگو ہوتا ہے۔ اس کنکشن پر ایک Claude OAuth ٹوکن (`sk-ant-oat…`) Anthropic کا اپنا اختتامی نقطہ رکھتا ہے۔ سیٹ اپ ٹوکنز Claude کوڈ فراہم کنندہ سے تعلق رکھتے ہیں، [`claude setup-token` ٹوکن کے ساتھ Claude کوڈ](../providers/CLAUDE_CODE_SETUP_TOKEN.md) دیکھیں۔
 
@@ -745,16 +747,16 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 1. **فراہم کنندگان → شامل کریں OpenAI ہم آہنگ** .
 2. **نام** : نوڈ کے لیے ایک ڈسپلے لیبل۔
-3. **سابقہ** : روٹنگ کا نام۔ کلائنٹ ماڈلز کو `<prefix>/<model>` کہتے ہیں، اس لیے `mygw` سابقہ والا نوڈ `mygw/gpt-4o-mini` خدمت کرتا ہے۔ مطلوبہ؛ کردار کی کوئی پابندی نہیں ہے۔
-4. **API قسم** : گیٹ وے کی طرف سے اختتامی نقطہ فیملی (چیٹ کی تکمیل، جوابات، ایمبیڈنگز، آڈیو، تصاویر)۔
-5. **بنیاد URL** : API جڑ، `/v1` تک اور اس سمیت (مثال کے طور پر `https://gateway.example.com/v1`)، مکمل `/chat/completions` راستہ نہیں۔ غیر معیاری راستوں والے گیٹ ویز ان کے نیچے سیٹ کرتے ہیں۔** اعلی درجے کی ترتیبات** (چیٹ کا راستہ، ماڈل کا راستہ)۔
+3. **سابقہ** : روٹنگ کا نام۔ کلائنٹ ماڈلز کو `<prefix>/<model>` کہتے ہیں، اس لیے `mygw` کا ایک نوڈ `mygw/gpt-4o-mini` پیش کرتا ہے۔ مطلوبہ؛ کردار کی کوئی پابندی نہیں ہے۔
+4. **API قسم** : گیٹ وے کی طرف سے انجام پانے والا اینڈ پوائنٹ فیملی (چیٹ کی تکمیل، جوابات، ایمبیڈنگز، آڈیو، تصاویر)۔
+5. **بنیاد URL** : API جڑ، `/v1` تک اور اس میں شامل ہے (مثال کے طور پر `https://gateway.example.com/v1`)، مکمل `/chat/completions` راستہ نہیں۔ غیر معیاری راستوں والے گیٹ ویز ان کے نیچے سیٹ کرتے ہیں۔** اعلی درجے کی ترتیبات** (چیٹ کا راستہ، ماڈل کا راستہ)۔
 6. دی**API کلید (چیک کے لیے)** فیلڈ صرف کنکشن کی جانچ کرتا ہے۔ نوڈ بنانے کے بعد اسے کھولیں اور استعمال کریں۔** کنکشن شامل کریں۔** اس کلید کو ذخیرہ کرنے کے لیے جو درخواستیں استعمال کریں گی۔
 
 نوڈ کو `openai-compatible-<apiType>-<uuid>` فارم کی اندرونی شناخت ملتی ہے۔ آپ کو اسے کبھی بھی ٹائپ کرنے کی ضرورت نہیں ہے، سابقہ عوامی نام ہے۔
 
 #### محفوظ سابقے
 
-ایک سابقہ کسی بلٹ ان فراہم کنندہ (مثال کے طور پر `openai`، `cf`) کی id یا عرف نہیں ہو سکتا اور نہ ہی ریٹائرڈ فراہم کنندہ کی id۔ ماڈل ریزولور حسب ضرورت نوڈس سے پہلے بلٹ ان آئی ڈیز اور عرفی ناموں کو چیک کرتا ہے، لہذا ان میں سے ایک سابقہ استعمال کرنے والا نوڈ کبھی بھی ٹریفک حاصل نہیں کرے گا: `<prefix>/model` اس کے بجائے بلٹ ان فراہم کنندہ کے پاس جائے گا، یا اگر وہ فراہم کنندہ ریٹائر ہو گیا تھا تو وہ بند ہو جائے گا۔ اس طرح کے سابقہ کے ساتھ نوڈ بنانا یا ترمیم کرنا اس کے ساتھ مسترد کر دیا جاتا ہے:
+ایک سابقہ کسی بلٹ ان فراہم کنندہ (مثال کے طور پر `openai`، `cf`) کی id یا عرف نہیں ہو سکتا اور نہ ہی ریٹائرڈ فراہم کنندہ کی id۔ ماڈل ریزولور حسب ضرورت نوڈس سے پہلے بلٹ ان آئی ڈیز اور عرفی ناموں کو چیک کرتا ہے، لہذا ان میں سے ایک سابقہ استعمال کرنے والا نوڈ کبھی بھی ٹریفک حاصل نہیں کرے گا: `<prefix>/model` اس کے بجائے بلٹ ان فراہم کنندہ کے پاس جائے گا، یا اگر وہ فراہم کنندہ ریٹائر ہو گیا تھا تو وہ بند ہو جائے گا۔ اس طرح کے سابقے کے ساتھ نوڈ بنانا یا اس میں ترمیم کرنا اس کے ساتھ مسترد کر دیا جاتا ہے:
 
 ```text
 prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
@@ -768,7 +770,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 - `toolNameMaxLength` (انٹیجر، 1–1024) — OpenAI چیٹ فارمیٹ کے موافق کنکشن کے لیے جن کا گیٹ وے لمبے ٹول کے ناموں کو مسترد کرتا ہے۔ لمبے ناموں کو مختصر عرف کے طور پر بھیجا جاتا ہے اور جواب میں بحال کیا جاتا ہے۔ OpenAI, Azure OpenAI, Azure AI Foundry , Mistral, NVIDIA, OpenCode Zen/Go اور Muse Code پہلے سے ہی 64 حروف سے زیادہ عرفی نام بغیر کسی ترتیب کے۔ کنکشن ویلیو Azure OpenAI / Azure AI فاؤنڈری ڈیفالٹ (ایک سخت گیٹ وے کے پیچھے ایک Azure کنکشن) کی جگہ لے لیتا ہے اور حسب ضرورت مطابقت پذیر نوڈ کی حد مقرر کرتا ہے۔ OpenAI، Mistral، NVIDIA، OpenCode Zen/Go اور Muse Code اپنی رجسٹری کی حد کو برقرار رکھتے ہیں اور اسے نظر انداز کرتے ہیں۔
 - `quotaEndpoint` — گیٹ وے کا quota/credits اختتامی نقطہ، ڈیش بورڈ کوٹہ پٹی اور کوٹہ سے آگاہ روٹنگ کے لیے پڑھیں۔ OpenAI- اور Anthropic-compatible کنکشن دونوں پر کام کرتا ہے۔ مکمل شکل `open-sse/services/usage/openaiCompatible.ts` میں دستاویزی ہے۔
-- `cache.cacheControlPassthrough`: اوپن اے آئی فارمیٹ کی درخواستوں میں کلائنٹ `cache_control` مارکر رکھنے کے لیے اسے `"openai-format"` پر سیٹ کریں، اپ اسٹریم کے لیے جو انہیں قبول کرتے ہیں جیسے کہ LiteLLM یا Anthropic-compatible proxies۔ یہ بطور ڈیفالٹ آف ہے۔ اوپن اے آئی سے مطابقت رکھنے والے کنکشنز بھی اسے ڈیش بورڈ میں رکھتے ہیں۔** کیشے کنٹرول پاس تھرو** کنکشن شامل کریں اور ترمیم کریں ڈائیلاگ میں۔ یہ اختیار خود ہی کافی نہیں ہے۔ کے ساتھ** کلائنٹ کیشے کنٹرول** خودکار (پہلے سے طے شدہ) پر، مارکر صرف Claude کوڈ کی درخواستوں کے لیے رکھے جاتے ہیں، اور صرف اس صورت میں جب کنکشن بھی `cache.supportsPromptCaching` کو `true` پر سیٹ کرتا ہے، جیسا کہ ذیل کی مثال میں ہے۔ انہیں ہر کلائنٹ کے لیے رکھنے کے لیے، منتخب کریں۔** ہمیشہ محفوظ رکھیں** اس کے بجائے `PUT` پوری `cache` آبجیکٹ کی جگہ لے لیتا ہے، لہذا دونوں کیز بھیجیں۔
+- `cache.cacheControlPassthrough`: اوپن اے آئی فارمیٹ کی درخواستوں میں کلائنٹ `cache_control` مارکر رکھنے کے لیے اسے `"openai-format"` پر سیٹ کریں، اپ اسٹریم کے لیے جو انہیں قبول کرتے ہیں جیسے کہ LiteLLM یا Anthropic-compatible proxies۔ یہ بطور ڈیفالٹ آف ہے۔ اوپن اے آئی سے مطابقت رکھنے والے کنکشنز بھی اسے ڈیش بورڈ میں رکھتے ہیں۔** کیشے کنٹرول پاس تھرو** کنکشن شامل کریں اور ترمیم کریں ڈائیلاگ میں۔ یہ اختیار خود ہی کافی نہیں ہے۔ کے ساتھ** کلائنٹ کیشے کنٹرول** خودکار (پہلے سے طے شدہ) پر، مارکر صرف اس وقت رکھے جاتے ہیں جب کنکشن بھی `cache.supportsPromptCaching` کو `true` پر سیٹ کرتا ہے، جیسا کہ ذیل کی مثال میں ہے۔ انہیں اس کلید کے بغیر رکھنے کے لیے، پاس تھرو کو آن چھوڑ کر سیٹ کریں۔** کلائنٹ کیشے کنٹرول** کو** ہمیشہ محفوظ رکھیں** . `PUT` پوری `cache` آبجیکٹ کی جگہ لے لیتا ہے، لہذا دونوں کیز بھیجیں۔
 
 ```json
 {
@@ -786,7 +788,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 ### زنجیروں میں OmniRoute
 
-ایک اور OmniRoute گیٹ وے کو بطور a شامل کیا جا سکتا ہے۔** اپنی مرضی کے مطابق اوپن اے آئی سے مطابقت رکھتا ہے۔** فراہم کنندہ ہم مرتبہ کی `/v1` بیس URL اور ایک وقف شدہ، کم از کم استحقاق والی API کلید استعمال کریں۔
+ایک اور OmniRoute گیٹ وے کو بطور a شامل کیا جا سکتا ہے۔** اپنی مرضی کے مطابق OpenAI سے مطابقت رکھتا ہے۔** فراہم کنندہ ہم مرتبہ کی `/v1` بیس URL اور ایک وقف شدہ، کم از کم استحقاق والی API کلید استعمال کریں۔
 
 باہمی یا ملٹی ہاپ چینز کے لیے، ہر گیٹ وے پر آپٹ ان لوپ گارڈ کو فعال کریں:
 
@@ -804,7 +806,7 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-صرف واضح طور پر اجازت یافتہ پیر URL کو بھیجی گئی درخواستیں `X-OmniRoute-Peer-Trace` ہیڈر وصول کرتی ہیں۔ ایک گیٹ وے HTTP `508 Loop Detected` کے ساتھ بار بار ہونے والے ID یا ختم شدہ ہاپ بجٹ کو مسترد کرتا ہے۔ عام اپ اسٹریم فراہم کنندگان کو کوئی ہم مرتبہ میٹا ڈیٹا موصول نہیں ہوتا ہے۔
+صرف واضح طور پر اجازت یافتہ پیر URL کو بھیجی گئی درخواستیں `X-OmniRoute-Peer-Trace` ہیڈر وصول کرتی ہیں۔ ایک گیٹ وے HTTP `508 Loop Detected` کے ساتھ بار بار ہونے والے ID یا ختم شدہ ہاپ بجٹ کو مسترد کرتا ہے۔ عام اپ اسٹریم فراہم کنندگان کو کوئی ہم مرتبہ میٹا ڈیٹا نہیں ملتا ہے۔
 
 پیر چیننگ ڈیٹا بیس کی نقل یا میزبان فیل اوور نہیں ہے۔ ہر گیٹ وے آزاد SQLite سٹیٹ، کیشز، ریٹ کاؤنٹرز، اور سیشنز رکھتا ہے۔ active/passive یا active/active دستیابی کے لیے ہیلتھ چیک شدہ ریورس پراکسی یا کلائنٹ فیل اوور کا استعمال کریں، اور کبھی بھی ایک SQLite ڈیٹا بیس کو ایک سے زیادہ چلنے والے OmniRoute مثالوں میں نہ لگائیں۔
 
@@ -860,13 +862,13 @@ curl http://localhost:20128/api/models/catalog
 - OmniRoute یا کنٹینر دوبارہ شروع ہونے کے بعد فوری سرنگیں خود بخود بحال نہیں ہوتی ہیں۔ ضرورت پڑنے پر انہیں ڈیش بورڈ سے دوبارہ فعال کریں۔
 - ٹنل URLs عارضی ہیں اور جب بھی آپ سرنگ کو stop/start تو بدل جاتے ہیں۔
 - بند کنٹینرز میں شور مچانے والے QUIC UDP بفر وارننگ سے بچنے کے لیے HTTP/2 ٹرانسپورٹ کے لیے مینیجڈ کوئیک ٹنل ڈیفالٹ
-- `CLOUDFLARED_PROTOCOL=quic` یا `auto` سیٹ کریں اگر آپ منظم ٹرانسپورٹ کے انتخاب کو اوور رائڈ کرنا چاہتے ہیں۔
+- `CLOUDFLARED_PROTOCOL=quic` یا `auto` سیٹ کریں اگر آپ منظم نقل و حمل کے انتخاب کو اوور رائڈ کرنا چاہتے ہیں۔
 - `CLOUDFLARED_BIN` سیٹ کریں اگر آپ مینیجڈ ڈاؤن لوڈ کی بجائے پہلے سے انسٹال شدہ `cloudflared` بائنری استعمال کرنا چاہتے ہیں
 - Cloudflare کوئیک ٹنل، Tailscale فنل، اور ngrok ٹنل پینل کو دکھایا یا چھپایا جا سکتا ہے** ترتیبات → ظاہری شکل** . پینل کو چھپانے سے چلتی ہوئی سرنگ نہیں رکتی۔
 
 ### LLM گیٹ وے انٹیلی جنس (فیز 9)
 
-- **سیمنٹک کیشے** — آٹو کیچز نان اسٹریمنگ، درجہ حرارت = 0 جوابات ( `X-OmniRoute-No-Cache: true` کے ساتھ بائی پاس کریں)
+- **سیمنٹک کیشے** — آٹو کیچز نان سٹریمنگ، درجہ حرارت = 0 جوابات ( `X-OmniRoute-No-Cache: true` کے ساتھ بائی پاس کریں)
 - **Idempotency کی درخواست کریں۔** — درخواستوں کو 5s کے اندر `Idempotency-Key` یا `X-Request-Id` ہیڈر کے ذریعے نقل کرتا ہے
 - **پیشرفت سے باخبر رہنا** — آپٹ ان SSE `event: progress` ایونٹس `X-OmniRoute-Progress: true` ہیڈر کے ذریعے
 
@@ -893,16 +895,16 @@ curl http://localhost:20128/api/models/catalog
 
 ### روٹنگ کی حکمت عملی
 
-کے ذریعے ترتیب دیں۔** ڈیش بورڈ → سیٹنگز → روٹنگ** . ڈیش بورڈ سب سے زیادہ استعمال ہونے والی چھ حکمت عملیوں کو ظاہر کرتا ہے۔ combos اور آٹو راؤٹر اندرونی طور پر وسیع سیٹ کو سپورٹ کرتے ہیں۔
+کے ذریعے ترتیب دیں۔** ڈیش بورڈ → سیٹنگز → روٹنگ** . ڈیش بورڈ سب سے زیادہ استعمال ہونے والی چھ حکمت عملیوں کو ظاہر کرتا ہے۔ combos اور آٹو راؤٹر اندرونی طور پر ایک وسیع سیٹ کو سپورٹ کرتے ہیں۔
 
 **ڈیش بورڈ سے نظر آنے والی حکمت عملی (اکاؤنٹ لیول روٹنگ):**
 
 | حکمت عملی                   | تفصیل                                                                                                           |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | **پہلے بھریں۔**             | اکاؤنٹس کو ترجیحی ترتیب میں استعمال کرتا ہے — پرائمری اکاؤنٹ دستیاب نہ ہونے تک تمام درخواستوں کو ہینڈل کرتا ہے۔ |
-| **راؤنڈ رابن**              | ایک قابل ترتیب چسپاں حد کے ساتھ تمام اکاؤنٹس کے ذریعے سائیکل (پہلے سے طے شدہ: فی اکاؤنٹ 3 کالز)                 |
+| **راؤنڈ رابن**              | قابل ترتیب چسپاں حد کے ساتھ تمام اکاؤنٹس کے ذریعے چکر لگانا (پہلے سے طے شدہ: فی اکاؤنٹ 3 کالز)                  |
 | **P2C (دو انتخاب کی طاقت)** | صحت کے بارے میں آگاہی کے ساتھ 2 بے ترتیب اکاؤنٹس اور صحت مند ایک — بوجھ کو متوازن کرنے کے راستے چنتا ہے         |
-| **بے ترتیب**                | Fisher-Yates شفل کا استعمال کرتے ہوئے ہر درخواست کے لیے تصادفی طور پر ایک اکاؤنٹ منتخب کرتا ہے۔                 |
+| **بے ترتیب**                | Fisher-Yates شفل کا استعمال کرتے ہوئے تصادفی طور پر ہر درخواست کے لیے ایک اکاؤنٹ منتخب کرتا ہے۔                 |
 | **سب سے کم استعمال شدہ**    | سب سے پرانے `lastUsedAt` ٹائم اسٹیمپ والے اکاؤنٹ کے راستے، ٹریفک کو یکساں طور پر تقسیم کرتے ہیں۔                |
 | **لاگت آپٹمائزڈ**           | سب سے کم ترجیحی قیمت کے ساتھ اکاؤنٹ کے راستے، سب سے کم قیمت فراہم کرنے والوں کے لیے بہتر                        |
 
@@ -991,7 +993,7 @@ curl -X POST http://localhost:20128/api/combos \
 
 #### 2. فری ٹائر آٹو فیل اوور کومبو
 
-API لاگت کے بغیر اپ ٹائم کو زیادہ سے زیادہ کرنے کے لیے متعدد فری ٹائر اور کیلیس فراہم کنندگان کو زنجیروں میں ڈالتا ہے۔
+API لاگت کے بغیر اپ ٹائم کو زیادہ سے زیادہ کرنے کے لیے متعدد فری ٹائر اور کیلیس فراہم کنندگان کی زنجیریں۔
 
 - **حکمت عملی** : `Least Used` یا `Round Robin` (کوٹے میں بوجھ تقسیم کرتا ہے)
 - **ماڈلز** :
@@ -1024,12 +1026,12 @@ omniroute combo create free-stack \
 
 OmniRoute پانچ اجزاء کے ساتھ فراہم کنندہ کی سطح کی لچک کو نافذ کرتا ہے:
 
-1. **قطار اور پیکنگ کی درخواست کریں۔** — سسٹم کی سطح کی درخواست کی تشکیل:
+1. **قطار اور پیسنگ کی درخواست کریں۔** — سسٹم کی سطح کی درخواست کی تشکیل:
    - **درخواستیں فی منٹ (RPM)** — فی منٹ فی اکاؤنٹ زیادہ سے زیادہ درخواستیں۔
    - **درخواستوں کے درمیان کم سے کم وقت** — درخواستوں کے درمیان ملی سیکنڈ میں کم از کم فرق
    - **زیادہ سے زیادہ سمورتی درخواستیں۔** — فی اکاؤنٹ زیادہ سے زیادہ بیک وقت درخواستیں۔
 
-2. **کنکشن کولڈاؤن** دوبارہ قابل کوشش ناکامیوں کے بعد ایک کنکشن کے لیے — فی تصنیف قسم کی ترتیب:
+2. **کنکشن کولڈاؤن** دوبارہ کوشش کے قابل ناکامیوں کے بعد ایک کنکشن کے لیے — فی تصنیف قسم کی ترتیب:
    - **بیس کولڈاؤن** دوبارہ کوشش کے قابل اپ اسٹریم ناکامیوں کے لیے — ڈیفالٹ کول ڈاؤن ونڈو
    - **اپ اسٹریم دوبارہ کوشش کرنے کے اشارے استعمال کریں۔** — آنرز مستند `Retry-After` یا ری سیٹ اشارے فراہم کرنے پر
    - **میکس بیک آف اسٹیپس** — بار بار ناکامیوں کے لیے زیادہ سے زیادہ ایکسپونینشل بیک آف لیول
@@ -1039,7 +1041,7 @@ OmniRoute پانچ اجزاء کے ساتھ فراہم کنندہ کی سطح ک
    - **ٹائم آؤٹ ری سیٹ کریں۔** فراہم کنندہ کا دوبارہ ٹیسٹ کرنے سے پہلے — ٹائم ونڈو
    - **CLOSED** (صحت مند) — درخواستیں معمول کے مطابق چلتی ہیں۔
    - **DEGRADED** — درخواستیں اب بھی جاری رہتی ہیں جب کہ بلند ناکامیوں کا سراغ لگایا جاتا ہے۔
-   - **OPEN** — فراہم کنندہ کو بار بار ناکامی کے بعد عارضی طور پر بلاک کر دیا جاتا ہے۔
+   - **OPEN** — فراہم کنندہ کو بار بار ناکامی کے بعد عارضی طور پر بلاک کر دیا گیا ہے۔
    - **HALF_OPEN** — ٹیسٹنگ اگر فراہم کنندہ صحت یاب ہو گیا ہے۔
 
    کنکشن کے دائرہ کار میں `429` شرح کی حدیں برقرار ہیں۔** کنکشن کولڈاؤن** اور فراہم کنندہ بریکر کی طرف شمار نہ کریں۔
@@ -1048,7 +1050,7 @@ OmniRoute پانچ اجزاء کے ساتھ فراہم کنندہ کی سطح ک
 
 4. **کولڈاؤن کا انتظار کریں۔** — اگر ہر امیدوار کنکشن پہلے سے ہی ٹھنڈا ہو رہا ہے تو، OmniRoute جلد سے جلد کول ڈاؤن کا انتظار کر سکتا ہے اور اسی کلائنٹ کی درخواست کو خود بخود دوبارہ آزما سکتا ہے۔
 
-5. **ریٹ لمیٹ آٹو ڈیٹیکشن** — جب اپ اسٹریم فراہم کنندگان واضح انتظار کی ونڈوز واپس کرتے ہیں، تو سیٹنگ فعال ہونے پر وہ اشارے مقامی کنکشن کولڈاؤن کو اوور رائیڈ کر دیتے ہیں۔
+5. **ریٹ لمیٹ آٹو ڈیٹیکشن** — جب اپ اسٹریم فراہم کنندگان واضح انتظار کی ونڈوز واپس کرتے ہیں، تو ترتیب فعال ہونے پر وہ اشارے مقامی کنکشن کولڈاؤن کو اوور رائیڈ کر دیتے ہیں۔
 
 **پرو ٹپ:** استعمال کریں۔** صحت** بندش کے بعد لائیو فراہم کنندہ بریکرز کا معائنہ اور دوبارہ ترتیب دینے کے لیے صفحہ۔ لچکدار صفحہ صرف ترتیب کو تبدیل کرتا ہے۔
 
@@ -1084,7 +1086,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 - مشینوں کے درمیان OmniRoute منتقل کریں۔
 - ڈیزاسٹر ریکوری کے لیے بیرونی بیک اپ بنائیں
-- ٹیم ممبران کے درمیان کنفیگریشنز کا اشتراک کریں (تمام → شیئر آرکائیو کو ایکسپورٹ کریں)
+- ٹیم کے اراکین کے درمیان کنفیگریشنز کا اشتراک کریں (تمام → شیئر آرکائیو برآمد کریں)
 
 ---
 
@@ -1099,7 +1101,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | **AI**           | سوچنے والا بجٹ (پاس تھرو / آٹو پٹی / کسٹم / انکولی — دیکھیں [THINKING_BUDGET.md](./THINKING_BUDGET.md) ) , گلوبل سسٹم پرامپٹ، پرامپٹ کیشے کے اعدادوشمار                 |
 | **سیکورٹی**      | Login/Password ترتیبات، IP رسائی کنٹرول، `/models` کے لیے API auth، فراہم کنندہ کو بلاک کرنا، فوری انجیکشن گارڈ                                                         |
 | **روٹنگ**        | عالمی روٹنگ حکمت عملی (پھریں پہلے / راؤنڈ رابن / P2C / بے ترتیب / سب سے کم استعمال شدہ / لاگت کو بہتر بنایا گیا)، وائلڈ کارڈ ماڈل عرفی نام، فال بیک چینز، کومبو ڈیفالٹس |
-| **لچک**          | قطار، کنکشن کولڈاؤن، پرووائیڈر بریکر کنفیگریشن، اور انتظار کے لیے ٹھنڈا رویہ کی درخواست کریں۔                                                                           |
+| **لچک**          | قطار، کنکشن کولڈاؤن، پرووائیڈر بریکر کنفگ، اور انتظار کے لیے ٹھنڈا رویہ کی درخواست کریں۔                                                                                |
 | **اعلی درجے کی** | گلوبل پراکسی کنفیگریشن (HTTP/SOCKS5)، فی فراہم کنندہ پراکسی اوور رائیڈز                                                                                                 |
 
 جنرل اب صرف پڑھنے کے لیے لاگنگ اور کیشے نوٹس کی نقل نہیں کرتا ہے۔ ڈیٹا بیس کی برقراری اور اصلاح کی ترتیبات `/api/settings/database` کے ذریعے برقرار رہتی ہیں۔ دستی کیشے صاف کرنے میں `DELETE /api/cache` استعمال ہوتا ہے۔ درخواست اور پراکسی لاگ قطار کیپس کو `CALL_LOGS_TABLE_MAX_ROWS` اور `PROXY_LOGS_TABLE_MAX_ROWS` کے ذریعے کنٹرول کیا جاتا ہے۔
@@ -1142,10 +1144,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` ڈیپگرام کا مقامی راستہ ہے اور اسے ڈیپگرام API کلید کی ضرورت ہے۔ اگر صرف OpenRouter کو کنفیگر کیا گیا ہے تو `openrouter/deepgram/nova-3` استعمال کریں۔
+سابقہ فراہم کنندہ کو چنتا ہے۔ جب اس فراہم کنندہ کے پاس کوئی کلید نہیں ہوتی ہے، تو درخواست پہلے منسلک فراہم کنندہ کے پاس جاتی ہے جو ایک ہی ماڈل کی فہرست دیتا ہے، لہذا `deepgram/nova-3` OpenRouter سے گزرتا ہے اگر صرف OpenRouter کے پاس کلید ہو۔
 
 **تقریر سے متن (نقل)** فراہم کنندگان:
 
@@ -1156,6 +1158,10 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` (طوطا، کینری)
 - `huggingface/` (سرگوشی کی مختلف حالتیں)
 - `qwen/`
+- `lemonfox/` (سرگوشی large-v3)
+- `speechflow/` (آڈیو کو انگریزی کے طور پر پڑھتا ہے جب تک کہ درخواست کسی زبان کا نام نہ لے)
+- `voicegain/` (آڈیو کے 60 سیکنڈ تک)
+- `google-cloud-speech/` (تقریباً ایک منٹ کی آڈیو، اور کوئی MP3 نہیں)
 
 **ٹیکسٹ ٹو اسپیچ (`POST /v1/audio/speech`)** فراہم کنندگان:
 
@@ -1167,12 +1173,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` ( `tts-ai/kokoro` کے علاوہ ہر ماڈل کو درخواست میں `voice` کی ضرورت ہے)
 
 ٹرانسکرپشن کے لیے معاون آڈیو فارمیٹس: `mp3`، `wav`، `m4a`، `flac`، `ogg`، `webm`۔ TTS آؤٹ پٹ فارمیٹس فراہم کنندہ (mp3، wav، opus، pcm، mulaw) پر منحصر ہیں۔
 
@@ -1220,15 +1228,15 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 OmniRoute بحری جہاز a** سکور سے چلنے والا آٹو راؤٹر** جو ہر منسلک فراہم کنندہ میں ہر درخواست کے لیے بہترین ماڈل منتخب کرتا ہے — no combo برقرار رکھنے کے لیے۔ صرف `auto/*` سابقے میں سے ایک کے ساتھ درخواست بھیجیں اور OmniRoute پرواز پر ایک ورچوئل کومبو جمع کرے گا، امیدواروں کو تاخیر، لاگت، کامیابی کی شرح، سیاق و سباق کے مطابق، کام کے لیے ماڈل فٹنس، حالیہ ناکامیاں، کوٹہ، اور سرکٹ بریکر حالت پر اسکور کرے گا۔
 
-| سابقہ          | کے لیے بہتر بناتا ہے۔                                                                                                                        |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`         | متوازن ڈیفالٹ ( تاخیر × لاگت × کامیابی کی شرح)                                                                                               |
-| `auto/coding`  | کوڈنگ کے کام: Claude، GPT-5، GLM، Kimi، Qwen Coder، DeepSeek کوڈر کو ترجیح دیتے ہیں                                                          |
-| `auto/cheap`   | کم ترین $/token، زیادہ تاخیر قبول کرتا ہے۔                                                                                                   |
-| `auto/fast`    | سب سے کم تاخیر، لاگت کو نظر انداز کرتا ہے۔                                                                                                   |
+| سابقہ          | کے لیے بہتر بناتا ہے۔                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | متوازن ڈیفالٹ ( تاخیر × لاگت × کامیابی کی شرح)                                                                                              |
+| `auto/coding`  | کوڈنگ کے کام: Claude، GPT-5، GLM، Kimi، Qwen Coder، DeepSeek کوڈر کو ترجیح دیتے ہیں                                                         |
+| `auto/cheap`   | کم ترین $/token، زیادہ تاخیر قبول کرتا ہے۔                                                                                                  |
+| `auto/fast`    | سب سے کم تاخیر، لاگت کو نظر انداز کرتا ہے۔                                                                                                  |
 | `auto/offline` | کوٹہ اور ریٹ لِمٹ ہیڈ روم (`offline-friendly` پیک) کی حمایت کرتا ہے۔ صرف مقامی نہیں: درخواستیں اب بھی آپ کے منسلک فراہم کنندگان کو جاتی ہیں۔ |
-| `auto/smart`   | استدلال کا معیار پہلے (Opus, GPT-5 xhigh, R1, GLM 5.1 استدلال)                                                                               |
-| `auto/lkgp`    | "آخری معروف اچھا فراہم کنندہ" — آخری کامیاب فراہم کنندہ کو پن کرتا ہے، پھر قواعد پر واپس آتا ہے                                              |
+| `auto/smart`   | استدلال کا معیار پہلے (Opus, GPT-5 xhigh, R1, GLM 5.1 استدلال)                                                                              |
+| `auto/lkgp`    | "آخری معروف اچھا فراہم کنندہ" — آخری کامیاب فراہم کنندہ کو پن کرتا ہے، پھر قواعد پر واپس آتا ہے                                             |
 
 مثال:
 
@@ -1247,19 +1255,19 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## 🔌 MCP اور A2A انضمام
+## 🔌 MCP اور A2A انٹیگریشن
 
-OmniRoute بیک وقت ایک **MCP سرور** (Model Context Protocol) اور ایک **A2A سرور** (Agent-to-Agent JSON-RPC 2.0) ہے۔ کوئی بھی MCP سے مطابقت رکھنے والا IDE یا ایجنٹ ہوسٹ براہِ راست OmniRoute ٹولز کو کال کر سکتا ہے — کسی اضافی ریپر کی ضرورت نہیں۔
+OmniRoute دونوں ایک ہے۔**MCP سرور** (ماڈل سیاق و سباق پروٹوکول) اور ایک**A2A سرور** (ایجنٹ سے ایجنٹ JSON-RPC 2.0)۔ کوئی بھی MCP سے مطابقت رکھنے والا IDE یا ایجنٹ میزبان OmniRoute ٹولز کو براہ راست — کال کر سکتا ہے کسی اضافی ریپر کی ضرورت نہیں۔
 
-### MCP ٹرانسپورٹس
+### MCP ٹرانسپورٹ
 
 - **SSE**: `http://localhost:20128/api/mcp/sse`
-- **اسٹریمیبل HTTP**: `http://localhost:20128/api/mcp/stream`
-- **stdio**: `omniroute --mcp` (ان IDE پلگ اِنز کے لیے جو stdio کو ترجیح دیتے ہیں)
+- **سٹریم ایبل HTTP** : `http://localhost:20128/api/mcp/stream`
+- **stdio** : `omniroute --mcp` ( IDE پلگ ان کے لیے جو stdio کو ترجیح دیتے ہیں)
 
-### Claude Desktop کو منسلک کریں
+### Claude ڈیسک ٹاپ سے جڑیں۔
 
-macOS پر `~/Library/Application Support/Claude/claude_desktop_config.json` یا Windows/Linux پر اس کے مساوی مقام میں ترمیم کریں:
+`~/Library/Application Support/Claude/claude_desktop_config.json` ترمیم کریں (macOS) یا Windows/Linux پر مساوی:
 
 ```json
 {
@@ -1272,13 +1280,13 @@ macOS پر `~/Library/Application Support/Claude/claude_desktop_config.json` ی�
 }
 ```
 
-### Cursor / Continue / VS Code MCP کو منسلک کریں
+### جڑیں Cursor / جاری رکھیں / VS کوڈ MCP
 
-SSE URL `http://localhost:20128/api/mcp/sse` اور **ڈیش بورڈ → API کلیدیں** میں تیار کردہ Bearer API کلید استعمال کریں۔
+میں تیار کردہ SSE URL `http://localhost:20128/api/mcp/sse` اور Bearer API کلید استعمال کریں۔** ڈیش بورڈ → API کیز** .
 
-### دائرۂ کار
+### دائرہ کار
 
-MCP فی الحال 32 نام زدہ دائرۂ کار متعین کرتا ہے۔ ہر Bearer کلید کو مخصوص دائروں تک محدود کیا جا سکتا ہے — مستند دائروں اور ٹولز کی فہرست کے لیے [MCP-SERVER.md](../frameworks/MCP-SERVER.md) اور JSON-RPC اسکیما کے لیے [A2A-SERVER.md](../frameworks/A2A-SERVER.md) دیکھیں۔
+MCP نامزد دائروں کی وضاحت کرتا ہے۔ ہر بیئرر کلید مخصوص دائرہ کار تک محدود ہو سکتی ہے — مستند دائرہ کار اور ٹول انوینٹری کے لیے [MCP-SERVER.md](../frameworks/MCP-SERVER.md) اور JSON-RPC سکیما کے لیے [A2A-SERVER.md](../frameworks/A2A-SERVER.md) دیکھیں۔
 
 ---
 

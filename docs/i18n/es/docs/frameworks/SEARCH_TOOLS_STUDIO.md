@@ -55,7 +55,7 @@ Nueva pestaña para extraer contenido de un URL vía `POST /v1/web/fetch` (cread
 - Enviar → buscar → render `ScrapeResult.tsx`.
 - `ScrapeResult` muestra la vista previa de rebajas + raw alternar.
 - Cap: si el cuerpo de la respuesta >** 256 KB** , UI muestra `(truncated, view raw)` y se abre sin formato en un modal de Mónaco (D21).
-- Panel de metadatos: proveedor (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latencia, costo, tamaño de respuesta, recuento de enlaces.
+- Panel de metadatos: proveedor (uno de `WEB_FETCH_PROVIDERS` en `open-sse/config/webFetchProviders.ts`), latencia, costo, tamaño de respuesta, recuento de enlaces.
 - Utiliza gancho `useScrapeFetch.ts`.
 
 ### Pestaña Comparar
@@ -118,7 +118,7 @@ Cada solicitud ascendente exitosa y no vacía cuesta** $0.00075** , independient
 
 `ProviderCatalog.tsx` expone la lista completa de proveedores de `GET /api/search/providers` (ampliada en F4 para incluir proveedores de recuperación):
 
-| `kind` | `"search"` (24 proveedores) o `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, paralelo-search, Keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` en `open-sse/config/searchRegistry.ts`) o `"fetch"` (`WEB_FETCH_PROVIDERS` en `open-sse/config/webFetchProviders.ts`) |
 
 El estado es** derivado en el momento de la solicitud** comprobando si existen credenciales y si todas las claves están actualmente en tiempo de reutilización.
 
@@ -142,9 +142,9 @@ Solo fue necesario un cambio de backend para esta característica:
 
 `src/app/api/search/providers/route.ts` se extendió a:
 
-- Incluya todos los proveedores de recuperación (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) en la matriz.
+- Incluya todos los proveedores de recuperación (`WEB_FETCH_PROVIDERS` en `open-sse/config/webFetchProviders.ts`) en la matriz.
 - Agregue `kind: "search" | "fetch"` a cada artículo.
-- Agregue `status: "configured" | "missing" | "rate_limited"` derivado del estado de credencial activo.
+- Agregue `status: "configured" | "missing" | "rate_limited"` derivado del estado de la credencial activa.
 - Mantener la compatibilidad con versiones anteriores de los campos existentes — (`id`, `name`, etc.) sin cambios.
 
 ---

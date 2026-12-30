@@ -190,17 +190,16 @@ Dengan Stacked:      10K-2.5K token dikirim     (rentang RTK+Caveman yang memenu
 
 ### Dasbor
 
-Navigasikan ke `Dashboard → Context & Cache`:
+Arahkan ke `Dashboard → Context & Cache`:
 
-- **Caveman** — pemilihan mode, paket bahasa, pratinjau, dan default global
-- **RTK** — pratinjau filter perintah, pengaturan keamanan RTK, dan katalog filter
-- **Compression Combos** — pipeline engine bernama yang ditetapkan ke combo perutean
-- **Auto-Trigger Threshold** — secara otomatis mengaktifkan kompresi ketika jumlah token melebihi ambang batas
+- **Manusia Gua** pemilihan mode —, paket bahasa, pratinjau, dan default global
+- **RTK** pratinjau filter perintah —, pengaturan keamanan RTK, dan katalog filter
+- **Kombo Kompresi** — bernama saluran pipa mesin yang ditugaskan ke kombo perutean
+- **Ambang Batas Pemicu Otomatis** — secara otomatis melakukan kompresi ketika jumlah token melebihi ambang batas
 
-### Penggantian Per-Combo
+### Penggantian Per-Kombo
 
-Di `Dashboard → Context & Cache → Compression Combos`, tetapkan combo kompresi ke combo
-perutean:
+Di `Dashboard → Context & Cache → Compression Combos`, tetapkan kombo kompresi ke kombo perutean:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -211,70 +210,49 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-Ini memungkinkan Anda menggunakan kompresi bertingkat pada penyedia gratis/pengodean, sambil tetap
-menggunakan mode ringan pada langganan berbayar.
+Ini memungkinkan Anda menggunakan kompresi bertumpuk pada penyedia free/coding sambil mempertahankan mode ringan pada langganan berbayar.
 
-Penetapan "Per-Combo Override" ini merupakan kontrol yang berbeda dari penggantian **mode kompresi
-combo perutean** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — skema field tersebut
-juga menerima `rtk`, `stacked`, dan `omniglyph`) — penggantian tersebut tidak memilih pipeline
-compression-combo bernama; penggantian tersebut hanya menetapkan field `compressionMode` yang
-digunakan oleh `resolveCompressionPlan`. Pengaturan ini dapat diterapkan pada kartu combo
-(`Dashboard → Combos`) atau, sejak #6760, per combo perutean dalam daftar "Assign to routing" di
-`Dashboard → Context & Cache → Compression Combos`, tepat di samping kotak centang penetapan pipeline
-yang didokumentasikan di atas. Kedua tampilan tersebut disimpan melalui endpoint `PUT /api/combos/{id}`
-yang sama.
+Penetapan "Per-Combo Override" ini merupakan kontrol yang berbeda dari** mode kompresi kombinasi perutean** override (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — skema bidang juga menerima `rtk`, `stacked` dan `omniglyph`) — yang override tidak memilih pipa kombo kompresi bernama; itu hanya menyetel bidang `compressionMode` yang dikonsultasikan oleh `resolveCompressionPlan`. Ini dapat diatur pada kartu kombo (`Dashboard → Combos`) atau, karena #6760, per kombo perutean dalam daftar "Tetapkan ke perutean" pada `Dashboard → Context & Cache → Compression Combos`, tepat di sebelah kotak centang penugasan saluran yang didokumentasikan di atas. Kedua permukaan bertahan melalui titik akhir `PUT /api/combos/{id}` yang sama.
 
 ### Penggantian per permintaan
 
-Kirim header permintaan `x-omniroute-compression` untuk mengganti rencana kompresi pada satu
-permintaan. Header ini memiliki prioritas tertinggi — mengesampingkan penggantian combo perutean,
-profil aktif, pemicu otomatis, dan Default panel. Nilai yang tidak dikenal akan diabaikan (permintaan
-tidak pernah ditolak), dan sakelar utama global tetap mengatur semuanya: ketika kompresi dinonaktifkan
-secara global, header ini tidak dapat mengaktifkannya. Nilai:
+Kirim header permintaan `x-omniroute-compression` untuk mengganti rencana kompresi untuk satu permintaan. Ini memiliki prioritas tertinggi — mengalahkan routing-combo override, profil aktif, pemicu otomatis, dan panel Default. Nilai yang tidak diketahui akan diabaikan (permintaan tidak pernah ditolak) dan saklar master global masih menjaga semuanya: ketika kompresi dinonaktifkan secara global, header tidak dapat mengaktifkannya. Nilai:
 
-| Value         | Effect                                                                                                                |
-| ------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `off`         | Tidak ada kompresi untuk permintaan ini.                                                                              |
-| `default`     | Profil Default yang diturunkan dari panel (mengabaikan profil aktif). Engine lossy tetap dinonaktifkan.               |
-| `safe`        | Sama seperti tidak menyertakan header.                                                                                |
-| `allow-lossy` | Mempertahankan rencana operator permintaan ini, termasuk ringkasan, filter relevansi, dan penulisan ulang gaya.       |
-| `engine:<id>` | Satu engine ketika diaktifkan, misalnya `engine:rtk`. Ini adalah opt-in per permintaan untuk engine tersebut.         |
-| `<combo>`     | Combo bernama, dicocokkan berdasarkan nama (tidak membedakan huruf besar-kecil) terlebih dahulu, lalu berdasarkan id. |
+| Nilai         | Memengaruhi                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `off`         | Tidak ada kompresi untuk permintaan ini.                                                                            |
+| `default`     | Profil Default yang diturunkan dari panel (mengabaikan profil aktif). Mesin yang lossy dibiarkan mati.              |
+| `safe`        | Sama seperti menghilangkan header.                                                                                  |
+| `allow-lossy` | Pertahankan rencana operator permintaan ini, termasuk ringkasan, filter relevansi, dan penulisan ulang gaya.        |
+| `engine:<id>` | Mesin tunggal saat diaktifkan, misalnya `engine:rtk`. Ini adalah keikutsertaan per permintaan untuk mesin tersebut. |
+| `<combo>`     | Kombo bernama, dicocokkan berdasarkan nama (tidak peka huruf besar-kecil) terlebih dahulu, kemudian berdasarkan id. |
 
-Tanpa `allow-lossy`, `engine:<id>`, atau combo bernama, engine lossy tidak akan diterapkan. Ketika
-Default lossy, pemicu otomatis, atau penggantian perutean diturunkan, OmniRoute mempertahankan
-langkah lossless yang dikenali dari pipeline bertingkat yang dikonfigurasi, dalam urutan yang
-dikonfigurasi. OmniRoute hanya kembali ke `session-dedup → lite` ketika tidak ada langkah lossless
-yang dikonfigurasi yang tersisa.
+Tanpa `allow-lossy`, `engine:<id>`, atau kombo bernama, mesin lossy tidak akan diterapkan. Ketika default lossy, pemicu otomatis, atau penggantian perutean diturunkan versinya, OmniRoute menyimpan langkah-langkah lossless yang dikenali dari pipeline bertumpuk yang dikonfigurasikan dalam urutan yang dikonfigurasi. Ini kembali ke `session-dedup → lite` hanya ketika tidak ada langkah lossless terkonfigurasi yang bertahan.
 
-Pratinjau **Effective pipeline** pada panel Settings menampilkan rencana biasa saat tidak aktif.
-Ketika pemicu otomatis dapat dijalankan, pratinjau yang sama juga menampilkan pipeline efektif
-bersyaratnya agar resolusi runtime pada panel dan tanpa header tetap selaras.
+Panel Pengaturan** Saluran pipa yang efektif** pratinjau menunjukkan rencana saat istirahat biasa. Saat pemicu otomatis dapat berjalan, pratinjau yang sama juga menunjukkan alur efektif bersyaratnya sehingga panel dan resolusi waktu proses tanpa header tetap selaras.
 
-Rencana yang diterapkan dikembalikan melalui header respons
-`X-OmniRoute-Compression: <mode>; source=<source>`, dengan `<source>` berupa salah satu dari
-`request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default`, atau `off`.
+Rencana yang diterapkan digaungkan kembali di header respons `X-OmniRoute-Compression: <mode>; source=<source>`, dengan `<source>` adalah salah satu dari `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default`, atau `off`.
 
 ### API
 
 ```bash
-# Dapatkan pengaturan kompresi
+# Get compression settings
 curl http://localhost:20128/api/settings/compression
 
-# Perbarui pengaturan kompresi
+# Update compression settings
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Pratinjau payload RTK/stacked tertentu
+# Preview a specific RTK/stacked payload
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# Daftar paket filter RTK
+# List RTK filter packs
 curl http://localhost:20128/api/context/rtk/filters
 
-# Uji RTK secara langsung dengan metadata perintah opsional
+# Test RTK directly with optional command metadata
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -345,7 +323,7 @@ Di luar 7 mode yang dijelaskan di atas (sumber juga menerima mode `codex-respons
 
 ### Kompresi Sadar Cache
 
-Beberapa penyedia (seperti Anthropic dengan cache cepat) mendukung** cache yang cepat** , yang memungkinkan mereka melakukan cache bagian dari perintah untuk mengurangi biaya dan latensi. Saat caching diaktifkan, kompresi agresif sebenarnya bisa** terluka** kinerja karena mengubah token yang disimpan dalam cache, membuat cache menjadi tidak valid.
+Beberapa penyedia (seperti Anthropic dengan caching cepat) mendukung** cache yang cepat** , yang memungkinkan mereka melakukan cache bagian dari perintah untuk mengurangi biaya dan latensi. Saat caching diaktifkan, kompresi agresif sebenarnya bisa** terluka** kinerja karena mengubah token yang disimpan dalam cache, membuat cache menjadi tidak valid.
 
 Modul `cachingAware.ts` memecahkan masalah ini dengan** mendeteksi konteks cache** Dan** menyesuaikan strategi kompresi** demikian.
 
@@ -383,7 +361,7 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 Kompresi sadar cache adalah** selalu menyala** — tidak diperlukan konfigurasi. Ini dimulai setiap kali kompresi aktif dan penyedia target mendukung cache cepat (Anthropic, OpenAI, dll.); penanda `cache_control` yang eksplisit tidak diperlukan — penyedia caching saja yang memicu penurunan versi, dan penanda saja tidak akan pernah melakukannya (deteksi penanda memberi umpan pada telemetri cache, bukan keputusan strategi).
 
-OpenRouter dihitung sebagai penyedia cache hanya untuk model `anthropic/*` : Claude Permintaan kode mempertahankan titik henti sementara `cache_control` mereka (paling banyak 4) dan penjaga melindungi awalan, sementara setiap keluarga OpenRouter lainnya (`openai/`, `google/`, `qwen/`, …) tetap dilucuti dan tidak dijaga.
+OpenRouter dihitung sebagai penyedia cache hanya untuk model `anthropic/*` : permintaan menjaga titik henti sementara `cache_control` yang dikirim klien (paling banyak 4) dan penjaga melindungi awalan, sementara setiap keluarga OpenRouter lainnya (`openai/`, `google/`, `qwen/`, …) tetap dilucuti dan tidak dijaga.
 
 #### Stabilitas awalan (titik henti bergulir)
 
@@ -432,13 +410,13 @@ Penuaan progresif adalah** selalu menyala** untuk mode `aggressive` — itu adal
 
 ### Mode Keluaran Manusia Gua
 
-Mode keluaran manusia gua menambahkan** instruksi cepat sistem** yang menanyakan model itu sendiri untuk keluaran singkat — tingkat `lite` meminta jawaban ringkas yang berisi kalimat lengkap, `full` memintanya untuk "merespons singkat seperti manusia gua yang cerdas", dan `ultra` meminta keluaran telegraf; instruksi hanya meminta, mereka tidak dapat menjaminnya. Permintaan menerimanya melalui `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` pertama-tama menyelesaikan pilihan dengan shim back-compat (`resolveOutputStyleSelection()` di `open-sse/services/compression/outputStyles/backCompat.ts`), yang, meskipun `outputStyles` kosong, memetakan `cavemanOutputMode` yang diaktifkan ke gaya keluaran `terse-prose` di `cavemanOutputMode.intensity` (lihat Back-compat di bawah); pilihan `outputStyles` yang tidak kosong digunakan sebagaimana adanya, dan `cavemanOutputMode.enabled` serta `intensity` tidak berpengaruh, sementara tombol `autoClarity` -nya masih berlaku. `outputMode.ts` menyimpan teks instruksi (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), bypass konten dan pembantu penempatan yang digunakan injeksi; injektor `applyCavemanOutputMode()` sendiri tidak memiliki pemanggil produksi.
+Mode keluaran manusia gua menambahkan** instruksi cepat sistem** yang menanyakan model itu sendiri untuk keluaran singkat — tingkat `lite` meminta jawaban singkat yang berisi kalimat lengkap, `full` memintanya untuk "merespons singkat seperti manusia gua yang cerdas", dan `ultra` meminta keluaran telegrafik; instruksi hanya meminta, mereka tidak dapat menjaminnya. Permintaan menerimanya melalui `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` pertama-tama menyelesaikan pilihan dengan shim back-compat (`resolveOutputStyleSelection()` di `open-sse/services/compression/outputStyles/backCompat.ts`), yang, meskipun `outputStyles` kosong, memetakan `cavemanOutputMode` yang diaktifkan ke gaya keluaran `terse-prose` di `cavemanOutputMode.intensity` (lihat Back-compat di bawah); pilihan `outputStyles` yang tidak kosong digunakan sebagaimana adanya, dan `cavemanOutputMode.enabled` serta `intensity` tidak berpengaruh, sementara tombol `autoClarity` -nya masih berlaku. `outputMode.ts` menyimpan teks instruksi (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), bypass konten dan pembantu penempatan yang digunakan injeksi; injektor `applyCavemanOutputMode()` sendiri tidak memiliki pemanggil produksi.
 
 #### Bagaimana cara kerjanya
 
 Mode ini tidak memampatkan input. Ia menambahkan blok instruksi ke prompt sistem (lihat Cara kerja injeksi di bawah), dan mode kompresi input apa pun yang dipilih untuk permintaan masih berjalan setelahnya, pada badan yang sekarang membawa blok tersebut. Di depan klausa batas bersama yang diakhiri dengan setiap level, level `full` bahasa Inggris berbunyi:
 
-> "Respon singkat seperti manusia gua yang pintar. Jatuhkan artikel (a/an/the), pengisi (just/really/basically/actually/simply), basa-basi, lindung nilai. Fragmen OK. Sinonim pendek (besar tidak ekstensif, perbaiki tidak diterapkan). Jaga semua substansi teknis, kode, kesalahan, URLs, pengidentifikasi tepat."
+> "Respon singkat seperti manusia gua yang cerdas. Jatuhkan artikel (a/an/the), pengisi (just/really/basically/actually/simply), basa-basi, lindung nilai. Fragmen OK. Sinonim pendek (besar tidak ekstensif, perbaiki tidak diterapkan). Jaga semua substansi teknis, kode, kesalahan, URLs, pengidentifikasi tepat."
 
 Ini bekerja sangat baik untuk:
 
@@ -499,7 +477,7 @@ Untuk isi Respons, Kejelasan Otomatis memeriksa string `input` atau pengguna man
 
 #### Cara mengaktifkan
 
-Di dasbor:** Konteks Kompresi → Pengaturan Kompresi** (`/dashboard/context/settings`), Bagian gaya keluaran: satu baris per gaya dengan sakelar on/off dan pemilih level. Gaya disuntikkan saat kompresi itu sendiri aktif (pengalih utama halaman, `enabled`). Itu** Bypass Kejelasan Otomatis** tombol aktif** Manusia gua** halaman (`/dashboard/context/caveman`), di dalamnya** Modus Keluaran** kartu. Secara terprogram, konfigurasi kompresi tetap memilih sebagai:
+Di dasbor:** Konteks Kompresi → Pengaturan Kompresi** (`/dashboard/context/settings`), Bagian gaya keluaran: satu baris per gaya dengan sakelar on/off dan pemilih level. Gaya disuntikkan saat kompresi itu sendiri aktif (pengalih utama laman, `enabled`). Itu** Bypass Kejelasan Otomatis** tombol aktif** Manusia Gua** halaman (`/dashboard/context/caveman`), di dalamnya** Modus Keluaran** kartu. Secara terprogram, konfigurasi kompresi tetap memilih sebagai:
 
 ```json
 {
@@ -510,7 +488,7 @@ Di dasbor:** Konteks Kompresi → Pengaturan Kompresi** (`/dashboard/context/set
 }
 ```
 
-Kompatibilitas kembali: saat `outputStyles` kosong, pengaturan `cavemanOutputMode.enabled` lama dipetakan ke `terse-prose` di `cavemanOutputMode.intensity`. Blok kemudian dimulai dengan penanda `[OmniRoute Output Styles]`, tempat injektor `applyCavemanOutputMode()` lama menulis `[OmniRoute Caveman Output Mode]`. Di bawah penanda, teks cocok dengan injeksi lama di en, pt-BR, es, de, fr, it, ru, id dan vi; di ja dan zh ia membawa satu spasi tambahan sebelum klausa batas. `terse-prose` diterjemahkan menjadi pt-BR, es, de, fr, it, ru, zh, ja, id dan vi, jadi permintaan yang bahasa penyelesaiannya adalah `hu` mendapatkan teks bahasa Inggris di mana injektor lama menggunakan bahasa Hongaria.
+Kompatibilitas kembali: saat `outputStyles` kosong, pengaturan `cavemanOutputMode.enabled` lama dipetakan ke `terse-prose` di `cavemanOutputMode.intensity`. Blok kemudian dimulai dengan penanda `[OmniRoute Output Styles]`, tempat injektor `applyCavemanOutputMode()` lama menulis `[OmniRoute Caveman Output Mode]`. Di bawah penanda, teks cocok dengan injeksi lama di en, pt-BR, es, de, fr, it, ru, id dan vi; di ja dan zh ia membawa satu spasi tambahan sebelum klausa batas. `terse-prose` diterjemahkan ke dalam pt-BR, es, de, fr, it, ru, zh, ja, id dan vi, jadi permintaan yang bahasa penyelesaiannya adalah `hu` mendapatkan teks bahasa Inggris di mana injektor lama menggunakan bahasa Hongaria.
 
 Pemilihan bahasa gaya keluaran (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): dengan `languageConfig.enabled` aktif, `autoDetect` mengambil sampel teks pengguna manusia dari `messages` atau Responses `input` dan menjalankan pendeteksi bahasa mesin Caveman (`detectCompressionLanguage()`). Itu membaca prompt pengguna berisi teks terbaru, atau yang pertama pada permintaan yang dapat di-cache ketika `cavemanOutputMode.cacheStableDecision` aktif. Detektor mengembalikan `zh` untuk teks dengan karakter Han dan tanpa kana; jika tidak, ia mengembalikan mana pun dari `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` dan `id` yang memiliki petunjuk paling banyak yang cocok, dan `en` ketika tidak ada yang cocok dengan teks — ia tidak dapat mengklasifikasikannya menjadi bahasa Inggris, tidak pernah `defaultLanguage`, dan `vi` tidak pernah terdeteksi meskipun gaya mengirimkan teks `vi`. Jika permintaan tidak memiliki teks pengguna manusia, atau dengan `autoDetect` nonaktif, `defaultLanguage` berlaku, lalu bahasa Inggris. Dengan `languageConfig.enabled` nonaktif, bahasanya adalah bahasa Inggris — kecuali kombo kompresi berlaku pada permintaan (kombo ditetapkan ke kombo perutean permintaan, atau kombo kompresi default chatCore akan digunakan kembali untuk pipeline bertumpuk bawaan): penerapan kombo akan mengaktifkan `languageConfig.enabled` untuk permintaan tersebut dan menetapkan `defaultLanguage` dari paket bahasa kombo (nilai yang disimpan jika itu adalah salah satu paket kombo, jika tidak, paket pertama kombo, yang defaultnya adalah `en`), sedangkan yang disimpan `autoDetect` (diaktifkan secara default) masih berlaku. Mesin input Caveman memilih bahasa paket aturannya secara berbeda — per bagian teks dan, dengan deteksi otomatis nonaktif, diaktifkan `enabledPacks`.
 
@@ -520,11 +498,11 @@ Matriks bahasa gaya × disematkan oleh `tests/unit/compression/output-styles-i18
 
 `compressToolResult()` di `open-sse/services/compression/toolResultCompressor.ts` mengompresi teks hasil alat dengan** 5 strategi** . Ia mencobanya dalam urutan ini, dan strategi pertama yang diaktifkan yang pemeriksaannya cocok dengan konten akan menentukan hasilnya:
 
-1. **`fileContent`** : isi dari 3 baris atau lebih yang setidaknya satu barisnya, mengabaikan lekukan di depan, dimulai dengan `import `, `export `, `function `, `class `, `const `, `let `, `var ` atau `return ` (kata kunci ditambah spasi), atau dengan `if`, `for` atau `while` diikuti oleh `(` atau ` (`, mempertahankan 20 baris pertama dan 5 baris terakhir, dengan tanda tengah yang dihilangkan.
+1. **`fileContent`** : isi dari 3 baris atau lebih yang setidaknya satu baris, mengabaikan lekukan di depan, dimulai dengan `import`, `export`, `function`, `class`, `const`, `let`, `var` atau `return` (kata kunci ditambah spasi), atau dengan `if`, `for` atau `while` diikuti oleh `(` atau spasi diikuti `(`, mempertahankan 20 baris pertama dan 5 baris terakhir, dengan tanda tengah yang dihilangkan.
 2. **`grepSearch`** : konten dengan setidaknya satu baris berbentuk `<path>:<digits>:`, dengan teks sebelum titik dua pertama tidak memiliki spasi, hanya menyimpan baris tersebut, paling banyak 30, diikuti dengan hitungan kecocokan lebih lanjut dan daftar file yang cocok; setiap baris lainnya dibatalkan. Satu baris tersebut cukup untuk memicu strategi, sehingga baris log yang dimulai dengan stempel waktu seperti `12:30:45` juga diperhitungkan.
 3. **`shellOutput`** : keluaran yang berisi urutan ANSI CSI (`ESC[` lalu angka atau titik koma lalu huruf, seperti dalam kode warna) atau `$` yang diikuti dengan spasi di mana pun dalam teks akan kehilangan urutan tersebut (pelarian lainnya, seperti `ESC[?25l` atau urutan judul jendela OSC, dipertahankan) dan mempertahankan 50 baris terakhirnya, dengan baris berulang yang berurutan diciutkan. Karena pemeriksaan ini dijalankan sebelum `json` dan `errorMessage`, JSON atau keluaran kesalahan yang berisi `$` tidak pernah mencapainya saat `shellOutput` aktif.
-4. **`json`** : payload JSON lebih dari 2.000 karakter yang dimulai dengan `{` atau `[` (setelah spasi opsional) dan parsing diringkas: array yang terdiri lebih dari 7 item menyimpan 5 item pertama dan 2 item terakhir serta jumlah totalnya, dan sebuah objek menyimpan 20 kunci pertamanya, dengan setiap objek bertumpuk atau nilai array diganti dengan placeholder `{…N keys}` (untuk array, N adalah panjangnya) dan penanda `_remaining_<N>_keys` menghitung kunci yang dijatuhkan melewati 20 kunci pertama. Skalar nilai-nilai disalin secara keseluruhan, sehingga objek dengan 20 kunci atau kurang tanpa nilai-nilai yang disarangkan hanya akan diindentasi ulang — objek yang diperkecil akan memperoleh karakter dan tetap tidak berubah.
-5. **`errorMessage`** : keluaran yang berisi, di mana saja dan dalam huruf apa pun, `error:`, `error ` (kata yang diikuti spasi, seperti dalam `no error found`), `[error]`, `exception:`, `exception `, `[exception]` atau `traceback` mempertahankan baris pertama, 10 baris berikutnya, dan 3 baris terakhir, dengan penanda `… [N frames elided] …` sebagai pengganti garis di antaranya. Penanda hanya muncul ketika lebih dari 13 baris mengikuti baris pertama, sehingga keluaran kesalahan 14 baris atau kurang tidak dipersingkat (pada 12 atau 13 baris, 3 baris berulang terakhir sudah disimpan).
+4. **`json`** : payload JSON lebih dari 2.000 karakter yang dimulai dengan `{` atau `[` (setelah spasi opsional) dan parsing diringkas: array yang terdiri lebih dari 7 item menyimpan 5 item pertama dan 2 item terakhir serta jumlah totalnya, dan sebuah objek menyimpan 20 kunci pertamanya, dengan setiap objek bertumpuk atau nilai array diganti dengan placeholder `{…N keys}` (untuk array, N adalah panjangnya) dan penanda `_remaining_<N>_keys` menghitung kunci yang dijatuhkan melewati 20 kunci pertama. Skalar nilai-nilai disalin secara keseluruhan, sehingga objek dengan 20 kunci atau kurang tanpa nilai-nilai yang disarangkan hanya akan diindentasi ulang — objek yang diperkecil akan mendapatkan karakter dan tetap tidak berubah.
+5. **`errorMessage`** : keluaran yang berisi, di mana saja dan dalam huruf apa pun, `error:`, `error` (kata yang diikuti dengan spasi, seperti dalam `no error found`), `[error]`, `exception:`, `exception` diikuti dengan spasi, `[exception]` atau `traceback` mempertahankan baris pertama, 10 baris berikutnya dan 3 baris terakhir, dengan penanda `… [N frames elided] …` sebagai pengganti garis di antaranya. Penanda hanya muncul ketika lebih dari 13 baris mengikuti baris pertama, sehingga keluaran kesalahan 14 baris atau kurang tidak dipersingkat (pada 12 atau 13 baris, 3 baris berulang terakhir sudah disimpan).
 
 Setelah suatu strategi cocok, bahkan strategi yang tidak menyimpan apa pun, strategi selanjutnya tidak dicoba. Ketika strategi pencocokan tidak menyimpan token yang diperkirakan (panjang ÷ 4, dibulatkan ke atas) — misalnya file seperti kode yang terdiri dari 25 baris atau kurang, atau larik JSON lebih dari 2.000 karakter dengan 7 item atau kurang — mesin agresif mempertahankan hasil alat asli: kedua pemanggil (`compressAggressive()` dan `compressAnthropicToolResultBlock()`) menyimpan yang asli ketika `saved` bernilai 0 atau lebih rendah, sementara `compressToolResult()` sendiri masih mengembalikan keluaran strategi tersebut. Langkah hasil alat bukanlah kata terakhir: peringkas cadangan mesin masih dapat mempersingkat pesan `tool` atau `function` yang panjangnya lebih dari 8.192 karakter (`maxTokensPerMessage`, 2.048, kali 4).
 

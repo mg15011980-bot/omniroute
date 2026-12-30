@@ -297,7 +297,7 @@ Atitinka `stop()` tada `start()` po operacijos užraktu.
 
 #### `POST /api/services/9router/update`
 
-Atnaujina 9Router į naujesnę npm versiją. Jei paslauga veikia, ji pirmiausia sustabdoma, vykdomas npm diegimas (naujesnės versijos įdiegimas vietoje), o tada paslauga paleidžiama iš naujo.
+Atnaujina 9Router į naujesnę npm versiją. Jei paslauga veikia, ji pirmiausia sustabdoma, paleidžiamas npm diegimas (naujesnės versijos įdiegimas vietoje), o tada paslauga paleidžiama iš naujo.
 
 **Prašymo įstaiga** (visa neprivaloma):
 
@@ -455,7 +455,7 @@ Mux galinio taško forma yra tokia pati kaip CLIProxyAPI — API paviršiuje nė
 
 ### 4.4 Bifrost galutiniai taškai (8 maršrutai)
 
-„Bifrost“ yra „Go AI-gateway“ relės užpakalinė programa (`@maximhq/bifrost`). Jis naudoja tą pačią galinio taško formą kaip ir CLIProxyAPI (jokio `rotate-key` — Bifrost tvarko savo teikėjo raktus `config.json` po savo `-app-dir`).
+„Bifrost“ yra „Go AI-gateway“ relės užpakalinė programa (`@maximhq/bifrost`). Jis naudoja tą pačią galinio taško formą kaip ir CLIProxyAPI (jokio `rotate-key` — Bifrost tvarko savo tiekėjo raktus `config.json` po savo `-app-dir`).
 
 | Metodas | Kelias                             | Aprašymas                                                     |
 | ------- | ---------------------------------- | ------------------------------------------------------------- |
@@ -469,6 +469,16 @@ Mux galinio taško forma yra tokia pati kaip CLIProxyAPI — API paviršiuje nė
 | `GET`   | `/api/services/bifrost/logs`       | SSE log tail (per bendrinamą `[name]/logs` dinaminį maršrutą) |
 
 **Maršrutizavimo laidai:** Kai `BIFROST_BASE_URL` nenustatytas ir prižiūrimas Bifrost egzempliorius veikia, `getBifrostRoutingConfig()` (in `routingBackend.ts`) automatiškai naudoja `http://127.0.0.1:{port}` kaip relės bazę URL. Aiškus `BIFROST_BASE_URL` env visada turi pirmenybę.
+
+**Užklausos, kurios lieka savajame dujotiekyje:** Bifrost pasirenka savo teikėjo paskyrą. Užklausas, kurioms reikia paskyros ar OmniRoute įrašų, aptarnauja pati OmniRoute. `/v1/chat/completions` ir `/v1/messages` jie turi antraštę `X-Routing-Fallback: bifrost-ineligible`, taip pat kai `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- redagavimo jungiklis įjungtas (prašyti PII, atsakyti PII arba kredencialus);
+- aktyvus visuotinis išankstinės užklausos kabliukas arba įskiepis;
+- raktas atsijungė arba užklausa neša `x-omniroute-no-log`;
+- modelis yra kombinuotas arba `auto` maršrutas, arba raktas arba užklausa nustato kitą modelį;
+- API raktas turi leistinas arba pageidaujamas paskyras, siunčiamą tarpinį serverį, kvotų telkinius, vienu metu vykstančių seansų apribojimą, biudžetą (savo, grupės ar komandos), prieigos rakto limitą arba minutės ar mėnesio rakto kvotą.
+
+Tokiai užklausai reikia teikėjo paskyros OmniRoute; paskyra, kuri egzistuoja tik „Bifrost“ konfigūracijoje, jos neaptarnauja. Modeliai, galiniai taškai, tvarkaraštis ir rakto užklausų ribos yra tikrinami prieš iškviečiant šoninę priekabą.
 
 ---
 

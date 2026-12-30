@@ -8,7 +8,7 @@ OmniRoute ინტეგრირდება CLI ინსტრუმენ�
 
 | გვერდი           | მარშრუტი                | კონცეფცია                                                                                     | დათვალეთ       |
 | ---------------- | ----------------------- | --------------------------------------------------------------------------------------------- | -------------- |
-| **CLI კოდი**     | `/dashboard/cli-code`   | კოდირების ხელსაწყოები, რომლებსაც მიუთითებთ OmniRoute (კლიენტი → CLI → OmniRoute → პროვაიდერი) | 26             |
+| **CLI კოდი**     | `/dashboard/cli-code`   | კოდირების ხელსაწყოები, რომლებსაც მიუთითებთ OmniRoute (კლიენტი → CLI → OmniRoute → პროვაიდერი) | 25             |
 | **CLI აგენტები** | `/dashboard/cli-agents` | ავტონომიური აგენტები თქვენ მიუთითებთ OmniRoute ზე (იგივე ნაკადი, უფრო ფართო მასშტაბი)         | 11             |
 | **ACP აგენტები** | `/dashboard/acp-agents` | CLIs რომელიც OmniRoute ჩნდება როგორც backend stdio/ACP მეშვეობით (უკუ ნაკადი)                 | იხილეთ რეესტრი |
 
@@ -98,9 +98,9 @@ omniroute setup-omp
 
 ---
 
-## 1. CLI Code's Catalog (28 ინსტრუმენტი)
+## 1. CLI Code's Catalog (30 ინსტრუმენტი)
 
-ყველა ინსტრუმენტი, რომელიც ჩანს `/dashboard/cli-code` ში. `baseUrlSupport: none` მქონე პირებს აკავშირებენ MITM ით ან მექანიკური სახელმძღვანელოთი, ჩვეულებრივი ბაზის URL ნაცვლად:
+ყველა ინსტრუმენტი, რომელიც ჩანს `/dashboard/cli-code` ში. `baseUrlSupport: none` მქონე პირებს აკავშირებენ MITM ით ან მექანიკური სახელმძღვანელოთი, ჩვეული ბაზის URL ნაცვლად:
 
 | id             | სახელი                      | გამყიდველი             | baseUrlSupport | configType       | acpSpawnable |
 | -------------- | --------------------------- | ---------------------- | -------------- | ---------------- | ------------ |
@@ -117,7 +117,7 @@ omniroute setup-omp
 | ღრმა ძიება-ტუი | DeepSeek TUI                | ჰანტერ ბოუნი (OSS)     | სავსე          | საბაჟო           | ყალბი        |
 | კოდური ვეშაპი  | CodeWhale                   | ჰმბოუნი (OSS)          | სავსე          | საბაჟო           | ყალბი        |
 | ღია კოდი       | OpenCode                    | ანომალია (ყოფილი SST)  | სავსე          | სახელმძღვანელო   | მართალია     |
-| დროიდი         | ქარხნული დროიდი             | ქარხანა AI             | ნაწილობრივი    | სახელმძღვანელო   | ყალბი        |
+| დროიდი         | ქარხნის დროიდი              | ქარხანა AI             | ნაწილობრივი    | სახელმძღვანელო   | ყალბი        |
 | კოპილოტი       | GitHub Copilot CLI          | GitHub/MS              | სავსე          | საბაჟო           | ყალბი        |
 | კურსორი-კლი    | Cursor CLI                  | ანისფერო               | ნაწილობრივი    | სახელმძღვანელო   | მართალია     |
 | სუნი           | სუნი                        | ლეონარდცერი (OSS)      | სავსე          | საბაჟო           | ყალბი        |
@@ -126,6 +126,8 @@ omniroute setup-omp
 | დამსხვრევა     | დამსხვრევა                  | OSS (ხიბლი)            | სავსე          | საბაჟო           | ყალბი        |
 | qwen           | Qwen კოდი                   | Alibaba                | სავსე          | სახელმძღვანელო   | მართალია     |
 | openclaude     | OpenClaude                  | Gitlawb (OSS)          | სავსე          | სახელმძღვანელო   | ყალბი        |
+| ატომკოდი       | AtomCode                    | AtomGit (OSS)          | სავსე          | სახელმძღვანელო   | ყალბი        |
+| მისტრალ-ვიბერი | Mistral Vibe CLI            | Mistral AI             | სავსე          | საბაჟო           | მართალია     |
 | ზედ            | Zed                         | Zed Industries         | სავსე          | სახელმძღვანელო   | ყალბი        |
 | კურსორი        | Cursor                      | ანისფერო               | არცერთი        | სახელმძღვანელო   | ყალბი        |
 | ანტიგრავიტაცია | Antigravity                 | Google                 | არცერთი        | მიტმ             | ყალბი        |
@@ -133,7 +135,8 @@ omniroute setup-omp
 | კირო           | Kiro AI                     | Amazon                 | არცერთი        | მიტმ             | ყალბი        |
 | საბაჟო         | მორგებული CLI               | —                      | სავსე          | საბაჟო მშენებელი | ყალბი        |
 
-ინსტრუმენტები `baseUrlSupport: "partial"` ით აჩვენებენ სამკერდე ნიშანს "⚠ Base URL parcial" დაფის ბარათში.
+`baseUrlSupport: "partial"` მქონე ხელსაწყოები აჩვენებენ სამკერდე ნიშანს "⚠ Base URL parcial" დაფის ბარათში.
+
 ---
 
 ## 2. CLI აგენტების კატალოგი (11 ინსტრუმენტი)
@@ -694,7 +697,7 @@ omniroute doctor --host 0.0.0.0        # Override liveness host
 omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-ექიმი ატარებს ამ შემოწმებებს: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` და `Server liveness`. ის გამოდის არა ნულოვანი, თუ რაიმე შემოწმება არის `fail`.
+ექიმი ატარებს ამ შემოწმებებს: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` და `Server liveness`. ის გამოდის არა ნულოვანი, თუ რომელიმე შემოწმება არის `fail`.
 
 ### პროვაიდერის მენეჯმენტი
 
@@ -717,11 +720,11 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` არის API-პირველი და, შესაბამისად, მუშაობს აქტიური ლოკალური ან დისტანციური კონტექსტის წინააღმდეგ. რწმუნებათა სიგელის შეყვანა უნდა გამოიყენოს `--credential-stdin` ან `--credential-env`; `--dry-run --json` იუწყება მხოლოდ რედაქტირებულ presence/shape. `providers available` კითხულობს OmniRoute კატალოგს; `providers list/test/test-all/validate` ინარჩუნებს ადგილობრივ SQLite ქცევას და არ საჭიროებს სერვერის გაშვებას.
+`providers add/import/auth/edit/remove` არის API-პირველი და, შესაბამისად, მუშაობს აქტიური ლოკალური ან დისტანციური კონტექსტის წინააღმდეგ. სერთიფიკატის შეყვანა უნდა გამოიყენოს `--credential-stdin` ან `--credential-env`; `--dry-run --json` იუწყება მხოლოდ რედაქტირებულ presence/shape. `providers available` კითხულობს OmniRoute კატალოგს; `providers list/test/test-all/validate` კითხულობს ამ აპარატის მონაცემთა ბაზას და არ საჭიროებს სერვერის გაშვებას. დისტანციური სერვერისთვის იხილეთ [ბრძანებები, რომლებიც რჩება თქვენს აპარატზე](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
-მორგებული OpenAI-თავსებადი ან Anthropic-თან თავსებადი კვანძისთვის, მიამაგრეთ რწმუნებათა სიგელები `omniroute nodes add` მიერ დაბრუნებულ ID კვანძს, `omniroute keys add "$NODE_ID" --stdin` გამოყენებით. ეს მოითხოვს გაშვებულ სერვერს და მართვის ავთენტიფიკაციას აქტიური კონტექსტისთვის. CLI იყენებს `POST /api/providers`, რომელიც ამოწმებს კვანძს და აკოპირებს მის ბოლო წერტილის პარამეტრებს კავშირში. დაკარგული კვანძი, ავტორიზაციის წარუმატებლობა ან მიუწვდომელი სერვერი აბრუნებს შეცდომას ადგილობრივი სარეზერვო სერთიფიკატის შექმნის გარეშე.
+მორგებული OpenAI-თან თავსებადი ან Anthropic-თან თავსებადი კვანძისთვის, მიამაგრეთ რწმუნებათა სიგელები `omniroute nodes add` მიერ დაბრუნებულ ID კვანძს, `omniroute keys add "$NODE_ID" --stdin` გამოყენებით. ეს მოითხოვს გაშვებულ სერვერს და მართვის ავთენტიფიკაციას აქტიური კონტექსტისთვის. CLI იყენებს `POST /api/providers`, რომელიც ამოწმებს კვანძს და აკოპირებს მის ბოლო წერტილის პარამეტრებს კავშირში. დაკარგული კვანძი, ავტორიზაციის წარუმატებლობა ან მიუწვდომელი სერვერი აბრუნებს შეცდომას ადგილობრივი სარეზერვო სერთიფიკატის შექმნის გარეშე.
 
-`nodes add --base-url` ადგენს კვანძის ბოლო წერტილს; ის განსხვავდება სერვერის მისამართისგან `OMNIROUTE_BASE_URL` ში. OpenAPI ფაილებისთვის გამოიყენეთ `omniroute openapi dump --format json --out ./openapi.json`; გლობალური `--output` ირჩევს CLI ეკრანის ფორმატირებას და არა დანიშნულების ფაილის სახელს.
+`nodes add --base-url` ადგენს კვანძის ბოლო წერტილს; ის განსხვავდება `OMNIROUTE_BASE_URL` სერვერის მისამართისგან. OpenAPI ფაილებისთვის გამოიყენეთ `omniroute openapi dump --format json --out ./openapi.json`; გლობალური `--output` ირჩევს CLI ეკრანის ფორმატირებას და არა დანიშნულების ფაილის სახელს.
 
 ### აღდგენა და გადატვირთვა
 

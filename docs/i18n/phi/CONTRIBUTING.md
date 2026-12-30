@@ -166,7 +166,7 @@ Mga scope (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,7 +224,7 @@ Mga tala sa saklaw:
 
 Bago magbukas ng PR, gamitin ang [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) para patakbuhin ang nakatutok na loop para sa binago mo. Ang buong unit suite (sharded sa CI, tingnan [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, ang coverage floor at ratchet (tingnan ang "Mga tala sa saklaw" sa itaas), at ang production build ay responsibilidad ng CI— na patakbuhin ang mga ito nang lokal ay hindi nagdaragdag ng signal na hindi na ibibigay sa iyo ng mga PR checks, at sa mas maliliit na makina maaari itong mababad sa host (#8084):
 
-- Patakbuhin ang mga test file na sumasaklaw sa iyong pagbabago: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Patakbuhin ang mga test file na sumasaklaw sa iyong pagbabago: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - tumakbo `npm run lint`
 - Isama o i-update ang mga automated na pagsubok sa parehong PR sa tuwing nagbabago ang production code
 - Sa `node:test` file, ilagay ang bawat top-level `await` (gaya ng `await import(...)`) bago ang unang `test()` / `describe()`: sa ilalim ng `--test-force-exit`, ang mga pagsubok na nakarehistro pagkatapos na ito ay hindi maaaring tumakbo nang tahimik (#18045; ipinapatupad ng `npm run check:test-tla-order`)
@@ -236,11 +236,11 @@ Kasalukuyang katayuan ng pagsubok:** 122 unit test files** sumasaklaw:
 - Mga tagapagsalin ng provider at conversion ng format
 - Paglilimita sa rate, circuit breaker, at katatagan
 - Semantic cache, idempotency, pagsubaybay sa pag-unlad
-- Mga pagpapatakbo ng database at schema (21 DB modules)
+- Mga pagpapatakbo ng database at schema
 - OAuth daloy at pagpapatunay
 - API endpoint validation (Zod v4)
 - MCP server tool at pagpapatupad ng saklaw
-- Mga sistema ng Memorya at Kasanayan
+- Mga sistema ng memorya at kasanayan
 
 ---
 
@@ -293,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,7 +311,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -403,7 +403,7 @@ Sumulat ng mga unit test sa `tests/unit/` na sumasaklaw, bilang minimum, sa:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Buksan ang PR at idagdag `Closes #<issue>` sa paglalarawan nito.

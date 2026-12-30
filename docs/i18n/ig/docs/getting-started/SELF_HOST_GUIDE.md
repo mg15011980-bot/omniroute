@@ -6,11 +6,13 @@
 
 > **TL;DR** — iwu atọ, otu njedebe mpaghara, ụgwọ ọnwa efu efu. Enweghị ụgwọ ịgba ụgwọ SaaS, enweghị ikewapụ ọtụtụ ndị nwe ụlọ, enweghị hop nhazi ngwa ngwa akwadoro. Mkpali gị na-aga ozugbo na onye na-eweta gị ịhọrọ.
 
+<!-- -->
+
 > **ndetu ụdị:** nke a eruba na-emetụta si** v3.8.51** na. Faịlụ abụọ ọ na-eji (`docker-compose.selfhost.yml` na `.env.selfhost.example`) adịghị na v3.8.50 ma ọ bụ mkpado ọ bụla gara aga. Na v3.8.50, jiri otu igbe [`docker run` na-eru na ntụzịaka Docker](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -47,11 +49,11 @@ Enweghị usoro ihe eji arụ ọrụ, enweghị Node, enweghị git clone ach�
 
 ## Kwụpụ 1 — Hazie (1 nkeji)
 
-Budata faịlụ ndị ọbịa abụọ ahụ n'ime ndekọ efu, tinye ya na mkpado ntọhapụ, wee mepụta `.env` gị site na ndebiri:
+Budata faịlụ ndị ọbịa abụọ ahụ n'ime ndekọ efu wee mepụta `.env` gị site na ndebiri. Alaka `main` na-ejide mwepụta kacha ọhụrụ:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +86,7 @@ Ngbanwe ndị ọzọ (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Na-adọta `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compressed) na `redis:8.8.5-alpine`, malite ha abụọ, wee chere Redis ka ọ dị mma tupu akpụkpọ ụkwụ ngwa.
+Na-adọta `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compressed) na `redis:8.8.6-alpine`, malite ha abụọ, wee chere Redis ka ọ dị mma tupu akpụkpọ ụkwụ ngwa.
 
 ### Nzọụkwụ 3 — (30s)
 
@@ -182,17 +184,23 @@ Maka TLS / ngalaba, gbaa Caddy ma ọ bụ Traefik n'ihu wee hapụ `APP_BIND_HO
 
 ## Data, ndabere na nrụpụta
 
-- **Data dir** : `./data` (jikọtara na `/app/data`). SQLite DBs niile, mbugharị, ụzọ nyocha na igodo ndị na-eweta ezoro ezo na-ebi ebe a.
-- **Ndabere** : SQLite auto-ndabere na-agbanyere na ndabara (`DISABLE_SQLITE_AUTO_BACKUP` na-akwadoghị → ). Maka foto ntuziaka ntuziaka:
+- **Data dir** : `./data` (jide-ndọkwasa na `/app/data`). SQLite DBs niile, mbugharị, ụzọ nyocha na igodo ndị na-eweta ezoro ezo na-ebi ebe a.
+- **Ndabere** : SQLite akpaaka-ndabere na-agbanyere na ndabara (`DISABLE_SQLITE_AUTO_BACKUP` na-akwadoghị → ). Maka foto ntuziaka ntuziaka:
+
   ```bash
   ./bin/snapshot-data.sh
   ```
+
   Were `./bin/restore-data.sh` weghachi.
+
 - **Tọgharịa paswọọdụ dashboard** :
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
+
 - **Tọgharia amụma** (routing/failover/quota na ndabara ụlọ ọrụ):
+
   ```bash
   docker exec -it omniroute node bin/restore-policies.sh
   ```
@@ -204,7 +212,7 @@ Maka TLS / ngalaba, gbaa Caddy ma ọ bụ Traefik n'ihu wee hapụ `APP_BIND_HO
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Faịlụ nnabata nke onwe adịghị na ndekọ aha gị ugbu a. Budata ha mbụ (lee [Nzọụkwụ 1](#step-1--configure-1-min) ); ha na-ebufe site na v3.8.51 na, ya mere URLs mkpado adịghị adị maka v3.8.50 ma ọ bụ tupu. Na v3.8.50 jiri [usoro `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Faịlụ nnabata nke onwe adịghị na ndekọ aha gị ugbu a. Budata ha mbụ (lee [Nzọụkwụ 1](#step-1--configure-1-min) ). Ha bụ maka v3.8.51 na mgbe e mesịrị. Na v3.8.50 jiri [mgbaba `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>

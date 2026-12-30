@@ -234,23 +234,16 @@ der in `createSSEStream` (`open-sse/utils/stream.ts`) eingebunden ist:
 TTFT/ITL/Unterbrechungsstatus fließen in das `RoutingEvent` (`ttftMs`, `itlMs`) ein und werden
 von der OTel-Senke als GenAI-/OmniRoute-Span-Attribute exportiert.
 
-## 4. OpenTelemetry-/GenAI-Beobachtbarkeit
+## 4. OpenTelemetry / GenAI -Beobachtbarkeit
 
 Dateien: `open-sse/services/routing/otel.ts`
 
-- Abhängigkeitsfreier OTLP/HTTP-JSON-Exporter (verwendet das globale `fetch`, kein
-  `@opentelemetry/*`-SDK).
-- Spans folgen den semantischen GenAI-Konventionen (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) sowie den OmniRoute-Routing-
-  Attributen (Ergebnis, Status, TTFT, Wiederholungsversuche, Fallback).
-- `record()` reiht Elemente lediglich in einen begrenzten Puffer ein (O(1)); ein Hintergrund-Timer
-  überträgt sie asynchron mittels `POST {endpoint}/v1/traces`. Bei Überlast werden die
-  ältesten Ereignisse verworfen (`dropped`-Zähler) — die Datenebene wird niemals durch
-  Backpressure belastet.
-- **Deaktiviert, sofern nicht konfiguriert.** `OMNIROUTE_OTEL_ENDPOINT` (oder
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) muss gesetzt sein; andernfalls wird die Senke nicht
-  registriert und es wird kein OTel-Code ausgeführt.
+- Abhängigkeitsfreier OTLP/HTTP JSON Exporter (verwendet globales `fetch`, kein `@opentelemetry/*` SDK).
+- Spans folgen den semantischen Konventionen GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) sowie den Routing-Attributen OmniRoute (Ergebnis, Status, TTFT, Wiederholungsversuche, Fallback).
+- `gen_ai.usage.cache_read.input_tokens` und `gen_ai.usage.cache_creation.input_tokens` sind Teil von `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` ist Teil von `gen_ai.usage.output_tokens`. Ein Span hat sie nur, wenn der Anbieter sie meldet.
+- `gen_ai.request.model` ist der Modellname, den der Client gesendet hat, beispielsweise ein Kombinationsname. `gen_ai.response.model` ist das Modell, das OmniRoute aufgerufen hat. `omniroute.combo.name` ist die Kombination, die die Anfrage weitergeleitet hat. Diese Namen sind die gleichen wie im Anrufprotokoll OTLP export (`src/lib/logExport/destinations/otlpHttp.ts`).
+- `record()` wird nur in einen begrenzten Puffer (O(1)) eingereiht; Ein Hintergrund-Timer wird asynchron über `POST {endpoint}/v1/traces` geleert. Bei Überlastung werden die ältesten Ereignisse verworfen (`dropped` -Zähler). — erzeugt niemals einen Gegendruck auf der Datenebene.
+- **Deaktiviert, sofern nicht konfiguriert.** `OMNIROUTE_OTEL_ENDPOINT` (oder `OTEL_EXPORTER_OTLP_ENDPOINT`) muss gesetzt sein; Andernfalls wird die Senke nicht registriert und es wird kein OTel -Code ausgeführt.
 
 ## 5. Erklärbarkeit
 

@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ឯកសារ       | គោលបំណង                                                     |
 | ----------- | ---------------------------------------------------------- |
 | `AGENTS.md` | ប្រភពនៃការពិតតែមួយសម្រាប់ជំនួយការ AI នីមួយៗ៖ អនុសញ្ញា ច្រកគុណភាព ច្បាប់រឹង |
-| `CLAUDE.md` | Claude Code-តំបន់ដីសណ្តជាក់លាក់; នាំចូល `AGENTS.md`                |
+| `CLAUDE.md` | Claude កូដ-ដីសណ្តជាក់លាក់; នាំចូល `AGENTS.md`                     |
 | `GEMINI.md` | Gemini-specific deltas; ចង្អុលត្រឡប់ទៅ `AGENTS.md`             |
 
 មគ្គុទ្ទេសក៍ Nested ក៏មាននៅជាប់នឹងកូដដែលពួកគេពិពណ៌នាផងដែរ៖ `open-sse/services/AGENTS.md` និង `src/lib/db/AGENTS.md`។
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | ការកំណត់រចនាសម្ព័ន្ធដាច់ដោយឡែកដែលមានតែស្នូល `complexity` + `max-lines-per-function` (ប្រើដោយការធ្វើតេស្ត)      |
 | `prettier.config.mjs` / `.prettierignore` | Prettier ច្បាប់ និងការលើកលែង                                                                           |
 | `.editorconfig`                           | កម្មវិធីនិពន្ធលំនាំដើម (ការចូលបន្ទាត់ 2 ដកឃ្លា)                                                                |
-| `.markdownlint.json`                      | ទីប្រឹក្សា markdown lint (`npm run lint:md`)                                                            |
+| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`) ឯកសារវារំលងជា `.markdownlint-cli2.jsonc`                  |
 | `.vale.ini`                               | ប្រឹក្សាពាក្យសំដី lint (`npm run lint:prose`) វាក្យសព្ទក្នុង `.vale/`                                         |
 
 ### ការធ្វើតេស្ត ការវាយតម្លៃ និងការគ្របដណ្តប់
@@ -252,7 +252,7 @@ src/
 
 | ឯកសារ                                                          | គោលបំណង                                                         |
 | -------------------------------------------------------------- | -------------------------------------------------------------- |
-| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | ការឆ្លើយតបឃ្លាំងសម្ងាត់ និងអសមត្ថភាព                                  |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | ឆ្លើយតបឃ្លាំងសម្ងាត់ និងអសមត្ថភាព                                     |
 | `webhookDispatcher.ts`                                         | ការចែកចាយ webhook ដែលបានចុះហត្ថលេខា HMAC                         |
 | `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | អ្នកគ្រប់គ្រងផ្លូវរូងក្រោមដី                                            |
 | `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | ការពិនិត្យសុខភាពព័ត៌មានសម្ងាត់ផ្ទៃខាងក្រោយ និងសៀគ្វីផ្ទុកឡើងវិញ                |
@@ -262,14 +262,14 @@ src/
 
 ### មូលដ្ឋានទិន្នន័យ `src/lib/db/` —
 
-| ផ្លូវ                   | គោលបំណង                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                  |
-| `db/migrations/`      | ការធ្វើចំណាកស្រុក `.sql` ដែលមានលេខរៀង និងគ្មានសក្តានុពល (281 ឯកសារនៅពេលសរសេរ; `check-migration-numbering.mjs` ឆ្មាំលេខ) |
-| `db/migrationRunner/` | អ្នករត់ចំណាកស្រុក                                                                                                  |
-| `db/adapters/`        | អាដាប់ទ័រកម្មវិធីបញ្ជាSQLite (better-sqlite3, node: sqlite, bun: sqlite, sql.js)                                    |
-| `db/repositories/`    | ការអនុវត្តឃ្លាំង SQLite (បន្សំ, ការកំណត់ជាមុនសួនកុមារ, ការកំណត់ផ្លូវ)                                                        |
-| `db/<domain>.ts`      | ប្រហែល 213 ម៉ូឌុលដែន (អ្នកផ្តល់, បន្សំ, apiKeys, ការកំណត់, ការប្រើប្រាស់, …) — តែងតែនាំចូលទាំងនេះដោយផ្ទាល់                       |
+| ផ្លូវ                   | គោលបំណង                                                                                                         |
+| --------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                   |
+| `db/migrations/`      | ការធ្វើចំណាកស្រុក `.sql` ដែលមានលេខរៀង និងមានប្រសិទ្ធភាព (281 ឯកសារនៅពេលសរសេរ; លេខឆ្មាំ `check-migration-numbering.mjs` ) |
+| `db/migrationRunner/` | អ្នករត់ចំណាកស្រុក                                                                                                   |
+| `db/adapters/`        | អាដាប់ទ័រកម្មវិធីបញ្ជាSQLite (better-sqlite3, node: sqlite, bun: sqlite, sql.js)                                     |
+| `db/repositories/`    | ការអនុវត្តឃ្លាំង SQLite (បន្សំ, ការកំណត់ជាមុនសួនកុមារ, ការកំណត់ផ្លូវ)                                                         |
+| `db/<domain>.ts`      | អំពី 213 ម៉ូឌុលដែន (អ្នកផ្តល់, បន្សំ, apiKeys, ការកំណត់, ការប្រើប្រាស់, …) — តែងតែនាំចូលទាំងនេះដោយផ្ទាល់                           |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -560,8 +560,9 @@ PR បន្ថែមបំណែកមួយជំនួសឱ្យការ�
 | ផ្លូវ                                                | គោលបំណង                                                                                                        |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | គំនូសតាង Helm (`Chart.yaml`, `values.yaml`, templates for deployment, service, ingress, PVC, secret, configmap) |
-| `deploy/kubernetes/base/`                          | កែប្រែមូលដ្ឋាន (ទំហំឈ្មោះ ការដាក់ពង្រាយ សេវាកម្ម PVC ការកំណត់រចនាសម្ព័ន្ធ `secret.example.yaml`)                            |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | ការត្រួតលើគ្នាដោយចង្កោម (បញ្ចូល ថ្នាក់ផ្ទុក ធនធាន ការស៊ើបអង្កេត)                                                          |
+| `deploy/kubernetes/base/`                          | កែប្រែមូលដ្ឋាន (ទំហំឈ្មោះ ការដាក់ឱ្យប្រើប្រាស់ សេវាកម្ម PVC ការកំណត់រចនាសម្ព័ន្ធ គោលការណ៍បណ្តាញ `secret.example.yaml`)           |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | ការត្រួតលើគ្នាដោយចង្កោម (ថ្នាក់ផ្ទុក ធនធាន ការស៊ើបអង្កេត)                                                               |
+| `deploy/kubernetes/components/`                    | ជ្រើសរើស Ingress សម្រាប់ ingress-nginx ឬ Traefik ដែលនីមួយៗមានច្បាប់អនុញ្ញាត NetworkPolicy របស់វា។                       |
 
 សូមមើល [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

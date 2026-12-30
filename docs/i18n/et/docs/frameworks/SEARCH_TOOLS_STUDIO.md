@@ -52,10 +52,10 @@ Muudab olemasoleva `SearchForm` + `ResultsPanel` + `RerankPanel` vaheleheks:
 Uus vahekaart sisu ekstraheerimiseks URL `POST /v1/web/fetch` kaudu (loodud plaanis 05):
 
 - Sisend: URL + täislehekülg, + vormingu valija (markdown / text / HTML).
-- Esitage → tõmba → render `ScrapeResult.tsx`.
+- Esitage → too → render `ScrapeResult.tsx`.
 - `ScrapeResult` renderdab allahindluse eelvaate + töötlemata lüliti.
 - Kork: kui vastuse keha >** 256 KB** , UI näitab `(truncated, view raw)` ja avaneb Monaco modaalis (D21) töötlemata kujul.
-- Metaandmete paneel: pakkuja (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latentsusaeg, hind, vastuse suurus, linkide arv.
+- Metaandmete paneel: pakkuja (üks `WEB_FETCH_PROVIDERS` -st `open-sse/config/webFetchProviders.ts`), latentsusaeg, hind, vastuse suurus, linkide arv.
 - Kasutab `useScrapeFetch.ts` konksu.
 
 ### Võrdle Tab
@@ -104,7 +104,7 @@ Jookseb sama query/URL risti kuni** 4 pakkujat paralleelselt** (D22):
 
 ### DeepSeek ja too
 
-The**DeepSeek otsing** kaart kuulub alla** Otsingupakkujad** `/dashboard/providers`, millel on nii otsingu kui ka toomise võimalused. See kasutab eraldiseisvaid DeepSeek tööriistu APIs, sõltumata DeepSeek vestlusmudelist. Lisage `deepseek-search` DeepSeek API või laske marsruutidel otsingul ja toomisel aktiivset `deepseek` vestlusühendust uuesti kasutada. Selle tagavara puhul kehtivad endiselt API-võtme ühenduse piirangud.
+The**DeepSeek otsing** kaart kuulub alla** Otsingupakkujad** `/dashboard/providers`, millel on nii otsingu kui ka toomise võimalused. See kasutab eraldiseisvaid DeepSeek tööriistu APIs, sõltumata DeepSeek vestlusmudelist. Lisage `deepseek-search`-le DeepSeek API klahv või laske marsruutide otsimisel ja toomisel aktiivset `deepseek` -vestlusühendust uuesti kasutada. Selle varu puhul kehtivad endiselt API-võtme ühenduse piirangud.
 
 `POST /v1/search` kasutab DeepSeek Searchi ainult siis, kui päring nimetab selle. Päring ilma `provider` valib jätkuvalt teiste otsingupakkujate hulgast, isegi kui DeepSeek ühendus on aktiivne.
 
@@ -112,13 +112,13 @@ Kasutage `provider: "deepseek-search"` koos `POST /v1/search` või `POST /v1/web
 
 Riik, lehekülgede arvu nihe, tunnivahemikud ja `content_options.max_characters` pigem lükatakse tagasi kui vaikselt ignoreeritakse. Tõmbamine aktsepteerib HTTP(S) URLs ilma manustatud mandaatideta, tagastab ainult Markdowni, piirab tagastatud sisu 100 000 tähemärgiga ega toeta roomamise sügavust ega valijate ootamist. Mõlemad ülesvoolu lõpp-punktid on fikseeritud ja ümbersuunamised on API -võtme kaitsmiseks keelatud.
 
-Iga edukas mittetühi ülesvoolu päring maksab** 0,00075 dollarit** , sõltumata tulemuste arvust. Tühjad otsingutulemused ja tõrked maksavad nulli; vahemällu salvestatud otsinguvastused ei tee teist ülesvoolu kõnet. See on eraldiseisev API hinnakujundus: DeepSeek serveripoolsete tööriistade kaudu tehtud otsingute puhul ei võeta arvet päringu kohta (ainult mudelimärgid). Vaadake [ametlikku Otsi ja toomise juhendit](https://api-docs.deepseek.com/guides/search/).
+Iga edukas mittetühi ülesvoolu päring maksab** 0,00075 dollarit** , sõltumata tulemuste arvust. Tühjad otsingutulemused ja tõrked maksavad nulli; vahemällu salvestatud otsinguvastused ei tee teist ülesvoolu kõnet. See on eraldiseisev API hinnakujundus: DeepSeek serveripoolsete tööriistade kaudu tehtud otsingute puhul ei võeta arvet päringu kohta (ainult mudeli märgid). Vaadake [ametlikku Otsi ja toomise juhendit](https://api-docs.deepseek.com/guides/search/).
 
 ### Kataloogi vastus
 
 `ProviderCatalog.tsx` paljastab `GET /api/search/providers` täieliku pakkujate loendi (laiendatud F4-s, et hõlmata hankimise pakkujad):
 
-| `kind` | `"search"` (24 pakkujat) või `"fetch"` (firecrawl, jina-lugeja, tavily-otsing, tinyfish, krapsakas otsing, anysearch-search, paralleelotsing, teravdatud otsing) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` in `open-sse/config/searchRegistry.ts`) või `"fetch"` (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) |
 
 Seisukord on** tuletatud päringu ajal** kontrollides, kas mandaadid on olemas ja kas kõik võtmed on hetkel jahtunud.
 
@@ -142,7 +142,7 @@ Selle funktsiooni jaoks oli vaja ainult ühte taustaprogrammi muudatust:
 
 `src/app/api/search/providers/route.ts` laiendati kuni:
 
-- Kaasake massiivi kõik toomise pakkujad (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- Kaasake massiivi kõik toomise pakkujad (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`).
 - Lisage igale kaubale `kind: "search" | "fetch"`.
 - Lisage reaalajas mandaadi olekust tuletatud `status: "configured" | "missing" | "rate_limited"`.
 - Säilitage tagasiühilduvus — olemasolevate väljade (`id`, `name` jne) muutmata kujul.

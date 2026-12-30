@@ -10,6 +10,8 @@ OmniRoute tiene tres mecanismos de resiliencia distintos pero relacionados. Cada
 
 > Fuente: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Prioridad de entorno frente a panel para cambios de resiliencia.** Los conmutadores de resistencia de inclusión seleccionados desde el entorno — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — solo proporcionan el _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Un booleano persistió en `resilienceSettings` (Dashboard →** Configuración de resiliencia →** / `PATCH /api/resilience`, almacenado en `key_value`) gana sobre el valor env: la normalización (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) mantiene el booleano almacenado siempre que exista. Establecer dicha var de entorno en `true` en una implementación donde el panel ya guardó `false` por lo tanto, no cambia nada — activa la palanca** Configuración de resiliencia →** (o borre el campo almacenado) en su lugar.
 
 ## 1. Disyuntor del proveedor
@@ -84,7 +86,7 @@ Por debajo del umbral el proveedor está** no** considerado enfriamiento; un éx
 
 - base OAuth : 5s
 - Base de clave API: 3s
-- Clave API 429: prefiere el texto de reinicio `Retry-After`/reset headers/parseable ascendente
+- Clave API 429: prefiere el texto de restablecimiento `Retry-After` /reset headers/parseable ascendente
 - Retroceso: `baseCooldownMs * 2 ** failureIndex`
 
 **Retraso de reintento por proveedor.** La página de detalles del proveedor tiene una** Retraso de reintento** seleccionar (Auto, 15s hasta 1h). Guarda `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, hasta `PATCH /api/resilience`). Cuando un error de límite de velocidad no incluye ninguna sugerencia de reintento ascendente, ese valor reemplaza el retroceso escalado para el proveedor y restablece `backoffLevel` a 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Prioridad para un error de velocidad limitada, el más alto primero: sugerencia de reintento ascendente, luego `providerSpecificData.rotationOverrides.rateLimitResetSeconds` por conexión, luego el retraso de reintento por proveedor, luego env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS` y luego el retroceso escalado. Auto elimina el campo. Sólo afecta al motivo límite de tarifa, nunca a estados terminales.
@@ -125,7 +127,7 @@ Estos persisten hasta que las credenciales cambian o un operador las restablece.
 
 - el enfriamiento persistente nunca se mantiene: `buildMergedConnectionUpdate()` en `src/lib/db/providers.ts` elimina un `rateLimitedUntil` futuro, un `testStatus` transitorio (`unavailable` / `rate_limited`) y `backoffLevel` hasta `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), cualquiera que sea el escritor que los haya producido; `setConnectionRateLimitUntil()` es una operación no operativa;
 - habilitar la bandera borra lo que ya persistía y `clearCoolingForOptedOutConnections()` barre esas filas al inicio;
-- los bloqueos de modelos (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), los tiempos de reutilización Codex child (codex/spark), el disyuntor con alcance de conexión, el rastreador de tiempo de reutilización combinado por conexión, el bloque de semáforo de cuenta y las pausas ascendentes del administrador de límite de velocidad, todos leen `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, caché de 2 s).
+- los bloqueos de modelo (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), los tiempos de reutilización Codex child (codex/spark), el disyuntor con alcance de conexión, el rastreador de tiempo de reutilización combinado por conexión, el bloque de semáforo de cuenta y las pausas ascendentes del administrador de límite de velocidad, todos leen `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, caché de 2 s).
 
 Los estados de terminal (`banned`, `expired`, `credits_exhausted`, `deactivated`) aún desconectan la conexión, al igual que la protección de gasto de "bloqueo de uso adicional" Claude (`lastErrorSource: "extra_usage"`), que es una política del operador en lugar de enfriamiento. Los mecanismos de todo el proveedor (disyuntor del proveedor, ventana de enfriamiento del proveedor) no se ven afectados.
 
@@ -206,10 +208,10 @@ Guardias de regresión: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/ba
 
 - resolución TTL : `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Nuevos pines: `fill-first`, `priority` y `cost-optimized` fijan una nueva sesión en la primera cuenta elegible en orden de prioridad (omitiendo las cuentas en su límite de simultaneidad), de modo que las prioridades más bajas permanezcan solo en conmutación por error. Las otras estrategias de cuenta lo fijan en la cuenta utilizada menos recientemente (`startsNewSessionsOnLru()`).
+- Nuevos pines: `fill-first`, `priority` y `cost-optimized` fijan una nueva sesión en la primera cuenta elegible en orden de prioridad (omitiendo las cuentas en su límite de simultaneidad), de modo que las prioridades más bajas permanezcan solo en conmutación por error. `expiry-first` con `expiryFirstOrder: "deadline"` lo fija a la cuenta cuya cuota se restablece primero. Las otras estrategias de cuenta, y `expiry-first` en su orden `rate` predeterminado, lo fijan a la cuenta utilizada menos recientemente (`startsNewSessionsOnLru()`).
 - Extracción de encabezado (genérico, cualquier proveedor): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Tabla de pines persistentes: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- Configuración: `sessionAffinityTtlMs` ( TTL global en ms, `0` deshabilitado) — `src/lib/db/settings.ts`. Se cambió el nombre del `codexSessionAffinityTtlMs` exclusivo del Codex por la migración `124_generic_session_affinity_ttl.sql`, que transfiere cualquier Codex TTL configurado previamente como el nuevo valor predeterminado.
+- Configuración: `sessionAffinityTtlMs` ( TTL global en ms, `0` deshabilitado) — `src/lib/db/settings.ts`. Se cambió el nombre del `codexSessionAffinityTtlMs` exclusivo del Codex por la migración `124_generic_session_affinity_ttl.sql`, que transfiere cualquier Codex TTL configurado previamente como nuevo valor predeterminado.
 
 Antes de #7274, `resolveSessionAffinityTtlMs()` se vinculaba a `0` para todos los proveedores excepto `codex`, por lo que la configuración TTL (y los encabezados de sesión) no tenía ningún efecto en ningún otro lugar a pesar de que el mecanismo de fijación y la extracción de encabezados ya eran independientes del proveedor. La solución eliminó ese retorno anticipado; TTL ahora se aplica uniformemente a todos los proveedores una vez configurados globalmente por encima de `0`.
 
@@ -231,7 +233,7 @@ Guardia de regresión: `tests/unit/revoked-credential-failover.test.ts`.
 
 **Alcance:** Un HTTP client/session administrado activo posee una conexión OmniRoute elegible.
 
-**Objetivo:** Proporcionar propiedad de conexión exclusiva y duradera para clientes que necesitan un límite de enrutamiento rígido entre solicitudes. Esto difiere de la afinidad de sesión, que es una preferencia de continuidad suave: un arrendamiento exclusivo persiste en el estado del ciclo de vida en SQLite, impone la unicidad global de propietario activo y conexión activa y rechaza una generación obsoleta antes del envío del proveedor.
+**Objetivo:** Proporciona propiedad de conexión exclusiva y duradera para clientes que necesitan un límite de enrutamiento rígido entre solicitudes. Esto difiere de la afinidad de sesión, que es una preferencia de continuidad suave: un arrendamiento exclusivo persiste en el estado del ciclo de vida en SQLite, impone la unicidad global de propietario activo y conexión activa y rechaza una generación obsoleta antes del envío del proveedor.
 
 La función es de suscripción voluntaria por clave API. Una clave administrada debe tener el alcance `lease:exclusive` y una lista `allowedConnections` explícita y no vacía. Cualquier cliente HTTP puede utilizar el punto final del ciclo de vida; no se requiere ningún nombre de cliente, agente de usuario, proveedor, método OAuth o modelo. El arrendamiento posee una conexión, no un modelo, por lo que un cambio de modelo conserva la vinculación mientras la conexión sigue siendo normalmente elegible. Las reglas normales de modelo, cuota, estado, tiempo de reutilización y lista de permitidos siguen teniendo autoridad y pueden hacer la transición de la misma generación a otra conexión elegible gratuita.
 
@@ -242,7 +244,7 @@ Si el enrutamiento ordinario tiene candidatos administrados elegibles pero cada 
 Los mecanismos relacionados permanecen separados:
 
 - La ocupación de la sesión OAuth es una distribución flexible local del proceso para las cuentas OAuth.
-- Los semáforos de cuentas otorgan permisos de concurrencia de solicitudes y finalizan cuando se completa una solicitud.
+- Los semáforos de cuenta otorgan permisos de concurrencia de solicitudes y finalizan cuando se completa una solicitud.
 - Los arrendamientos exclusivos de sesiones administradas son propiedad de ciclo de vida duradero con un límite de generación.
 
 ---
@@ -409,13 +411,13 @@ glm-4.7=3
 
 ### Serialización de solicitudes de cuota compartida
 
-Cuando un envío de cuota compartida apunta a una conexión que declara un `max_concurrent` positivo, las solicitudes simultáneas a esa** cuenta** se serializan a través de un semáforo por conexión (clave `qsconn:<connectionId>`): solicitudes excesivas** espera en la cola** en lugar de inundar la cuenta. Es** falla de apertura** — una cola saturada o un tiempo de espera continúa sin un espacio en lugar de rechazar una solicitud despachable. Alternar** Configuración → Resiliencia → Simultaneidad de cuota compartida por conexión** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, activado por defecto). Sin un límite `max_concurrent` el comportamiento no cambia.
+Cuando un envío de cuota compartida apunta a una conexión que declara un `max_concurrent` positivo, las solicitudes simultáneas a esa** cuenta** se serializan a través de un semáforo por conexión (clave `qsconn:<connectionId>`): solicitudes excesivas** espera en la cola** en lugar de inundar la cuenta. Es** falla de apertura** — una cola saturada o un tiempo de espera continúa sin un espacio en lugar de rechazar una solicitud despachable. Alternar** Configuración → Resiliencia → Simultaneidad por conexión de cuota compartida** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, activado por defecto). Sin un límite `max_concurrent` el comportamiento no cambia.
 
 > La puerta de enrutamiento de cuota compartida (`selectQuotaShareTarget`, DRR + P2C) en sí misma se abre a prueba de fallos y solo _desprioriza_ una conexión con límite máximo — con un grupo de conexiones únicas que no puede limitar, por lo que este semáforo es lo que realmente contiene la inundación.
 
 ### Reintento combinado con tiempo de reutilización
 
-Para cada estrategia de combo (cuando está habilitada), una solicitud que cristalizaría un 429 para un tiempo de reutilización transitorio SHORT espera y se vuelve a enviar en lugar de devolver el 429 — Esto cubre ventanas TPM/RPM de clase Gemini (~ 60s reintento posterior) en combos de múltiples modelos, por ejemplo, ambos objetivos de un combo de 2 modelos alcanzan un límite de velocidad por modelo. Delimitado por `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) en** Configuración → Resiliencia** . Nunca espera por motivos `quota_exhausted` (bloqueado hasta medianoche) o auth/not-found. Con `comboTimeoutMs` configurado, una espera que no puede terminar antes de esa fecha límite no comienza (#18998): el combo responde de inmediato con su respuesta terminal en lugar de un `COMBO_TIMEOUT` 504.
+Para cada estrategia de combo (cuando está habilitada), una solicitud que cristalizaría un 429 para un tiempo de reutilización transitorio SHORT espera y se vuelve a enviar en lugar de devolver el 429 — Esto cubre ventanas TPM/RPM de clase Gemini (~ 60s reintento posterior) en combos de múltiples modelos, por ejemplo, ambos objetivos de un combo de 2 modelos alcanzan un límite de velocidad por modelo. Delimitado por `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) en** Configuración → Resiliencia** ; `COMBO_COOLDOWN_WAIT_*` env vars establece los valores predeterminados hasta que se guarda un valor allí. Nunca espera por motivos `quota_exhausted` (bloqueado hasta medianoche) o auth/not-found. Con `comboTimeoutMs` configurado, una espera que no puede terminar antes de esa fecha límite no comienza (#18998): el combo responde de inmediato con su respuesta terminal en lugar de un `COMBO_TIMEOUT` 504.
 
 Un combo puede optar por no participar con `config.comboCooldownWaitEnabled: false`. Solo `false` literal deshabilita estas esperas combinadas compartidas (esperas de enfriamiento posteriores al envío y esperas circuit-open/model-lock previas al envío) y su extensión de tiempo de espera de presupuesto de espera. Missing o `true` preserva la política global; `true` no puede habilitar la espera deshabilitada globalmente. Un `targetTimeoutMs` explícito todavía gana. Esta exclusión voluntaria no cambia la espera previa al envío separada del Codex nativo.
 

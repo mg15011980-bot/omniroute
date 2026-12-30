@@ -440,7 +440,7 @@ Den delade `GET /api/services/{name}/logs` ändpunkten (se §4.1) fungerar för 
 
 ### 4.3 Mux-ändpunkter (8 rutter)
 
-Mux har samma ändpunktsform som CLIProxyAPI — ingen `rotate-key` -rutt i API ytan (bärartoken genereras på samma sätt som 9Routers via `getOrCreateApiKey("mux")` och injiceras via `MUX_SERVER_AUTH_TOKEN` env var, men det finns ingen dedikerad rotationsändpunkt ännu). Mux är enbart livscykelhanterad: till skillnad från 9Router har den ingen Layer 4-exekutor och är aldrig registrerad som en routingleverantör.
+Mux har samma ändpunktsform som CLIProxyAPI — ingen `rotate-key` rutt i API ytan (bärartoken genereras på samma sätt som 9Routers via `getOrCreateApiKey("mux")` och injiceras via `MUX_SERVER_AUTH_TOKEN` env var, men det finns ingen dedikerad rotationsändpunkt ännu). Mux är enbart livscykelhanterad: till skillnad från 9Router har den ingen Layer 4-exekutor och är aldrig registrerad som en routingleverantör.
 
 | Metod  | Väg                            | Beskrivning                           |
 | ------ | ------------------------------ | ------------------------------------- |
@@ -471,6 +471,16 @@ Bifrost är en Go AI-gateway-reläbackend (`@maximhq/bifrost`). Den använder sa
 
 **Dra ledningar:** När `BIFROST_BASE_URL` är inställd och den övervakade Bifrost-instansen körs, använder `getBifrostRoutingConfig()` (i `routingBackend.ts`) automatiskt `http://127.0.0.1:{port}` som reläbas URL. Explicit `BIFROST_BASE_URL` env har alltid företräde.
 
+**Förfrågningar som stannar på den ursprungliga pipelinen:** Bifrost väljer sitt eget leverantörskonto. De förfrågningar som behöver kontot eller journalerna för OmniRoute betjänas av OmniRoute själv. På `/v1/chat/completions` och `/v1/messages` bär de rubriken `X-Routing-Fallback: bifrost-ineligible`, även när `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- en redaktionsomkopplare är på (begär PII, svar PII eller referenser);
+- en global pre-request hook eller en plugin är aktiv;
+- nyckeln har loggat ut, eller begäran bär `x-omniroute-no-log`;
+- modellen är en combo eller en `auto` -rutt, eller så fixar nyckeln eller begäran en annan modell;
+- API nyckeln har tillåtna eller föredragna konton, en utgående proxy, kvotpooler, en gräns för samtidiga sessioner, en budget (sin egen, sin grupp eller sitt team), en symbolgräns eller en nyckelkvot per minut eller månad.
+
+En sådan begäran behöver ett leverantörskonto i OmniRoute; ett konto som bara finns i Bifrost-konfigurationen tjänar det inte. Modeller, ändpunkter, schema och förfrågningsgränser för en nyckel kontrolleras innan sidovagnen anropas.
+
 ---
 
 ### 4.5 Dario-slutpunkter (12 rutter)
@@ -479,7 +489,7 @@ Samma livscykelform som de andra tjänsterna (`install`, `start`, `stop`, `resta
 
 ### 4.6 öppna slutpunkter (7 rutter)
 
-open-wa (`@open-wa/wa-automate`) driver en huvudlös Chromium-instans (via Puppeteer) för att automatisera WhatsApp Web. Den använder samma slutpunktsform som Mux (ingen `rotate-key` rutt ännu). Det är livscykelhanterat endast — inte ett routingmål, ingen Layer 4 executor/provider -post.
+open-wa (`@open-wa/wa-automate`) driver en huvudlös Chromium-instans (via Puppeteer) för att automatisera WhatsApp Web. Den använder samma slutpunktsform som Mux (ingen `rotate-key` rutt ännu). Den är livscykelhanterad endast — inte ett routingmål, ingen Layer 4 executor/provider -post.
 
 | Metod  | Väg                               | Beskrivning                                          |
 | ------ | --------------------------------- | ---------------------------------------------------- |
@@ -492,15 +502,15 @@ open-wa (`@open-wa/wa-automate`) driver en huvudlös Chromium-instans (via Puppe
 | `POST` | `/api/services/openwa/auto-start` | Växla automatisk start                               |
 | `GET`  | `/api/services/openwa/logs`       | SSE log tail (via delad `[name]/logs` dynamisk rutt) |
 
-**API nyckel:** injiceras som `WA_KEY` — open-was generiska `WA_*` -prefixed env åsidosätter den till alternativet `--key`/`-k` CLI (`dist/cli/setup.js::envArgs()`, verifierad mot det installerade 4.76.0-paketet). Prefixet `ow_` när det genereras av `generateServiceApiKey()`. open-wa läser nyckeln tillbaka från en `key`/`api_key` HTTP header (inte `Authorization: Bearer`); `/api-docs*` är uttryckligen undantaget från kontrollen (`setupAuthenticationLayer` i `dist/cli/server.js`), så hälsoproben behöver ingen autentiseringshuvud.
+**API nyckel:** injiceras som `WA_KEY` — open-was generiska `WA_*` -prefixed env åsidosätter den till alternativet `--key`/`-k` CLI (`dist/cli/setup.js::envArgs()`, verifierad mot det installerade 4.76.0-paketet). Prefixet `ow_` när det genereras av `generateServiceApiKey()`. open-wa läser nyckeln tillbaka från en `key`/`api_key` HTTP header (inte `Authorization: Bearer`); `/api-docs*` är uttryckligen undantaget från kontrollen (`setupAuthenticationLayer` in `dist/cli/server.js`), så hälsoproben behöver ingen autentiseringshuvud.
 
-**Parning:** open-wa är inofficiellt och inte kopplat till WhatsApp — det anslutna numret medför en banrisk från WhatsApp egen automatiseringsdetektering. Vid första starten skrivs ihopparnings- QR koden ut till stdout och visas genom den befintliga Logs panel/SSE strömmen — det finns ingen dedikerad QR-bildslutpunkt i denna integration ännu.
+**Parning:** open-wa är inofficiellt och inte anslutet till WhatsApp — det anslutna numret medför en banrisk från WhatsApp egen automatiseringsdetektering. Vid första starten skrivs ihopparnings- QR koden ut till stdout och visas genom den befintliga Logs panel/SSE strömmen — det finns ingen dedikerad QR-bildslutpunkt i denna integration ännu.
 
 ---
 
 ### 4,7 LLMLingua slutpunkter (8 rutter)
 
-LLMLingua är en prompt-kompression sidovagns-inpackning `@atjsh/llmlingua-2` (riktig ONNX token-klassificeringsmodell, laddad ner från Hugging Face vid första `/compress` samtal). Den använder samma slutpunktsform som Bifrost (ingen API nyckel — `needsApiKey: false`, den hanterar aldrig referenser).
+LLMLingua är en snabbkompressions-sidvagnsinpackning `@atjsh/llmlingua-2` (riktig ONNX -tokenklassificeringsmodell, laddad ner från Hugging Face vid första `/compress` samtal). Den använder samma slutpunktsform som Bifrost (ingen API nyckel — `needsApiKey: false`, den hanterar aldrig referenser).
 
 | Metod  | Väg                                            | Beskrivning                                                                 |
 | ------ | ---------------------------------------------- | --------------------------------------------------------------------------- |
@@ -516,7 +526,7 @@ LLMLingua är en prompt-kompression sidovagns-inpackning `@atjsh/llmlingua-2` (r
 
 **Sidovagnskontrakt:** serverskriptet exponerar `GET /health` (instant — väntar inte på modellen) och `POST /compress` (`{ text, rate }` → `{ text, compressed, ratio }`). Modellen laddas lätt på det första `/compress` -anropet.
 
-**Kompressionsledningar:** `open-sse/services/compression/engines/llmlingua/index.ts` `httpSidecarBackend` anropar `LLMLINGUA_BASE_URL` (standard `http://127.0.0.1:20135`) och accepterar endast sidovagnens svar när det är strikt kortare än ingången; alla misslyckanden (körs inte, timeout, no-op-svar) faller tillbaka till den pågående arbetstrådens backend (`./worker.ts`).
+**Kompressionsledningar:** `open-sse/services/compression/engines/llmlingua/index.ts` `httpSidecarBackend` anropar `LLMLINGUA_BASE_URL` (standard `http://127.0.0.1:20135`) och accepterar endast sidovagnens svar när det är strikt kortare än ingången; alla fel (som inte körs, timeout, ingen-operation-svar) faller tillbaka till den pågående arbetstrådens backend (`./worker.ts`).
 
 ---
 
@@ -524,17 +534,17 @@ LLMLingua är en prompt-kompression sidovagns-inpackning `@atjsh/llmlingua-2` (r
 
 sing-box har samma slutpunktsform som Mux — ingen `rotate-key` rutt, ingen API -nyckelinjektion (`needsApiKey: false` i `bootstrap.ts`). Det är endast livscykelhanterat: aldrig en routing/LLM leverantör. `install()` laddar ner den officiella GitHub -releasebinären (`SagerNet/sing-box`) för den fästa versionen (`SINGBOX_PINNED_VERSION` i `src/lib/services/installers/singbox.ts`) och verifierar dess SHA256 mot en kontrollsumma inbakad i samma fil innan den någonsin skrivs till disk — någon annan begärd version avvisas.
 
-| Metod  | Väg                                          | Beskrivning                                                 |
-| ------ | -------------------------------------------- | ----------------------------------------------------------- |
-| `POST` | `/api/services/singbox/install`              | Ladda ner + verifiera den fästa sing-box-versionen          |
-| `POST` | `/api/services/singbox/start`                | Starta sing-box (`sing-box run -c config.json`)             |
-| `POST` | `/api/services/singbox/stop`                 | Sluta sjunga-box                                            |
-| `POST` | `/api/services/singbox/restart`              | Starta om sing-box                                          |
-| `POST` | `/api/services/singbox/update`               | Re-verify/reinstall den nålade releasen                     |
-| `GET`  | `/api/services/singbox/status`               | Live + DB status                                            |
-| `POST` | `/api/services/singbox/auto-start`           | Växla automatisk start                                      |
-| `POST` | `/api/services/singbox/auto-restart-adopted` | Växla automatisk omstart för en antagen (befintlig) process |
-| `GET`  | `/api/services/singbox/logs`                 | SSE log tail (via delad `[name]/logs` dynamisk rutt)        |
+| Metod  | Väg                                          | Beskrivning                                                       |
+| ------ | -------------------------------------------- | ----------------------------------------------------------------- |
+| `POST` | `/api/services/singbox/install`              | Ladda ner + verifiera den fästa sing-box-releasen                 |
+| `POST` | `/api/services/singbox/start`                | Starta sing-box (`sing-box run -c config.json`)                   |
+| `POST` | `/api/services/singbox/stop`                 | Sluta sjunga-box                                                  |
+| `POST` | `/api/services/singbox/restart`              | Starta om sing-box                                                |
+| `POST` | `/api/services/singbox/update`               | Re-verify/reinstall den nålade releasen                           |
+| `GET`  | `/api/services/singbox/status`               | Live + DB status                                                  |
+| `POST` | `/api/services/singbox/auto-start`           | Växla automatisk start                                            |
+| `POST` | `/api/services/singbox/auto-restart-adopted` | Växla automatisk omstart för en antagen (pre-existerande) process |
+| `GET`  | `/api/services/singbox/logs`                 | SSE log tail (via delad `[name]/logs` dynamisk rutt)              |
 
 **TPROXY ledningar:** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) skriver `config.json` och startar övervakaren innan `applyTproxy()` installerar TPROXY -brandväggsreglerna. Om handledaren saknas eller inte når `running` loggar den nu på felnivå (istället för att tyst svälja felet) så att en operatör kan se att TPROXY reglerna tillämpades utan en fungerande lyssnare bakom dem.
 
@@ -556,9 +566,7 @@ Denna proxy:
 - Tar bort `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` från svaret
 - Skriver om HTML svar för att injicera `<base href>` och normalisera absoluta banor (`/foo` → `/dashboard/.../embed/foo`)
 
-WebSocket uppgraderingar för den inbäddade instrumentpanelen hanteras av en medföljande server på en dedikerad port (se `src/lib/services/embedWsProxy.ts`).
-
-Varje uppgradering auktoriseras innan tunneln öppnas, med samma regler som HTTP inbäddningsvägen: peer måste vara loopback utan omvänd proxy-vidarebefordranshuvud, en webbläsares `Origin` måste vara ett instrumentpanelsursprung (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` extend the loopback defaults), och den som ringer behöver en instrumentpanelsession eller en API -inloggningsnyckel i managementomfattning om inte instrumentpanelen kan avaktiveras.
+WebSocket uppgraderingar för den inbäddade instrumentpanelen hanteras av en medföljande server på en dedikerad port (se `src/lib/services/embedWsProxy.ts`). Varje uppgradering är auktoriserad innan tunneln öppnas, med samma regler som HTTP -inbäddningsvägen: peer måste vara loopback utan omvänd proxy-vidarebefordranhuvud, en webbläsares `Origin` måste vara ett instrumentpanelsursprung (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` extend the loopback defaults), och den som ringer behöver en instrumentpanelsession eller en API -nyckel i managementomfattning om inte instrumentpanelen kan avaktiveras.
 
 **Säkerhet:** De inbäddade proxyvägarna klassificeras under `LOCAL_ONLY_API_PREFIXES` och kan endast nås från loopback. En angripare som skaffar en JWT via en Cloudflare/Ngrok tunnel kan inte proxy till inbäddade tjänster.
 

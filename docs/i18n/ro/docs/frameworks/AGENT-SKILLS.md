@@ -85,23 +85,25 @@ Generatorul păstrează la regenerare conținutul dintre `<!-- skill:custom-star
 
 ---
 
-## Descoperirea API-ului REST
+## REST API Discovery
 
-| Endpoint                     | Metodă | Descriere                                                              | Autentificare |
-| :--------------------------- | :----- | :--------------------------------------------------------------------- | :------------ |
-| `/api/agent-skills`          | GET    | Listează catalogul (`?category=api\|cli\|config&area=<area>` opțional) | niciuna       |
-| `/api/agent-skills/{id}`     | GET    | Obține metadatele unei singure abilități                               | niciuna       |
-| `/api/agent-skills/{id}/raw` | GET    | Preia SKILL.md ca `text/markdown`                                      | niciuna       |
-| `/api/agent-skills/coverage` | GET    | Statistici de acoperire (câte fișiere SKILL.md există)                 | niciuna       |
-| `/api/agent-skills/generate` | POST   | Declanșează generatorul (dryRun/prune/onlyIds)                         | administrare  |
+| Punct final                  | Metodă | Descriere                                                         | Auth       |
+| :--------------------------- | :----- | :---------------------------------------------------------------- | :--------- |
+| `/api/agent-skills`          | GET    | Listă catalog (opțional `?category=api\|cli\|config&area=<area>`) | management |
+| `/api/agent-skills/{id}`     | GET    | Obțineți metadatele unei singure abilități                        | management |
+| `/api/agent-skills/{id}/raw` | GET    | Preluați SKILL.md ca `text/markdown`                              | management |
+| `/api/agent-skills/coverage` | GET    | Statistici de acoperire (câte fișiere SKILL.md există)            | management |
+| `/api/agent-skills/generate` | POST   | Generator de declanșare (dryRun/prune/onlyIds)                    | management |
 
-Exemplu — listează toate abilitățile API:
+Când conectarea la tabloul de bord este dezactivată, cele patru rute GET sunt deschise și `generate` necesită încă autentificare. Când conectarea este activată, adăugați `-H "Authorization: Bearer YOUR_KEY"` la exemplele `GET /api/agent-skills` din acest ghid, cu o cheie API care are domeniul de aplicare `manage`. Exemplul GitHub nu are nevoie de cheie.
+
+Exemplu — listează toate abilitățile API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Exemplu — preia un singur fișier SKILL.md:
+Exemplul — aduce un singur SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -167,7 +169,7 @@ Consultați [A2A-SERVER.md](./A2A-SERVER.md) pentru detalii despre protocol.
 | `omni-sync-cloud`      | sync-cloud             | Sincronizare cloud                        |
 | `omni-db-backups`      | db-backup-uri          | Backup-uri baze de date                   |
 | `omni-webhooks`        | webhook-uri            | Dispecer de evenimente Webhook            |
-| `omni-mcp`             | mcp                    | server MCP (110 unelte, 3 transporturi)   |
+| `omni-mcp`             | mcp                    | server MCP (stdio, SSE, flux HTTP )       |
 | `omni-agents-a2a`      | agents-a2a             | protocolul agentului A2A                  |
 | `omni-version-manager` | manager de versiuni    | Gestionarea versiunilor și actualizărilor |
 | `omni-inference`       | deducere               | Inferență directă / completări            |
@@ -212,10 +214,10 @@ Consultați [A2A-SERVER.md](./A2A-SERVER.md) pentru detalii despre protocol.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Descoperire prin MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

@@ -4,19 +4,18 @@
 
 ---
 
-A megosztott végrehajtható jegyzék, a korlátozott gyermekkörnyezetek és a perzisztens Gemini beállítás tekintetében lásd [CLI indítási szerződéseit](./CLI-LAUNCH-CONTRACTS.md).
+A megosztott végrehajtható jegyzékfájlról, a korlátozott gyermekkörnyezetekről és a tartós Gemini beállításról lásd [CLI indítási szerződéseit](./CLI-LAUNCH-CONTRACTS.md).
 
 OmniRoute `setup-*` parancsok családját szállítja, amelyek beállítják a CLI kódolást (Codex, Claude Code, OpenCode, Cline, …), hogy OmniRoute használja — háttérprogramjaként, így az eszköz beszél** egy** végpont és OmniRoute útvonalak a megfelelő szolgáltatóhoz automatikus visszaállítással. A beállítási parancsok az aktív helyi vagy távoli OmniRoute környezetet használják, és bekapcsolják az eszközt** a te** gép. A katalógus alapú receptek modelleket kérnek le a szerverről; Az egymodellreceptek elfogadják `--model` vagy a ID modellt kérik. A API kulcsra egy környezeti változó hivatkozik, ahol az eszköz támogatja. Az alábbiakban felsoroljuk azokat a parancsokat, amelyek megmaradnak egy tool-local környezetfájlban.
 
 A katalógus és az automatizálási parancsok különböző eszközkészleteket fednek le:
 
-| Felület                        | Gróf             | Mit jelent                                                                                                                                            |
-| ------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Szerszámkatalógus              | 39               | Dokumentált kódolóeszközök és ügynökök, beleértve a kézi és IDE integrációkat                                                                         |
-| `omniroute setup-omp`          | Oh My Pi (`omp`) | `~/.omp/agent/models.yml` (`providers.omniroute`, kulcs az env-var NAME keresztül ) + opcionális `modelRoles` egyesítése `~/.omp/agent/config.yml`-be | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup` | Mindkét |
-| `omniroute run <target>`       | 8                | Indítson el adaptereket, amelyek biztosítják a cél végpontját, hitelesítő adatait és modelljét                                                        |
-| `omniroute configure <target>` | 12               | Interaktív konfigurációs receptek `setup-*` parancsokkal                                                                                              |
-| `setup-*` parancsol            | 16               | Regisztrált beállítási parancsok, beleértve guided/manual szerkesztő beállítását                                                                      |
+| Felület                        | Gróf | Mit jelent                                                                                     |
+| ------------------------------ | ---- | ---------------------------------------------------------------------------------------------- |
+| Szerszámkatalógus              | 39   | Dokumentált kódolóeszközök és ügynökök, beleértve a kézi és IDE integrációkat                  |
+| `omniroute run <target>`       | 8    | Indítson el adaptereket, amelyek biztosítják a cél végpontját, hitelesítő adatait és modelljét |
+| `omniroute configure <target>` | 12   | Interaktív konfigurációs receptek `setup-*` parancsokkal                                       |
+| `setup-*` parancsol            | 16   | Regisztrált beállítási parancsok, beleértve guided/manual szerkesztő beállítását               |
 
 A számok az [eszközjegyzék-](../../config/cli-tools-manifest.json) és [parancs-nyilvántartást](../../bin/cli/commands/registry.mjs) tükrözik, 2026-11-17. A katalógusbejegyzés nem jelent indítási adaptert. Tekintse meg a [CLI szerszámkatalógust](../reference/CLI-TOOLS.md) a teljes készletért.
 
@@ -34,9 +33,9 @@ omniroute providers remove <connection-id> --yes
 
 Szkriptek esetén előnyben részesítse `--credential-stdin` vagy `--credential-env`; `--credential` megmarad ellenőrzött helyi használatra. `providers remove` megköveteli `--yes` egy nem interaktív terminálon, és mind az öt parancs tiszteletben tartja az aktív környezetet vagy a globális `--base-url`/`--api-key` beállításokat.
 
-A szolgáltatóválasztók elutasítják a kétértelmű ID előtagokat, neveket vagy szolgáltatóneveket; használjon teljes ID kapcsolatot, ha több kapcsolat egyezik. A létrehozási és szerkesztési parancsok visszaolvassák a mentett kapcsolatot, és az eltávolítás ellenőrzi, hogy az már nem olvasható. Az importálás kihagy egy meglévő provider/name párt. Az importált bejegyzések nem írhatják felül a CLI számára biztosított felügyeleti végpontot, környezetet vagy felügyeleti hitelesítő adatokat.
+A szolgáltatóválasztók elutasítják a kétértelmű ID előtagokat, neveket vagy szolgáltatóneveket; használjon teljes ID kapcsolatot, ha több kapcsolat egyezik. A létrehozási és szerkesztési parancsok visszaolvassák a mentett kapcsolatot, és az eltávolítás ellenőrzi, hogy az már nem olvasható. Az importálás kihagy egy meglévő provider/name párt. Az importált bejegyzések nem írhatják felül a CLI számára biztosított felügyeleti végpontot, környezetet vagy felügyeleti hitelesítési adatokat.
 
-A két leggazdagabb integráció egyszeri, kézzel írt alapbeállításához lásd a szerszámonkénti mélyrepülést:
+A két leggazdagabb integráció egyszeri, kézzel írt alapbeállításához lásd a szerszámonkénti mélyrepüléseket:
 
 - [Claude kód konfiguráció](./CLAUDE-CODE-CONFIGURATION.md)
 - [Codex CLI konfiguráció](./CODEX-CLI-CONFIGURATION.md)
@@ -63,10 +62,11 @@ Minden parancs tiszteletben tartja a** aktív kontextus** (beállítva: `omnirou
 | `omniroute setup-zed`      | Zed                            | `~/.config/zed/settings.json` — `openai_compatible.omniroute` szolgáltató (≤ 25 szerszámmal használható modellek), kulcs `$OMNIROUTE_API_KEY` keresztül                          | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | Mindkét         |
 | `omniroute setup-goose`    | Liba                           | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + nyomtat env receptet                                                                              | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Mindkét         |
 | `omniroute setup-aider`    | Aider                          | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + nyomtat env receptet                                                                                            | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Mindkét         |
-| `omniroute setup-qwen`     | Qwen kód                       | `~/.qwen/settings.json` — V4 `modelProviders.openai` + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                                     | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | Mindkét         |
+| `omniroute setup-qwen`     | Qwen kód                       | `~/.qwen/settings.json` — V4 `modelProviders.openai` + `OMNIROUTE_API_KEY` a `~/.qwen/.env`                                                                                      | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | Mindkét         |
 | `omniroute setup-gemini`   | Gemini CLI (natív Gemini API)  | `~/.gemini/settings.json` — hitelesítés kiválasztása és modellje; `~/.gemini/.env` — kulcs, kiszolgáló gyökér és Gemini környezet                                                | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | Mindkét         |
 | `omniroute setup-5dive`    | 5 merülés (ügynökflotta)       | `$HOME` alatt semmi — nem ír 5dive-t** hitelesítési profil** (`/var/lib/5dive/auth-profiles/<name>/`) a `5dive agent auth set` n keresztül; root-only, fut a flotta gazdagépen   | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | Mindkét         |
 | `omniroute setup-whycodes` | WhyCodes                       | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); az elérési út `$WHYCODES_HOME/config.toml` vagy `~/.whycodes/config.toml`                                  | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Mindkét         |
+| `omniroute setup-omp`      | Oh My Pi (`omp`)               | `~/.omp/agent/models.yml` (`providers.omniroute`, kulcs az env-var NAME keresztül ) + opcionális `modelRoles` egyesítése `~/.omp/agent/config.yml`-be                            | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup`          | Mindkét         |
 | `omniroute run <target>`   | Futásidejű indítás (általános) | Semmi — spawn `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` a megfelelő env-vel és args-okkal; Qwen és Gemini ideiglenes elszigetelt otthont használnak | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | Mindkét         |
 | `omniroute launch`         | Claude kód                     | Semmi — nem hoz létre `claude` `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` beadásával                                                                                            | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | Mindkét         |
 | `omniroute launch <tool>`  | Bármilyen indítható eszköz     | Semmi a saját konfigurációjában: indításonkénti konfiguráció egy privát temp könyvtárban, munkamenet-token                                                                       | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | Mindkét         |
@@ -95,11 +95,11 @@ omniroute configure whycodes
 omniroute configure omp          # per-role model picker, then delegates to setup-omp
 ```
 
-`configure` jelenleg a `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes` és `omp` tesztelt receptjeihez delegálódik . A csak IDE, MITM és csak útmutató katalógusbejegyzések explicit `setup-*`/manuális folyamok maradnak, és nem jelennek meg indítható célként.
+`configure` jelenleg a `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes` és `omp` tesztelt receptjeihez delegálódik . A csak IDE, MITM és csak útmutató katalógusbejegyzések explicit `setup-*` /manual folyamok maradnak, és nem jelennek meg indítható célként.
 
 > `setup-opencode` az** könnyű, openai kompatibilis** OpenCode integráció. Van egy gazdagabb beépülő modul integráció is, — `omniroute setup opencode` —, amely telepíti `@omniroute/opencode-plugin`. Ezek különböző parancsok; a fenti táblázat `setup-opencode` dokumentumot tartalmazza.
 >
-> A beépülő modul két csomagban érkezik, OpenCode majoronként egy, mert a két betöltő eltérő belépési pontokat vár: `@omniroute/opencode-plugin` OpenCode v1-hez és `@omniroute/opencode-plugin-v2` OpenCode v2-hez. A v2 csomag új (`0.1.0`), és egy még mozgó gazdagépszerződést követ, így a OpenCode seeds alakot beolvassa a katalógustervezetbe, nem pedig feltételezi azt. Telepítse úgy, hogy hozzáad egy `plugins` bejegyzést `opencode.json`; `omniroute setup opencode` továbbra is telepíti a v1 csomagot. Az opciók és a hitelesítő adatok keresési sorrendje a README csomagban található.
+> A beépülő modul két csomagban érkezik, OpenCode majoronként egy, mert a két betöltő eltérő belépési pontokat vár: `@omniroute/opencode-plugin` OpenCode v1-hez és `@omniroute/opencode-plugin-v2` OpenCode v2-hez. A v2 csomag új (`0.1.0`), és egy állomásszerződést követ, amely még mindig mozgó, tehát beolvassa a OpenCode seeds formát a katalógustervezetbe, és nem feltételez egyet. Telepítse úgy, hogy hozzáad egy `plugins` bejegyzést `opencode.json`; `omniroute setup opencode` továbbra is telepíti a v1 csomagot. Az opciók és a hitelesítő adatok keresési sorrendje a README csomagban található.
 
 ---
 
@@ -112,7 +112,7 @@ OpenCode 2.x (ellenőrizve a 2.4.5-ben) minden modellen beolvas egy opcionális 
 | `reasoningField: "reasoning_content"` | Gondolkodási modellek, amelyeknek vissza kell küldeni az érvelésüket, mint például DeepSeek, Kimi | OpenCode minden korábbi asszisztensi üzenetnél elküldi az érvelési mezőt. Ezzel bekapcsolja `requireReasoning`, amit OpenCode már bekapcsol DeepSeek modellazonosítóknál. OmniRoute megtartja `reasoning_content` a korábbi szerszámhívási körökben a rászoruló szolgáltatók számára.                                                                                                 |
 | `supportsPromptCacheKey: true`        | Azok a modellek, amelyeknek az upstream elfogadja `prompt_cache_key`                              | OpenCode ezután stabil `prompt_cache_key` küld. OmniRoute megtartja a kliens által küldött kulcsot, ahelyett, hogy létrehozná a sajátját, affinitási kulcsként használja, amikor egy kombó célokat rendel a gyorsítótár találataihoz, és az OpenAI-formátumú törzsben tartja. Eldobja NVIDIA NIM kulcsát. Hagyja beállítatlanul, ha az upstream elutasítja az ismeretlen testmezőket. |
 
-`cacheFormat` nincs hatással OmniRoute által az alapértelmezett módban kiszolgált Claude modellekre. OmniRoute saját gyorsítótár töréspontjait helyezi el Claude kéréseken, és eldobja a OpenCode által hozzáadott `cache_control` jelölőket, mert csak Claude kódhoz (és DigitalOcean célokon lévő explicit jelölőkhöz) tartja meg az ügyféljelölőket. A `Always Preserve Client Cache` beállítás megváltoztatja az OpenAI-formátumú jelölőket elfogadó szolgáltatók beállításait.
+`cacheFormat` nincs hatással OmniRoute által az alapértelmezett módban kiszolgált Claude modellekre. OmniRoute saját gyorsítótár töréspontjait helyezi el Claude kéréseken, és eldobja a OpenCode által hozzáadott `cache_control` markereket, mert a Claude-formátumú célokon csak Claude kódhoz (és DigitalOcean célpontokon lévő explicit jelölőkhöz) tartja meg az ügyféljelölőket. Az OpenAI-formátumú jelölőket elfogadó célok, például a Bedrock és OpenRouter `anthropic/*` modellek, megtartják minden ügyfél markereit.
 
 ```json
 {

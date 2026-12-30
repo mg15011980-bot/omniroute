@@ -38,6 +38,7 @@ Codul Claude vorbește despre**Anthropic Mesaje API** și este îndreptat către
 | `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → selectorul nativ `/model` listează modelele `claude*`/`anthropic*` de la `/v1/models` |
 | `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Limitați jetoanele de ieșire pe răspuns (de ex. `65536`)                                    |
 | `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Pragul indicativ pentru compactare automată                                                 |
+| `CLAUDE_CODE_MAX_CONTEXT_TOKENS`             | Fereastra de context real, în jetoane, a unui model pe care Claude Code nu îl recunoaște    |
 
 > Se citesc vars. Env** o dată la pornire** — reporniți codul Claude după ce le-ați schimbat.
 
@@ -100,11 +101,11 @@ Expresia `sed` elimină orice acreditări, șirul de interogare și fragmentul �
 
 ---
 
-## Aliasuri de descoperire — afișarea modelelor non-Claude în selectorul `/model`
+## Aliasurile Discovery — suprafață modele non-Claude în selectorul `/model`
 
-Descoperirea modelelor prin gateway din Claude Code listează doar id-urile care încep cu `claude` sau `anthropic`, așa că, cu `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`, selectorul nativ `/model` afișează în mod normal **doar** modelele Claude/Anthropic din OmniRoute — un `kimi/kimi-k2.6` sau un `glm/glm-5.2` nu apare niciodată, chiar dacă rutarea funcționează corect.
+Descoperirea modelului gateway-ului Claude Code listează numai ID-urile care încep cu `claude` sau `anthropic`, deci cu `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` selectorul nativ `/model` arată în mod normal** numai** Modelele OmniRoute ale Claude/Anthropic — a `kimi/kimi-k2.6` sau `glm/glm-5.2` nu apar niciodată, chiar dacă se rulează bine.
 
-OmniRoute poate oglindi orice model activat (și orice combo) sub un id `claude/…`, astfel încât acesta trece de filtrul respectiv și apare în selector:
+OmniRoute poate oglindi orice model (și combo) activat sub un ID `claude/…`, astfel încât să treacă acel filtru și să apară în selector:
 
 ```
 kimi/kimi-k2.6            →  claude/kimi/kimi-k2.6      "Kimi K2.6 (OmniRoute)"
@@ -112,21 +113,21 @@ glm/glm-5.2              →  claude/glm/glm-5.2         "GLM 5.2 (OmniRoute)"
 <combo "custo-otimizado"> →  claude/combo/custo-otimizado
 ```
 
-Când alegi unul dintre acestea în Claude Code, OmniRoute elimină prefixul `claude/` pentru a reveni la id-ul real înainte de rutare — un id autentic `claude/<real-claude-model>` (furnizorul real Claude OAuth) este întotdeauna lăsat neatins.
+Când alegeți una dintre acestea în codul Claude, OmniRoute dezactivează wrapper-ul `claude/` înapoi la id-ul real înainte de a ruta — un id `claude/<real-claude-model>` autentic (furnizorul Claude OAuth real) este întotdeauna lăsat neatins.
 
-În mod implicit, sunt oglindite doar id-urile de bază. Cu flag-ul de funcționalitate opțional `CATALOG_MIRROR_REFINEMENTS_ENABLED` activat, variantele de nivel de efort de raționament pe care catalogul le listează deja (de ex. `codex/gpt-6-sol-high`) sunt oglindite ca orice alt id, astfel încât Claude Code poate alege un nivel de efort explicit, iar id-urile integrate `auto/*` pe care calea de cerere nu le poate materializa nu sunt oglindite. Dacă variantele de efort sunt listate sau nu rămâne în continuare reglat de `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` — oglindirea nu adaugă niciodată o variantă pe care catalogul de bază nu o are.
+În mod implicit, numai ID-urile de bază sunt reflectate. Cu indicatorul opțiunii `CATALOG_MIRROR_REFINEMENTS_ENABLED` activat, variantele de raționament-efort pe care catalogul le listează deja (de exemplu, `codex/gpt-6-sol-high`) sunt oglindite ca orice alt id, astfel încât Claude Code poate alege un nivel de efort explicit, iar ID-urile `auto/*` încorporate pe care calea cererii nu se poate materializa nu sunt oglindite. Indiferent dacă variantele de efort sunt listate este în continuare guvernat de `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` — oglinda nu adaugă niciodată o variantă pe care catalogul de bază nu o are.
 
-**Această funcție este dezactivată implicit** și este controlată de o poartă pe trei niveluri (cel mai specific câștigă), astfel încât un OmniRoute standard nu își dublează niciodată catalogul pentru clienții care nu folosesc Claude Code:
+**Aceasta este dezactivată în mod implicit** și controlat de o poartă cu trei niveluri (cel mai specific câștigă), astfel încât un OmniRoute simplu nu își dublează niciodată catalogul pentru clienții care nu folosesc codul Claude :
 
-| Nivel    | Unde                                                                                            |
-| -------- | ----------------------------------------------------------------------------------------------- |
-| Model    | Pagina de detalii a furnizorului → comutator per model „Expune în Claude Code"                  |
-| Furnizor | Pagina de detalii a furnizorului → comutator la nivel de furnizor (acoperă toate modelele sale) |
-| Global   | Setări → Flag-uri de funcționalitate → `EXPOSE_CC_DISCOVERY_ALIASES` (dezactivat implicit)      |
+| Nivel    | Unde                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------- |
+| Model    | Pagina cu detalii a furnizorului → per-model Comutare „Expunere în cod Claude ”.               |
+| Furnizor | Pagina cu detaliile furnizorului → comutare la nivel de furnizor (acoperă toate modelele sale) |
+| Global   | Setări → Caracteristici Steaguri → `EXPOSE_CC_DISCOVERY_ALIASES` (dezactivat implicit)         |
 
-Variabila de mediu `EXPOSE_CC_DISCOVERY_ALIASES` forțează activarea nivelului global și are prioritate față de suprascrierea din dashboard (ecranul Flag-uri de funcționalitate afișează în acest caz o notă „activ prin variabilă de mediu"). Comutatoarele per furnizor și per model rafinează de acolo — de ex. global dezactivat + furnizorul Kimi activat expune doar modelele Kimi.
+Variabila de mediu `EXPOSE_CC_DISCOVERY_ALIASES` forțează nivelul global și are prioritate față de anularea tabloului de bord (ecranul Semnale caracteristici afișează o notă „activ prin variabila de mediu” atunci când o face). Comutarile per furnizor și per model rafinează de acolo — de exemplu global off + Kimi provider on expune doar modelele lui Kimi.
 
-> ⚠️ **Nepotrivire a ferestrei de context la modelele non-Claude.** Claude Code presupune o fereastră de context de 200K pentru orice id pe care nu îl recunoaște (nu poate citi o fereastră reală din `/v1/models`). Pentru un model cu o fereastră mai mare (de ex. cea de 256K a lui Kimi K2), setează `CLAUDE_CODE_AUTO_COMPACT_WINDOW` la o valoare sub fereastra reală a modelului, astfel încât compactarea automată să nu se declanșeze prematur. Profilele generate mai sus fac deja acest lucru pentru fiecare model.
+> ⚠️** Nepotrivirea ferestrelor pe modelele non-Claude.** Începând cu v2.1.323, codul Claude presupune o fereastră de context de 1M pentru orice ID pe care nu îl recunoaște. Versiunile mai vechi presupuneau 200K. Dacă fereastra reală a modelului este mai mică, conversația o poate depăși înainte de a începe compactarea automată. Setați `CLAUDE_CODE_MAX_CONTEXT_TOKENS` la fereastra reală (de ex. `128000`) în blocul `env` al `settings.json`: `omniroute launch` scade o valoare exportată în shell. Când OmniRoute cunoaște fereastra, `/v1/models` o listează ca `context_length`. Pentru ID-urile care încep cu `claude-`, aceasta necesită v2.1.324 sau o versiune ulterioară. Pentru ID-urile care conțin `[1m]`, această variabilă în sine nu este suficientă: vedeți [la ce ID-uri se aplică](https://code.claude.com/docs/en/model-config#which-ids-claude_code_max_context_tokens-applies-to). Profilurile pe care le scrie `omniroute setup-claude` iau fereastra din catalog sau, dacă nu listează niciunul, dintr-o listă încorporată de câteva modele. Ei setează această variabilă atunci când acea fereastră este sub 200K. În orice alt caz, compactează la 190.000 de jetoane și îl lasă neasezat, așa că setează-l singur dacă fereastra modelului este mai mică decât atât. Generarea profilurilor din nou, cu comanda sau prin sincronizare automată, rescrie fișierul și scade o valoare adăugată de tine.
 
 ---
 
@@ -146,7 +147,7 @@ Cardul de instrumente Claude (** Tabloul de bord → CLI Cod** ) redă fragmentu
 
 URL de bază este cel rezolvat de card (inclusiv o modificare personalizată pe care ați tastat-o), deja normalizat — fără sufix `/v1`, fără bară oblică finală.** Cheia nu este niciodată redată** : blocul include un substituent, astfel încât o captură de ecran sau un fragment lipit nu poate scurge unul. Lipiți cheia peste ea.
 
-Adăugați `CLAUDE_CODE_AUTO_COMPACT_WINDOW` sub același bloc `env` pentru orice model a cărui fereastră de context real nu este de 200K — Claude Code presupune 200K pentru fiecare id pe care nu îl recunoaște, astfel încât auto-compactarea se declanșează în caz contrar în punctul greșit (vezi avertismentul din secțiunea anterioară). Pentru ca blocul să-l scrie pentru dvs., completați** Fereastră auto-compactă (jetoane, opțional)** cu un număr întreg peste 0; fragmentul copiat include apoi variabila. Câmpul începe gol și ia doar cifre; 0 este semnalat și exclus din fragment.
+Dacă fereastra de context real a modelului este mai mică de 1M, adăugați `CLAUDE_CODE_MAX_CONTEXT_TOKENS` cu acea fereastră sub același bloc `env`. Codul Claude presupune 1M pentru fiecare id pe care nu îl recunoaște (vezi avertismentul din secțiunea anterioară). Pentru a alege când începe compactarea automată, setați `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. Pentru ca blocul să-l scrie pe acesta pentru tine, completează** Fereastră auto-compactă (jetoane, opțional)** cu un număr întreg peste 0; fragmentul copiat include apoi variabila. Câmpul începe gol și ia doar cifre; 0 este semnalat și exclus din fragment.
 
 Sursa: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (constructor pur, testat unitar) redat de `ClaudeGatewayOnboardingBlock`.
 
@@ -164,13 +165,9 @@ Copiați id-ul de pe cipul `xxxxxxxx…` pe rândul de conexiune al paginii furn
 
 ## Profiluri (`CLAUDE_CONFIG_DIR`)
 
-Claude Code **nu are fișiere de profil native** (spre deosebire de `~/.codex/<name>.config.toml` din Codex).
-Mecanismul idiomatic este `CLAUDE_CONFIG_DIR` — un director de configurare separat pentru fiecare
-profil, fiecare având propriile setări `settings.json`, credențiale, istoric și cache.
+Claude are** fără fișiere de profil native** (spre deosebire de Codex lui `~/.codex/<name>.config.toml`). Mecanismul idiomatic este `CLAUDE_CONFIG_DIR` — un director de configurare separat per profil, fiecare cu propriul `settings.json`, acreditări, istoric și cache.
 
-`omniroute setup-claude` preia catalogul activ `/v1/models` și scrie câte un
-profil pentru fiecare model în `~/.claude/profiles/<name>/settings.json`, reutilizând
-**aceleași nume ca `setup-codex`** (`glm52`, `kimi-k27`, `deepseek-pro`, …):
+`omniroute setup-claude` preia catalogul `/v1/models` live și scrie un profil pentru fiecare model la `~/.claude/profiles/<name>/settings.json`, reutilizand** aceleași nume ca și `setup-codex`** (`glm52`, `kimi-k27`, `deepseek-pro`, …):
 
 ```jsonc
 // ~/.claude/profiles/glm52/settings.json
@@ -187,39 +184,30 @@ profil pentru fiecare model în `~/.claude/profiles/<name>/settings.json`, reuti
 }
 ```
 
-> **Tokenul de autentificare nu este scris niciodată în profil.** Lansați cu
-> `omniroute launch --profile <name>` (acesta injectează `ANTHROPIC_AUTH_TOKEN` din
-> contextul activ) sau exportați personal `ANTHROPIC_AUTH_TOKEN` și rulați
-> `CLAUDE_CONFIG_DIR=~/.claude/profiles/<name> claude`.
+> **Indicatorul de autentificare nu este niciodată scris în profil.** Lansați cu `omniroute launch --profile <name>` (injectează `ANTHROPIC_AUTH_TOKEN` din contextul activ) sau exportați singur `ANTHROPIC_AUTH_TOKEN` și rulați `CLAUDE_CONFIG_DIR=~/.claude/profiles/<name> claude`.
 
-**Sincronizare automată după descoperirea modelelor (opțională).** OmniRoute poate regenera automat aceleași
-fișiere `~/.claude/profiles/<name>/settings.json` ori de câte ori sincronizarea modelelor unui furnizor
-modifică catalogul activ — astfel încât modelele noi/redenumite să primească profiluri fără a rula din nou
-comanda. Aceasta este **dezactivată implicit**: activați-o din **panoul de control CLI Code** („Sincronizare
-automată a profilurilor CLI” → Claude Code) sau setați `OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES=true` (respectă și
-`CLI_ALLOW_CONFIG_WRITES`, activată implicit). Când este activată, scrie doar fișierele de profil; nu modifică
-niciodată configurația Claude activă/implicită, autentificarea sau `~/.claude/settings.json`.
+**Sincronizare automată după descoperirea modelului (înscriere).** OmniRoute poate regenera aceleași fișiere `~/.claude/profiles/<name>/settings.json` în mod automat ori de câte ori o sincronizare a unui model de furnizor modifică catalogul live — astfel încât modelele new/renamed să obțină profiluri fără a rula din nou comanda. Este** dezactivat implicit** : comutați-l de la** Tabloul de bord cod CLI** („CLI profile auto-sync” → Claude Code) sau setați `OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES=true` (onorează și `CLI_ALLOW_CONFIG_WRITES`, activat în mod implicit). Când este activat, scrie doar fișiere de profil; nu vă schimbă niciodată configurația active/default Claude, auth sau `~/.claude/settings.json`.
 
-### Generarea și utilizarea profilurilor
+### Generarea + folosind profile
 
 ```bash
-# OmniRoute local
+# The active context, or this machine when there is none
 omniroute setup-claude
 
-# VPS la distanță (încorporează URL-ul VPS-ului în fiecare profil)
+# Remote VPS (bakes the VPS URL into every profile)
 omniroute setup-claude --remote http://192.168.0.15:20128 --api-key oma_live_xxx
 
-# Doar anumiți furnizori
+# Only some providers
 omniroute setup-claude --only glm,kimi
 
-# Scrie și profiluri pentru furnizorii CLI locali (zcode, auggie, devin-cli-agentic,
-# codex-app-server) care nu sunt detectați pe această gazdă (omiși implicit pentru o țintă locală)
+# Also write profiles for local-CLI providers (zcode, auggie, devin-cli-agentic,
+# codex-app-server) not detected on this host (skipped by default for a local target)
 omniroute setup-claude --include-local
 
-# Previzualizare fără scriere
+# Preview without writing
 omniroute setup-claude --dry-run
 
-# Lansarea unui profil
+# Launch a profile
 omniroute launch --profile kimi-k27
 ```
 
@@ -260,6 +248,8 @@ Pentru terminalele terțe compatibile cu Anthropic, OmniRoute transmite beta-uri
 **Codul Claude ignoră gateway-ul** — confirma `ANTHROPIC_BASE_URL` are** nu `/v1`** și reporniți `claude` (env este citit o dată la pornire). `omniroute launch` se ocupă de asta pentru tine.
 
 **`/model` picker este gol / lipsesc modele de gateway** — are nevoie de codul Claude v2.1.219 + și `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Doar modelul `claude*` / `anthropic*` IDs apar în selector; forțați orice alt model cu `ANTHROPIC_MODEL=<id>` (așa fac profilurile).
+
+**`⚠ Model "…" isn't recognized · context assumed to be 1m tokens`** — o notificare de la codul Claude, nu o eroare de la OmniRoute. Apare pentru combo și alte id-uri pe care Claude Code nu le cunoaște, iar cererea este încă trimisă cu acel id. Dacă fereastra reală a modelului este mai mică de 1M, setați-o pe `CLAUDE_CODE_MAX_CONTEXT_TOKENS` în blocul `env` din `settings.json`, iar notificarea dispare. Id-urile care încep cu `claude-` sau care conțin `[1m]` au condiții suplimentare: vezi** Nepotrivirea ferestrei** avertisment de mai sus.
 
 **`400 Ambiguous model 'claude-…'`** — Claude Codul trimite întotdeauna** neprefixate** modelul IDs (de ex. `claude-opus-4-8`), deci atunci când ambii furnizori de cod Claude (`cc/…`) și Claude (`claude/…`) sunt conectați, id-ul gol se potrivește cu două rute și OmniRoute refuză să ghicească. Remediați-l în orice fel: fixați un ID prefixat cu `ANTHROPIC_MODEL=cc/claude-opus-4-8` sau porniți** Codul Claude implicit** — comutatorul de pe pagina furnizorului de cod Claude sau `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (dezactivat implicit; consultați [Mediu](../reference/ENVIRONMENT.md) ) — care direcționează în schimb `claude-*` IDs la codul Claude. Prefixele explicite ale furnizorilor câștigă întotdeauna. Fără nicio conexiune, un id cu cratime, cum ar fi `claude-sonnet-4-6` se potrivește, de asemenea, cu lista de alți furnizori punctat (`claude-sonnet-4.6`): un furnizor activ care îl deservește primește cererea. Când mai mulți o fac, Anthropic îl primește dacă este unul dintre ei și, în caz contrar, furnizorul la care te-ai conectat primul îl primește, cu ceilalți ca ținte de failover ( [cum își alege un ID de model simplu furnizorul](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Conexiunile create în aceeași milisecundă păstrează ordinea catalogului.
 

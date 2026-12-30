@@ -29,13 +29,13 @@ Dawn il-fornituri għandhom mogħdija ta' aċċess ħieles rikorrenti, mingħajr
 | --------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
 | **Kiro AI**           | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, u oħrajn                                                | Il-katalgu awditjat jistma ġabra ta' kull xahar kondiviża ta' 25K token                                      | OAuth/account flow; ToS immarka `avoid` fil-katalgu            |
 | **Pollinazzjonijiet** | Sett kurrenti tal-mudell bla ċavetta; xi mudelli preċedenti ma jitkomplewx jew huma meħtieġa ċavetta | Bla ċavetta; ebda token cap ippubblikat                                                                      | L-ebda kredenzjali tal-fornitur għall-mudelli bla ċavetta      |
-| **Cloudflare AI**     | Ħaddiema AI katalgu                                                                                  | Stimi tal-grupp awditjat ~ 23M tokens/month minn unitajiet tal-użu ppubblikati (katalgu awditjat 2026-11-23) | kont Cloudflare u kredenzjali API                              |
+| **Cloudflare AI**     | Ħaddiema AI katalogu                                                                                 | Stimi tal-grupp awditjat ~ 23M tokens/month minn unitajiet tal-użu ppubblikati (katalgu awditjat 2026-11-23) | kont Cloudflare u kredenzjali API                              |
 | **Gemini**            | Gemini Familja Flash                                                                                 | Limiti tar-rata project/model varjabbli; l-ebda għotja fissa fix-xahar ta' token ma hija inkluża fit-titlu   | Google AI Studio API key; iċċekkja l-limiti attivi tal-proġett |
 | **Groq**              | Llama, GPT-OSS, u Qwen                                                                               | Stimi tal-grupp awditjat ~ 24M tokens/month (4 limiti għal kull mudell, katalogu awditjat 2026-11-23)        | Groq API key; limiti tar-rata japplikaw                        |
 
 ### Għotjiet ta' Signup u Krediti Speċifiċi għall-Fornitur
 
-Dawn il-fornituri joffru għotjiet ta' reġistrazzjoni jew krediti promozzjonali, soġġetti għar-regoli ta' eliġibilità tagħhom. Kif ivverifikat fl-2026-10-08, [l-ipprezzar Cerebras](https://www.cerebras.ai/pricing) jeħtieġ metodu ta' ħlas għal kreditu ta' $5 ta' darba li jiskadi wara 30 jum; mhijiex kwota token rikorrenti. [Il-limiti tar-rata Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) ivarjaw skont il-proġett, il-mudell u l-livell, u għalhekk ma jiġux konvertiti f’għotja ta’ token garantita ta’ kull xahar.
+Dawn il-fornituri joffru għotjiet ta' reġistrazzjoni jew krediti promozzjonali, soġġetti għar-regoli ta' eliġibilità tagħhom. Kif ivverifikat fl-2026-10-08, [l-ipprezzar Cerebras](https://www.cerebras.ai/pricing) jeħtieġ metodu ta' ħlas għal kreditu ta' $5 ta' darba li jiskadi wara 30 jum; mhix kwota token rikorrenti. [Il-limiti tar-rata Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) ivarjaw skont il-proġett, il-mudell u l-livell, u għalhekk ma jiġux konvertiti f’għotja ta’ token garantita ta’ kull xahar.
 
 | Fornitur      | Krediti Ħieles                                                                            | Mudelli                    | Kif tikseb                                                                |
 | ------------- | ----------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------- |
@@ -48,12 +48,12 @@ Dawn il-fornituri joffru għotjiet ta' reġistrazzjoni jew krediti promozzjonali
 
 Dawn il-fornituri għandhom** saffi ħielsa** b'limiti speċifiċi:
 
-| Fornitur                      | Limitu Ħieles                                                                                  | Mudelli                          | Aħjar Għal |
-| ----------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------- | ---------- |
+| Fornitur                      | Limitu Ħieles                                                                                  | Aħjar Għal                       |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------- |
 | **GitHub Mudelli**            | Awditjat shared pool estimi ~ 18M tokens/month                                                 | Evalwazzjoni wiesgħa tal-mudell  |
 | **Wiċċ tgħanniq**             | Grupp żgħir ta' kull xahar rikorrenti                                                          | Esperimenti u varjetà ta 'mudell |
-| **OpenRouter mudelli b'xejn** | Pool limitat għal talba kondiviża; it-top-up fakultattiv ta' darba jżid l-allowance rikorrenti | Katalgu ta' riżerva wiesa'       |
-| **AI Horde**                  | Kapaċità tal-komunità mingħajr ċavetta; disponibbiltà tvarja                                   | Inferenza mqassma opportunistika |
+| **OpenRouter mudelli b'xejn** | Pool limitat għal talba kondiviża; it-top-up fakultattiv ta' darba jżid l-allowance rikorrenti | Katalgu wiesa' ta' riżerva       |
+| **AI Horde**                  | Kapaċità tal-komunità mingħajr ċavetta; id-disponibbiltà tvarja                                | Inferenza mqassma opportunistika |
 
 ---
 

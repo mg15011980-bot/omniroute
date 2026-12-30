@@ -55,7 +55,7 @@ Search Tools Studio፣ `/dashboard/search-tools`ን ከመሠረታዊ የፍለ
 - → fetch → render `ScrapeResult.tsx` አስረክብ።
 - `ScrapeResult` የማርክ ማድረጊያ ቅድመ እይታ + ጥሬ መቀያየርን ይሰጣል።
 - ካፕ: ምላሽ አካል > ከሆነ** 256 KB** ፣ UI `(truncated, view raw)` ያሳያል እና ጥሬውን በሞናኮ ሞዳል (D21) ይከፍታል።
-- የዲበ ውሂብ ፓነል፡ አቅራቢ (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search)፣ መዘግየት፣ ወጪ፣ የምላሽ መጠን፣ የአገናኞች ብዛት።
+- የዲበ ውሂብ ፓነል፡ አቅራቢ (ከ `WEB_FETCH_PROVIDERS` አንዱ በ `open-sse/config/webFetchProviders.ts`)፣ መዘግየት፣ ወጪ፣ የምላሽ መጠን፣ የአገናኞች ብዛት።
 - `useScrapeFetch.ts` መንጠቆን ይጠቀማል።
 
 ### ትርን አወዳድር
@@ -116,9 +116,9 @@ Search Tools Studio፣ `/dashboard/search-tools`ን ከመሠረታዊ የፍለ
 
 ### ካታሎግ ምላሽ
 
-`ProviderCatalog.tsx` ሙሉውን የአቅራቢዎች ዝርዝር ከ `GET /api/search/providers` ያጋልጣል (በF4 ውስጥ ተዘርግቶ አቅራቢዎችን ለማካተት)
+`ProviderCatalog.tsx` ሙሉውን የአቅራቢዎች ዝርዝር ከ `GET /api/search/providers` ያጋልጣል (በF4 ውስጥ አቅራቢዎችን ለማካተት ተዘርግቷል)
 
-| `kind` | `"search"` (24 አቅራቢዎች) ወይም `"fetch"` (ፋየርክራውል፣ ጂና-አንባቢ፣ ታቪሊ-ፍለጋ፣ ትንንሽ ዓሳ፣ ኒብል-ፍለጋ፣ ማንኛውም ፍለጋ-ፍለጋ፣ ትይዩ-ፍለጋ፣ ጥልቅ ፍለጋ) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` በ `open-sse/config/searchRegistry.ts`) ወይም `"fetch"` (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) |
 
 ሁኔታው ነው።** በጥያቄ ጊዜ የተገኘ** ምስክርነቶች መኖራቸውን እና ሁሉም ቁልፎች በአሁኑ ጊዜ በማቀዝቀዝ ላይ መሆናቸውን በማጣራት።
 
@@ -142,10 +142,10 @@ Search Tools Studio፣ `/dashboard/search-tools`ን ከመሠረታዊ የፍለ
 
 `src/app/api/search/providers/route.ts` ወደ፡-
 
-- በድርድር ውስጥ እያንዳንዱን አቅራቢ (`firecrawl`፣ `jina-reader`፣ `tavily-search`፣ `tinyfish`፣ `nimble-search`፣ `anysearch-search`፣ `parallel-search`፣ `keenable-search`) ያካትቱ።
+- በድርድር ውስጥ እያንዳንዱን አቅራቢ (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) ያካትቱ።
 - በእያንዳንዱ ንጥል ላይ `kind: "search" | "fetch"` ጨምር።
 - ከቀጥታ ምስክርነት የተገኘ `status: "configured" | "missing" | "rate_limited"` ጨምር።
-- የኋለኛ ተኳኋኝነት — ነባር መስኮች (`id`፣ `name`፣ ወዘተ) ሳይለወጡ አቆይ።
+- የኋለኛ ተኳኋኝነት — ያሉትን መስኮች (`id`፣ `name`፣ ወዘተ) ሳይለወጡ አቆይ።
 
 ---
 

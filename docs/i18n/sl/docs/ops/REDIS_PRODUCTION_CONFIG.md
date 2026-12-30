@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Compose Settings
 
-Prod compose (`docker-compose.prod.yml`) uporablja `redis:8.8.5-alpine`. Dodaj:
+Prod compose (`docker-compose.prod.yml`) uporablja `redis:8.8.6-alpine`. Dodaj:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite backback                                                 |
 | `src/lib/quota/redisQuotaStore.ts` | Ločen odjemalec Redis za izbirno shranjevanje kvot                                 |
 | `src/lib/quota/storeFactory.ts`    | Preklaplja med gonilniki kvote `sqlite` in `redis`                                 |
-| `docker-compose.prod.yml`          | Vsebnik Prod Redis (slika `redis:8.8.5-alpine`)                                    |
+| `docker-compose.prod.yml`          | Prod Redis vsebnik (slika `redis:8.8.6-alpine`)                                    |
 | `.env.example`                     | Redis env vars dokumentacija                                                       |
 | `src/app/api/local/redis/`         | poti API za orkestracijo vsebnika za razvijalce                                    |
 | `bin/cli/commands/redis.mjs`       | ukazi CLI za orkestracijo vsebnika za razvijalce                                   |

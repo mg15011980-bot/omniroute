@@ -10,6 +10,8 @@ OmniRoute għandha tliet mekkaniżmi ta’ reżiljenza distinti iżda relatati. 
 
 > Sors: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Preċedenza Env-vs-dashboard għal toggles ta' reżiljenza.** Ir-reżiljenza opt-in toggles miżrugħa mill-ambjent — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — jipprovdu biss il-_default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Boolean jippersisti `resilienceSettings` (Dashboard →** Settings → Reżiljenza** / `PATCH /api/resilience`, maħżun `key_value`) jirbaħ fuq il-valur env: normalizzazzjoni (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) iżżomm il-boolean maħżun kull meta jeżisti wieħed. L-issettjar ta' tali env var għal `true` fuq skjerament fejn id-dashboard diġà ssejvjat `false` għalhekk ma jbiddel xejn — flip the toggle in** Settings → Reżiljenza** (jew neħħi l-qasam maħżun) minflok.
 
 ## 1. Fornitur Circuit Breaker
@@ -84,7 +86,7 @@ Taħt il-limitu l-fornitur huwa** le** meqjus bħala tkessiħ; suċċess ineħħ
 
 - OAuth bażi: 5s
 - Bażi API-key: 3s
-- API-key 429: jippreferi upstream `Retry-After`/reset headers/parseable reset test
+- API-key 429: jippreferi upstream `Retry-After` /reset headers/parseable reset test
 - Backoff: `baseCooldownMs * 2 ** failureIndex`
 
 **Dewmien mill-ġdid għal kull fornitur.** Il-paġna tad-dettalji tal-fornitur għandha a** Erġa' pprova dewmien** agħżel (Auto, 15s sa 1h). Issejvja `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, permezz ta `PATCH /api/resilience`). Meta żball fil-limitu tar-rata ma jkollu l-ebda ħjiel upstream retry, dak il-valur jissostitwixxi l-backoff skalat għall-fornitur u reset `backoffLevel` għal 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Preċedenza għal żball limitat bir-rata, l-ogħla l-ewwel: ħjiel upstream retry, imbagħad għal kull konnessjoni `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, imbagħad id-dewmien mill-ġdid għal kull fornitur, imbagħad env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, imbagħad il-backoff skalat. Auto tneħħi l-qasam. Taffettwa biss ir-raġuni tal-limitu tar-rata, qatt stati terminali.
@@ -183,7 +185,7 @@ Gwardji tar-rigressjoni: `tests/unit/claude-low-priority-mode.test.ts`, `tests/u
 2. Barra l-iskeda UTC fakultattiva (`startHourUtc` > `endHourUtc` jaqsam nofsillejl).
 3. Limiti matul l-aħħar 24 siegħa: `maxPerAccountPerDay` (1), `maxPerDay` (3), u `minSpacingMinutes` (30) bejn kwalunkwe żewġ fidwa.
 4. Trigger: tieqa `session` jew `weekly` b'ħitan (aqra minn `getQuotaWindowStatus().reachedThreshold`, mhux `isAccountQuotaExhausted()`, li tirrapporta biss kont ma' kull tieqa minfuqa), jew kreditu li jiskadi fi ħdan `expiringCreditHours` (24) fuq kont li jkun uża mill-inqas `expiringCreditMinUsedPercent` (50).
-5. Gwardja naturali-reset: aqbeż meta t-tieqa tal-ħitan ta '5 sigħat tirrisettja fi ħdan `sessionResetGuardMinutes` (90), jew it-tieqa ta' kull ġimgħa b'ħitan fi ħdan `weeklyResetGuardHours` (12).
+5. Gwardja tal-irrisettjar naturali: aqbeż meta t-tieqa ta' 5 sigħat b'ħitan terġa' tissettja fi ħdan `sessionResetGuardMinutes` (90), jew it-tieqa ta' kull ġimgħa b'ħitan fi ħdan `weeklyResetGuardHours` (12).
 6. Art ta' kull ġimgħa: aqbeż reset ta' 5 sigħat meta l-bqija ta' kull ġimgħa tkun taħt `weeklyFloorPercent` (10).
 7. Modalità `last-resort` : aqbeż filwaqt li kont ieħor fl-ambitu tal-istess fornitur fadal mill-inqas `poolHeadroomPercent` (10) fiż-żewġ twieqi. Jiskadi-kreditu jqajjem bypass dan.
 8. `dry-run` jirreġistra ringiela u ma jifdi xejn; `last-resort` u `eager` jifdu.
@@ -206,12 +208,12 @@ Gwardji tar-rigressjoni: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/b
 
 - TTL riżoluzzjoni: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Pinnijiet ġodda: `fill-first`, `priority` u `cost-optimized` pin sessjoni ġdida għall-ewwel kont eliġibbli f'ordni ta' prijorità (taqbeż il-kontijiet fil-limitu tal-konkorrenza tagħhom), sabiex prijoritajiet aktar baxxi jibqgħu failover biss. L-istrateġiji tal-kont l-oħra jpinġuh mal-kont l-inqas użat reċentement (`startsNewSessionsOnLru()`).
-- Estrazzjoni ta' header (ġeneriku, kwalunkwe fornitur): `src/sse/services/auth.ts::extractSessionAffinityKey()`
+- Pinnijiet ġodda: `fill-first`, `priority` u `cost-optimized` pin sessjoni ġdida għall-ewwel kont eliġibbli f'ordni ta' prijorità (taqbeż il-kontijiet fil-limitu tal-konkorrenza tagħhom), sabiex prijoritajiet aktar baxxi jibqgħu failover biss. `expiry-first` ma `expiryFirstOrder: "deadline"` pins lill-kont li l-kwota tiegħu reset l-ewwel. L-istrateġiji l-oħra tal-kont, u `expiry-first` fl-ordni `rate` awtomatika tiegħu, pinha lill-kont li ntuża l-inqas reċentement (`startsNewSessionsOnLru()`).
+- Estrazzjoni tal-header (ġeneriku, kwalunkwe fornitur): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Tabella tal-pin persistenti: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Setting: `sessionAffinityTtlMs` ( TTL globali f'ms, `0` disables) — `src/lib/db/settings.ts`. Imsemmi mill-ġdid mill-Codex- `codexSessionAffinityTtlMs` biss mill-migrazzjoni `124_generic_session_affinity_ttl.sql`, li jġorr fuq kwalunkwe Codex TTL konfigurat qabel bħala l-inadempjenza l-ġdida.
 
-Qabel #7274, `resolveSessionAffinityTtlMs()` hard-baled għal `0` għal kull fornitur ħlief `codex`, għalhekk l-issettjar TTL (u l-headers tas-sessjoni) ma kellu l-ebda effett imkien ieħor minkejja li l-mekkaniżmu tal-pinning u l-estrazzjoni tal-header kienu diġà agnostiċi għall-fornitur. It-tiswija neħħa dak ir-ritorn kmieni; l- TTL issa japplika b'mod uniformi għal kull fornitur darba stabbilit globalment 'il fuq minn `0`.
+Qabel #7274, `resolveSessionAffinityTtlMs()` hard-baled għal `0` għal kull fornitur ħlief `codex`, għalhekk l-issettjar TTL (u l-headers tas-sessjoni) ma kellu l-ebda effett imkien ieħor minkejja li l-mekkaniżmu tal-pinning u l-estrazzjoni tal-header kienu diġà agnostiċi għall-fornitur. It-tiswija neħħiet dak ir-ritorn kmieni; l- TTL issa japplika b'mod uniformi għal kull fornitur darba stabbilit globalment 'il fuq minn `0`.
 
 It-tliet headers tal-affinità tas-sessjoni qatt ma jintbagħtu upstream — executors jibnu l-headers upstream tagħhom stess mill-bidu aktar milli jgħaddu headers tal-klijenti, għalhekk dan jibqa' id ta' korrelazzjoni interna biss.
 
@@ -374,9 +376,9 @@ Meta dispaċċ ta' kwota-share jimmira konnessjoni li tiddikjara `max_concurrent
 
 > Il-bieb tar-routing tal-kwota-share (`selectQuotaShareTarget`, DRR + P2C) huwa nnifsu huwa fail-open u _deprioritizes_ biss konnessjoni at-cap — b'pool ta 'konnessjoni waħda ma jistax jillimita iebes, għalhekk dan is-semafor huwa dak li fil-fatt fih l-għargħar.
 
-### Ipprova mill-ġdid Combo cooldown konxju
+### Ipprova mill-ġdid Combo cooldown-konxju
 
-Għal kull strateġija combo (meta tkun attivata), talba li tikkristallizza 429 għal cooldown temporanju SHORT tistennieha u tibgħat mill-ġdid minflok ma terġa 'lura l-429 — dan ikopri twieqi TPM/RPM tal-klassi Gemini (~ 60s retry-after) fuq multi-mudell combos ta' mudelli, eż. limitu. Marbut bi `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) fi** Settings → Reżiljenza** . Qatt ma jistenna fuq `quota_exhausted` (imsakkar sa nofs il-lejl) jew raġunijiet auth/not-found. `comboTimeoutMs` issettjat, stennija li ma tistax tispiċċa qabel dik l-iskadenza ma tibdax (#18998): il-combo twieġeb minnufih bir-rispons terminali tagħha minflok `COMBO_TIMEOUT` 504.
+Għal kull strateġija combo (meta tkun attivata), talba li tikkristallizza 429 għal cooldown temporanju SHORT tistennieha u tibgħat mill-ġdid minflok ma terġa 'lura l-429 — dan ikopri twieqi TPM/RPM tal-klassi Gemini (~ 60s retry-after) fuq multi-mudell combos ta' mudelli, eż. limitu. Marbut bi `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) fi** Settings → Reżiljenza** ; `COMBO_COOLDOWN_WAIT_*` env vars jistabbilixxu l-inadempjenzi sakemm valur jiġi ffrankat hemmhekk. Qatt ma jistenna fuq `quota_exhausted` (imsakkar sa nofs il-lejl) jew raġunijiet auth/not-found. `comboTimeoutMs` issettjat, stennija li ma tistax tispiċċa qabel dik l-iskadenza ma tibdax (#18998): il-combo twieġeb minnufih bir-rispons terminali tagħha minflok `COMBO_TIMEOUT` 504.
 
 A combo tista 'tagħżel barra ma' `config.comboCooldownWaitEnabled: false`. `false` letterali biss jiskonnettja dawn il-combo waits kondiviżi (wara d-dispatch cooldown u qabel id-dispatch circuit-open/model-lock waits) u l-estensjoni tal-floor tal-wait-budget timeout tagħhom. Nieqes jew `true` jippreserva l-politika globali; `true` ma jistax jippermetti stennija b'diżabbiltà globali. `targetTimeoutMs` espliċitu xorta jirbaħ. Din l-opt-out ma tbiddilx l-istennija separata native-Codex turn-pin qabel id-dispaċċ.
 

@@ -4,9 +4,11 @@
 
 ---
 
-> **For brukere**: Ønsker du en rask innføring? Se [brukerveiledningen for Auto-Combo](../getting-started/AUTO-COMBO-GUIDE.md) for enkle forklaringer og eksempler.
+> **For brukere** : Leter du etter en rask start? Se [Auto-Combo brukerveiledning](../getting-started/AUTO-COMBO-GUIDE.md) for enkle forklaringer og eksempler.
 
-> Selvadministrerende modellkjeder med adaptiv poengberegning + automatisk ruting uten konfigurasjon
+<!-- -->
+
+> Selvadministrerende modellkjeder med adaptiv scoring + zero-config auto-ruting
 
 ## Zero-Config Auto-Routing (`auto/` prefiks)
 
@@ -27,14 +29,16 @@ Ingen kombinasjonsoppretting er nødvendig. Bruk `auto` eller en `auto/` -varian
 | `auto/lkgp`         | Eksplisitt LKGP, med samme vekter som standard `auto`                                                                                                      |
 | `auto/chaos`        | Parallelt panel med én modell per leverandør, opptil fem som standard, og returnerer ett svar                                                              |
 
-The weight variants retain LKGP stickiness, so `fast` and `cheap` express preferences rather than guaranteeing the lowest latency or price on every request. `auto/chaos` foretar flere oppstrømsanrop. `auto/thrifty` kan bruke betalt kapasitet; retur til plankvoten avhenger av fornyet kvalifisering og tilkoblingsavkjøling, ikke bare tilbakestillingstiden. Se [Abonnement-først-ruting](./SUBSCRIPTION_LADDER.md).
+Vektvariantene beholder LKGP klebrighet, så `fast` og `cheap` uttrykker preferanser i stedet for å garantere lavest ventetid eller pris på hver forespørsel. `auto/chaos` foretar flere oppstrømsanrop. `auto/thrifty` kan bruke betalt kapasitet; retur til plankvoten avhenger av fornyet kvalifisering og tilkoblingsavkjøling, ikke bare tilbakestillingstiden. Se [Abonnement-først-ruting](./SUBSCRIPTION_LADDER.md).
+
+Claude koden har sin egen rekkefølge på vanlig `auto`: Claude Sonnet får opptil to forsøk, den andre på en annen konto hvis det er en, og deretter fortsetter forespørselen i vanlig rekkefølge, og starter med en annen leverandør hvis en passer forespørselen. En Sonnet-modell som er for liten for forespørselen, eller som ikke er kjent for å lese bildene, går ikke først. En samtale beholder den samme Sonnet-modellen mens den svarer. Å velge en** Standard autovariant** annet enn "Last Known Good Provider" (Settings → Routing) slår dette av, men denne standarden gjelder for vanlig `auto` fra hver klient. Andre klienter og `auto/…` rutene holder orden. Når Vision Bridge flytter en bildeforespørsel til en synsmodell, kommer det fortsatt først.
 
 ### Kategori × nivåsammensetning (`auto/<category>:<tier>`)
 
 Suffikser i OpenRouter-stil skilles** hva slags rute** (kategori) fra** hvordan optimalisere den** (tier), slik at du kan komponere dem fritt (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
 - **Kategorier** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` beholde visjon-kompatible modeller; `reasoning` beholder reasoning/thinking modeller. `coding` og `chat` legger ikke til et kapasitetsfilter. Ikke-chatkategorier velger kvalitet først vekter før noen nivåoverstyring.
-- **Nivåer** (pick the scoring weights / pool filter): `fast` (ship-fast) · `cheap` (alias `floor`, cost-saver) · `reliable` (circuit-breaker health + latency stability) · `free` / `pro` (filter the pool by model tier via `classifyTier` — free-tier vs. premium). `subscription` og `thrifty` bruker den tilkoblingsbaserte [abonnementsstigen](./SUBSCRIPTION_LADDER.md).
+- **Nivåer** (velg poengvektene / bassengfilteret): `fast` (fraktfast) · `cheap` (alias `floor`, kostnadsbesparende) · `reliable` (kretsbryterhelse + latency stabilitet) · `free` / `pro` (filtrer bassenget etter modelllag via `classifyTier` — free-tier vs. premium). `subscription` og `thrifty` bruker den tilkoblingsbaserte [abonnementsstigen](./SUBSCRIPTION_LADDER.md).
 
 | Eksempel               | Løser seg til                                                           |
 | ---------------------- | ----------------------------------------------------------------------- |
@@ -44,11 +48,11 @@ Suffikser i OpenRouter-stil skilles** hva slags rute** (kategori) fra** hvordan 
 | `auto/vision`          | synskompatible modeller med kvalitets-først vekter                      |
 | `auto/multimodal:free` | multimodal-kompatible modeller, kun gratis lag                          |
 
-Enhver gyldig `auto/<category>[:<tier>]` løses på forespørsel; et kuratert delsett annonseres i `/v1/models` og dashbordet (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier filtrering er** fail-closed som standard** : hvis ingen kvalifiserte modeller matcher, har den virtuelle kombinasjonen en tom pool og chat-oppløsningen returnerer HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Filteret er `narrowPoolByCategoryTier` i `open-sse/services/autoCombo/virtualFactory.ts`.
+Enhver gyldig `auto/<category>[:<tier>]` løses på forespørsel; et kuratert delsett annonseres i `/v1/models` og dashbordet (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier filtrering er** fail-closed som standard** : hvis ingen kvalifiserte modeller matcher, blir ruten [avvist med HTTP 503](#when-an-auto-route-is-refused-http-503). Filteret er `narrowPoolByCategoryTier` i `open-sse/services/autoCombo/virtualFactory.ts`.
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` gjenoppretter den gamle category/tier reserven til hele bassenget når filteret ikke samsvarer med noe; dette kan forkaste det forespurte nivået eller kapasitetsbegrensningen. Modellfamiliefiltre bruker aldri denne reserven, og ruting kun for abonnement krever fortsatt bekreftet kapasitet inkludert i abonnementet.
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` gjenoppretter den gamle category/tier reserven til hele bassenget når filteret ikke samsvarer med noe; dette kan forkaste det forespurte nivået eller kapasitetsbegrensningen. Modellfamiliefiltre bruker aldri den reserverutingen, kun abonnementsruting krever fortsatt bekreftet kapasitet inkludert i abonnementet, og en rute som er stengt av en operatørinnstilling eller av en kontoekskludering av API nøkkelen forblir stengt.
 
-> **Live modellintelligens:** auto-routing fitness is informed by live** Arena ELO** rangeringer +** models.dev** nivådata når `ARENA_ELO_SYNC_ENABLED` flagget er på (faller tilbake til det statiske treningskartet ellers).
+> **Live modellintelligens:** auto-ruting fitness er informert av live** Arena ELO** rangeringer +** models.dev** nivådata når `ARENA_ELO_SYNC_ENABLED` flagget er på (faller tilbake til det statiske treningskartet ellers).
 
 **Slik bruker du:**
 
@@ -66,30 +70,63 @@ model: "auto/cheap"           # favor lower catalog cost
 
 **Hva skjer:**
 
-1. OmniRoute detects `auto/` prefix in `src/sse/handlers/chat.ts`
-2. Spørsmål alle** active provider connections** fra databasen
+1. OmniRoute oppdager `auto/` prefiks i `src/sse/handlers/chat.ts`
+2. Spørsmål alle** aktive leverandørforbindelser** fra databasen
 3. Bruker filtre for legitimasjon, modellsynlighet og kvalifisering
 4. Bygger logiske provider/model kandidater fra tilgjengelige modeller, og holder kvalifiserte kontotillatelseslister for utsendelse
-5. Bygger en** virtuell kombinasjon** in-memory (not stored in DB)
+5. Bygger en** virtuell kombinasjon** i minnet (ikke lagret i DB)
 6. Ruter som bruker den valgte variantens vektprofil + LKGP -strategi
+
+Kjente verktøyoppringingsmodeller (ScaleDown Toolcall og Toolcall Fast på OpenRouter, ScaleDown Toolcall på Kilo Code) er ekskludert fra automatisk oppdagede kandidater, inkludert katalogreserve: de kan ikke produsere et endelig tekstsvar. Direkte modellforespørsler og eksplisitt konfigurerte kombinasjonsmål forblir tilgjengelige.
 
 **Nøkkelegenskaper:**
 
 - ✅** Alltid på:** Ingen veksling, ingen kombinasjonsoppretting, ingen konfigurasjon nødvendig
 - ✅** Dynamisk:** Gjenspeiler gjeldende tilkoblede tilbydere automatisk
 - ✅** Økt klissete:** LKGP sikrer at siste vellykkede leverandør blir prioritert
-- ✅** Multi-konto klar:** Logiske provider/model kandidater beholder kvalifiserte kontogodkjenningslister
+- ✅** Bevisst om flere kontoer:** Logiske provider/model kandidater beholder kvalifiserte kontogodkjenningslister
 - ✅** Ingen lagret kombinasjon kreves:** Den virtuelle konfigurasjonen forblir i minnet; normale rutingberegninger og kjøretidstilstand kan fortsatt vedvare
+
+### Når en `auto` rute blir avvist (HTTP 503)
+
+Noen `auto` -ruter er** lukket** : når ingen kan betjene dem, svarer OmniRoute HTTP 503 i stedet for å fylle ruten fra resten av den aktive katalogen. Forespørselen når ingen leverandør, og den globale reservemodellen svarer heller ikke for den. En tom rute er stengt når:
+
+- den filtrerer etter modellfamilie (`auto/glm`), etter kapasitet (`auto/vision`) eller etter `free`/`pro` -nivået (`auto/coding:free`), eller den er `auto/subscription`;
+- en operatørinnstilling bestemmer hvem som kan betjene: `freeAccessPolicy: "strict"` gjør det alltid, og `hidePaidModels`, en modellsynlighetsliste og `excludeTosAvoid` gjør når de hopper over en modell av en tilkoblet konto, selv en som er satt på pause eller som `auto` utelater;
+- API -tasten ekskluderer en konto på den kanalen (se neste avsnitt).
+
+Enhver annen tom rute utvides fortsatt til de aktive forbindelsene.
+
+Når bare en manglende kvoteavlesning etterlater en lukket rute tom, ber forespørselen først om kvoten, og fornyer kontoens utløpte pålogging hvis den må. Den venter i opptil 2,5 sekunder, for så å sjekke ruten på nytt før den avvises.
+
+En rute som kun er stengt av en innstilling eller med nøkkel, uten eget filter, venter også på at en låst modell skal komme tilbake, opptil 90 sekunder som standard, men bare for låsene en [kombinasjon venter på](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Låsen etterlatt av en 429 fra en leverandør uten per-modell-grenser i OmniRoute (OpenAI eller Mistral, for eksempel) er ikke en av dem. For en slik lås, og for en midlertidig stoppet konto, er avslaget øyeblikkelig og medfører tiden som er igjen.
+
+Meldingen gir årsaken uten å navngi kontoer. Årsaken ser bare på kontoene nøkkelen kan bruke:
+
+| Grunn                                                               | Hva hjelper                                                                                                |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Resterende kvote er ikke kjent ennå                                 | Prøv igjen snart; hvis det fortsetter, logg på kontoen igjen                                               |
+| De samsvarende kontoene er satt på pause                            | Prøv igjen når pausen er over                                                                              |
+| De samsvarende kontoene har ingen kvote igjen                       | Prøv igjen etter tilbakestillingen                                                                         |
+| De tilkoblede kontoene tilhører leverandører merket ToS "unngå"     | Slå på «Inkluder leverandører merket ToS: unngå i auto» på kombinasjonssiden, eller be om modellen direkte |
+| De gjeldende rutinginnstillingene, eller nøkkelen, etterlater ingen | Endre dem, eller koble til en annen konto                                                                  |
+| Ingen tilkoblede leverandør samsvarer                               | Koble til en, eller bruk en annen rute                                                                     |
+
+Når ventetiden er kjent, bærer svaret `Retry-After`. `x-should-retry: false` ber klienten om ikke å gjenta forespørselen, fordi ventetiden er ukjent eller lengre enn 60 sekunder. En strømmeforespørsel som ventet kan allerede ha tilkoblingen åpen: den mottar samme årsak som en feilhendelse, uten disse overskriftene.
+
+Et modellalias for en `auto` -rute får samme avslag, samme ventetid på kvoten og de samme ekskluderte kontoene. Det kan bli avslått med en gang der selve ruten ville vente på en låst modell.
+
+Et trinn i en lagret kombinasjon avvises ikke: når ruten er tom, svarer neste trinn, og hvis ingen trinn kan, kan den globale reservemodellen fortsatt gjøre det. Et vanlig `auto` trinn venter på kvoten først; et `auto/…` trinn gjør det ikke. Kontoene nøkkelen ekskludert fra en rute holder seg utenfor den også som et trinn, og som den globale reservemodellen.
 
 ### Per-nøkkel kandidatkontroll (#7819, nivå 1 + 2)
 
 `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = suffikset etter `auto/`, eller den bokstavelige `auto` for basiskanalen) er en** skrivebeskyttet** endepunkt som viser en `auto/*` kanals nåværende kandidatpool dekorert med direkte tilgjengelighet, gjenbruk av eksisterende motstandsevne (aldri rå breaker `state`):
 
 - leverandør effektbryter — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- tilkoblingsavkjøling — `rateLimitedUntil` / `testStatus` på den løste `provider_connections` raden
+- tilkoblingsavkjøling — `rateLimitedUntil` / `testStatus` på den løste `provider_connections` raden ( `unavailable` statusen kan vare pausen med omtrent ett minutt, mens ruter allerede bruker kontoen)
 - modell lockout — `isModelLocked(provider, connectionId, model)`
 
-Hver kandidat bærer også denne API -nøkkelens `excluded` flagg. Ekskluderinger lagres per API-nøkkel (`auto_candidate_overrides` tabell, migrering `128`) — OmniRoute er enkeltleier uten `users` tabell, så `apiKeyId` er den nærmeste virkelige per-oppringer-identiteten — og håndheves ved kandidat-pool-chokepunktet i `open-sse/services/autoCombo/virtualFactory.ts` via den rene, enhetstestede `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`). Filteret er** fail-open** : en unset apiKeyId/channel eller en DB -oppslagsfeil forlater begge bassenget ufiltrert, så en operatør uten konfigurert overstyring ser rutingbyte identisk med før denne funksjonen.
+Hver kandidat bærer også denne API -nøkkelens `excluded` flagg. Ekskluderinger lagres per API-nøkkel (`auto_candidate_overrides` tabell, migrering `128`) — OmniRoute er enkeltleier uten `users` tabell, så `apiKeyId` er den nærmeste virkelige per-oppringer-identiteten — og håndheves ved kandidat-pool-chokepunktet i `open-sse/services/autoCombo/virtualFactory.ts` via den rene, enhetstestede `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`). Filteret er** fail-open** : en unset apiKeyId/channel eller en DB -oppslagsfeil forlater begge bassenget ufiltrert, så en operatør uten konfigurert overstyring ser rutingbyte identisk med før denne funksjonen. Når en nøkkel utelukker en konto på en kanal, forblir en tom pool tom der: forespørselen [avvises](#when-an-auto-route-is-refused-http-503) i stedet for å nå den ekskluderte kontoen.
 
 **Utsatt til et oppfølgingsproblem:** per-kandidat vekter + eksplisitt rekkefølge (nivå 3 — mates inn i eksisterende weighted/priority -strategistier) og fester en spesifikk `combo.ts` strategi per `auto/*` kanal (nivå 4). Se #7819 planen for det åpne spørsmålet om hvorvidt overstyringer skal forbli per API-nøkkel eller bli globale gitt single-tenant-modellen.
 
@@ -297,7 +334,7 @@ OmniRoute kombinasjonsmotor støtter** 22 rutingstrategier** (erklært i `src/sh
 
 ⭐ = Ny i v3.8.0 · 🧬 = Ny i v3.8.36
 
-`jev` strategien foretar betalte TypeSafe -anrop kun når `COMBO_JEV_STRATEGY_ENABLED` er aktivert. En lagret TypeSafe nøkkel alene aktiverer den ikke. Med flagget av, holder kombinasjonen operatørens rekkefølge uten å foreta det anropet (`open-sse/services/combo/jevAsk.ts`).
+`jev` strategien foretar betalte TypeSafe -anrop kun når `COMBO_JEV_STRATEGY_ENABLED` er aktivert. En lagret TypeSafe nøkkel alene aktiverer den ikke. Med flagget av, holder kombinasjonen operatørens rekkefølge uten å foreta det anropet (`open-sse/services/combo/jevAsk.ts`). Når OmniRoute ikke finner noen brukertekst å sende, beholder kombinasjonen også den rekkefølgen uten å ringe. Den leser bare `messages`, `input` og `prompt`, så dette dekker et søk, en sidehenting, en omrangering, en innbyggingsforespørsel hvis `input` er en liste, og et bilde i en samtale uten tekst.
 
 ### Prioritetsrekkefølge og forespørselskompatibilitet
 
@@ -312,14 +349,15 @@ Alternativet endrer bare rekkefølgen. Den hever aldri klientens `max_tokens`, s
 - En forespørsel i OpenAI-format går til et mål i Claude-format med et numerisk tenkebudsjett. Oversetteren legger til dette budsjettet til `max_tokens`, opp til målets tak (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
 - `OMNIROUTE_REASONING_MIN_BUDGET` er satt over den forespurte verdien. OmniRoute hever deretter `max_tokens` til den etasjen, opp til målets tak.
 
-Fire ting begrenser endringen:
+Fem ting begrenser endringen:
 
 - Et mål som er satt til å avansere kun ved kvotebruk, beholder sin plass, og ingen senere mål går foran det.
 - I en `weighted` kombinasjon beveger et mål hvis trinn har vekt `0` aldri fremover. Det forblir et fallback.
 - Et mål med et ukjent kontekstvindu passerer aldri et som er kjent for å passe.
+- Ingen mål flytter seg fra en kontekstgruppe til en annen. Når forespørselen er estimert til å overskride et måls kjente kontekstgrense, danner tilpasningsmålene med en lagret kontekstoverstyring en gruppe som ligger foran de kun katalogene, selv uten utmatingsrom igjen. `priority` og `auto` deler gruppene bare når estimatet er over en manuell kontekstoverstyring, men ikke mer enn fem ganger det (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` beholder den lagrede rekkefølgen.
 
-Alternativet har ingen effekt i `round-robin`, `jev`, `fusion` og `pipeline` -kombinasjoner. Den omorganiserer heller ikke oppføringene til en kombinasjon som kjører en nestet kombinasjon med `nestedComboMode: "execute"`; den nestede kombinasjonen følger sin egen innstilling. I strategier som `cost-optimized`, `least-used` og `random` kjører prompt-cache-affinitet senere og kan omorganisere målene igjen.
+Alternativet har ingen effekt i `round-robin`, `jev`, `fusion` og `pipeline` -kombinasjoner. Den omorganiserer heller ikke oppføringene til en kombinasjon som kjører en nestet kombinasjon med `nestedComboMode: "execute"`; den nestede kombinasjonen følger sin egen innstilling. I strategier som `cost-optimized`, `least-used` og `random` kjører prompt-cache-affinitet senere og kan omorganisere målene igjen. I `context-relay` skjer det bare når klienten sender en `prompt_cache_key`, på toppnivå eller i `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Separat, hvis `evalRouting` er aktivert, kan kvalifiserte nylige evalueringsresultater omorganisere mål før kompatibilitetsfilteret kjøres.
 
@@ -330,7 +368,7 @@ Når du undersøker en endring i rekkefølge, sammenligne målforsøkene for den
 `weighted` er en** proporsjonal tilfeldig trekning per forespørsel** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), ikke en equalizer:
 
 - Hver forespørsel trekker** en** trinn med sannsynlighet `weight / totalWeight`; de resterende trinnene er sortert etter synkende vekt som reservekjede for den forespørselen.
-- Et trinn hvis vekt er `0` (eller mangler) er** aldri tegnet** mens ethvert annet trinn har en vekt > 0 — kan det bare tjene som en reserve etter at det tegnede trinnet mislykkes. Bare når** alle** vekter er 0 blir utvalget ensartet.
+- Et trinn hvis vekt er `0` (eller mangler) er** aldri tegnet** mens ethvert annet trinn har en vekt > 0 — kan det bare tjene som en reserve etter at det tegnede trinnet mislykkes. Bare når** alle** vektene er 0 blir utvalget ensartet.
 - Trinn hvis mål er utilgjengelige — leverandørs strømbryter `OPEN`, tilkoblingsavkjøling, modellsperre — fjernes fra trekningen før det skjer (`open-sse/services/combo/targetResolution.ts`), så et enkelt sunt trinn kan midlertidig vinne hver forespørsel.
 - `stickyWeightedLimit` (combo config, standard `1` = off) fester det tegnede trinnet for så mange suksesser på rad før det tegnes på nytt.
 
@@ -352,11 +390,11 @@ Valgfri `config.agenticOrchestration.contextCompaction` bruker et separat nyttel
 }
 ```
 
-Dette er serialiserte JSON tegnbudsjetter valgt av operatøren, ikke token-kontekstvinduer eller garanterte oppstrømsgrenser. Nøyaktig modell IDs overstyrer standarden. Over terskelen fjerner komprimering identiske verktøydefinisjoner, trimmer overdimensjonerte verktøybevis med et sammendrag og fjerner gamle komplette historiegrupper mot målforholdet. Den beholder system/developer -instruksjoner, den siste brukerforespørselen, den siste verktøyrunden inkludert parallell calls/results, og Gemini ledende rutinginstruksjon. Instruksjoner og verktøyinnstillinger på toppnivå er bevart. En utelatelsesmarkør registrerer fjernet historikk; dette er deterministisk trimming, ikke en semantisk oppsummering. Hvis den festede konteksten fortsatt overskrider budsjettet, returnerer forespørselen 413 før du kontakter modellen. Med komprimering deaktivert eller under terskelen går forespørselen gjennom uendret.
+Dette er serialiserte JSON tegnbudsjetter valgt av operatøren, ikke token-kontekstvinduer eller garanterte oppstrømsgrenser. Nøyaktig modell IDs overstyrer standarden. Over terskelen fjerner komprimering identiske verktøydefinisjoner, trimmer overdimensjonerte verktøybevis med et sammendrag og fjerner gamle komplette historiegrupper mot målforholdet. Den beholder system/developer -instruksjoner, den siste brukerforespørselen, den siste verktøyrunden inkludert parallell calls/results og Gemini ledende rutinginstruksjon. Instruksjoner og verktøyinnstillinger på toppnivå er bevart. En utelatelsesmarkør registrerer fjernet historikk; dette er deterministisk trimming, ikke en semantisk oppsummering. Hvis den festede konteksten fortsatt overskrider budsjettet, returnerer forespørselen 413 før du kontakter modellen. Med komprimering deaktivert eller under terskelen går forespørselen gjennom uendret.
 
 På fortsettelse av verktøyresultater, stopper OmniRoute også kjøringen når to påfølgende fullførte runder gjentar de samme verktøykallene med uendrede resultater, eller når hvert eksplisitt markert resultat i to påfølgende runder mislyktes. Endrede resultater tillater gjentatte anrop (for eksempel polling). Vakten tilbakestiller på en ny brukerforespørsel, grupperer parallelle samtaler i én runde og støtter Anthropic, Chat-fullføringer, Svar og Gemini historier. Planleggeren får begrunnelsen og eier det endelige svaret selv om den ber om en ny verktøyrunde.
 
-Ytterligere modeller etter det andre målet er bestilte eksekutørsikkerhetskopier. Et mislykket HTTP svar eller transportunntak går videre til neste utfører, med den samme planleggerbeslutningen og de opprinnelige verktøyene, men den eksekutørens egen trinnmelding og løste tilkobling. Det første vellykkede svaret returneres uendret, inkludert SSE -streaming; feil etter en vellykket strømstart kan ikke prøves på nytt her. Hvis alle utførere mislykkes, returneres den siste feilen. Klient avbryter stopp forsendelse.
+Ytterligere modeller etter det andre målet er bestilte eksekutørsikkerhetskopier. Et mislykket HTTP svar eller transportunntak går videre til neste utfører, med den samme planleggerbeslutningen og de opprinnelige verktøyene, men den eksekutørens egen trinnmelding og løste tilkobling. Det første vellykkede svaret returneres uendret, inkludert SSE -streaming; feil etter en vellykket strømstart kan ikke prøves på nytt her. Hvis alle utførere mislykkes, returneres den siste feilen. Klienten avbryter sendingen.
 
 ```json
 {
@@ -518,9 +556,11 @@ Kandidatbyggeren gjenbruker dekodede synkroniserte og tilpassede katalograder ba
 - **Hendelsesmodus**: >50 % OPEN → deaktiver utforsking, maksimer stabiliteten
 - **Gjenoppretting etter nedkjøling**: Etter ekskludering er den første forespørselen en «test» med redusert tidsavbrudd
 
-## Bandit-utforsking
+## Bandit Exploration
 
-5 % av forespørslene (konfigurerbart) rutes til tilfeldige leverandører for utforsking. Deaktivert i hendelsesmodus.
+5 % av forespørslene (konfigurerbare) blir rutet til tilfeldige leverandører for utforskning. Deaktivert i hendelsesmodus.
+
+En samtale som allerede har en brukbar konto deltar ikke i tilfeldige trekninger: verken utforskning eller rotasjon mellom nære poengsum flytter den, fordi et trekk koster oppstrøms hurtigbufferen. Den forblir på modellen den åpnet på selv når en billigere er tilgjengelig: prisfordelen til en annen modell teller ikke med å flytte den, og en høyere pris teller fortsatt mot den modellen. Den endrer modell når en annen kandidats poengsum er minst 0,1 høyere uten den fordelen (for eksempel ble begge målt og den andre er mye raskere), når modellen er over forespørselsbudsjettet, eller når kontoen er satt på pause, utenfor kvoten eller utenfor API -nøkkelens liste. En modell uten målt latens blir skåret med en antatt en; når hver side av den sammenligningen antas, teller den andre modellen ikke som raskere enn den som er i bruk. Nye samtaler deltar fortsatt, og det samme gjør hver forespørsel når `disableSessionStickiness` er på. Dette gjelder for `rules` og `score` -ruterne.
 
 ## API
 
@@ -552,7 +592,7 @@ curl -X POST http://localhost:20128/api/combos \
 Vedvarende `strategy: "auto"` kombinasjoner kan sette `config.routerStrategy` (eller eldre `config.auto.routerStrategy`) til en av:
 
 - `rules` — standard vektet scoring
-- `score` — velger den høyeste konfigurerte vektede poengsummen. Nøyaktige bånd bevarer konfigurert kandidatrekkefølge; de eksisterende `explorationRate` prøvene fra den fullstendig rangerte poolen.
+- `score` — velger den høyeste konfigurerte vektede poengsummen. Nøyaktige bånd bevarer konfigurert kandidatrekkefølge; de eksisterende `explorationRate` prøvene fra den fullstendig rangerte poolen. En pågående samtale forblir på modellen med mindre en annen scorer minst 0,1 høyere uten å telle en lavere pris.
 - `cost` / `eco` — billigste sunne leverandør
 - `latency` / `fast` — laveste p95-forsinkelse med pålitelighetsstraff
 - `sla-aware` / `sla` — foretrekker kandidater som tilfredsstiller p95-forsinkelse, feilfrekvens og valgfri pris SLOs
@@ -615,7 +655,7 @@ class CostStrategyImpl implements RouterStrategy {
 
 ---
 
-#### 3. `latency` / `fast` — laveste p95-forsinkelse med pålitelighetsstraff
+#### 3. `latency` / `fast` — laveste p95-latens med pålitelighetsstraff
 
 Sorterer etter `p95LatencyMs + (errorRate * 1000)`. Feilfrekvensstraffen sikrer at upålitelige leverandører rangeres lavere selv om deres nominelle ventetid er lav.
 
@@ -634,7 +674,7 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Når du skal bruke** : Latency-sensitive arbeidsbelastninger som sanntids chat, autofullføring eller interaktive kodeassistenter.
+**Når du skal bruke** : Latency-sensitive arbeidsbelastninger som sanntidschat, autofullføring eller interaktive kodeassistenter.
 
 **Aliaser** : `latency`, `fast`
 
@@ -652,7 +692,7 @@ Scorer hver kandidat etter hvor godt den tilfredsstiller den konfigurerte SLO po
 | Kostnadspoeng    | 10%  | `threshold / max(value, ε)` eller invers normalisert |
 | Stabilitetsscore | 5%   | invers normalisert latens stddev                     |
 
-Når `hardConstraints: true`, sorteres kandidater primært etter** bruddpoeng** (hvor langt de overskrider noen SLO), deretter etter sammensatt poengsum. Ellers er det bare den sammensatte poengsummen.
+Når `hardConstraints: true` sorteres kandidater primært etter** bruddpoeng** (hvor langt de overskrider noen SLO), deretter etter sammensatt poengsum. Ellers er det bare den sammensatte poengsummen.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -740,7 +780,7 @@ Hver strategi ovenfor rangerer kandidatene etter deres egen telemetri; ingen av 
 }
 ```
 
-`OMNIROUTE_NADIR_API_KEY` og `OMNIROUTE_NADIR_BASE_URL` er env fallbacks for de to strengene. `baseUrl` er bare nødvendig for en selvvertsbasert Nadir (en etterfølgende `/v1` tolereres). Nøkkelløse samtaler lander på Nadirs anonyme nivå, som er takstbegrenset per IP. Med en nøkkel ( [opprett en](https://app.getnadir.com/dashboard/api-keys) ), logges hver beslutning til Nadir-dashbordet ditt og teller som en Nadir-forespørsel: de første 50 i måneden er gratis, deretter trekker hver avgjørelse et gebyr per forespørsel fra en forhåndsbetalt saldo ( [gjeldende pris](https://getnadir.com/pricing) ). På en tom saldo svarer Nadir HTTP 402, logglinjen har sin `balance_empty` årsak, og kombinasjonsrutene med `rules` til du fyller på. Fullt oppsett og verifisering: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+`OMNIROUTE_NADIR_API_KEY` og `OMNIROUTE_NADIR_BASE_URL` er env fallbacks for de to strengene. `baseUrl` er bare nødvendig for en selvvertsbasert Nadir (en etterfølgende `/v1` tolereres). Nøkkelløse samtaler lander på Nadirs anonyme nivå, som er takstbegrenset per IP. Med en nøkkel ( [opprett en](https://app.getnadir.com/dashboard/api-keys) ), logges hver beslutning til Nadir-dashbordet ditt og teller som en Nadir-forespørsel: de første 50 i måneden er gratis, deretter trekker hver avgjørelse et gebyr per forespørsel fra en forhåndsbetalt saldo ( [gjeldende pris](https://getnadir.com/pricing) ). På en tom saldo svarer Nadir HTTP 402, logglinjen har sin `balance_empty` årsak, og kombinasjonsrutene med `rules` til du fyller på. Full oppsett og verifisering: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
 Det som forlater boksen: den siste brukermeldingens tekst (første 16 000 tegn), kandidatmodell-IDene og en `source: "omniroute"` -kanaltag. Ingen systemmelding, historikk, verktøy eller overskrifter.
 
@@ -781,26 +821,26 @@ spør `decision` a** bestemmer** hvilken modell i bassenget som passer forespør
 }
 ```
 
-Felter (validert av et strengt skjema ved lagring og igjen på forespørselstidspunkt):
+Fields (validated by a strict schema on save and again at request time):
 
 - `decider` — `systemone`, `http` eller `combo-model`.
 - `model` — TypeSafe modellen, beslutningsmodellen på URL din eller `provider/model` til en kombinasjonsmodell-anrop (opptil 200 tegn).
 - `baseUrl` — kun `http` : en `http(s)` URL opptil 500 tegn, uten legitimasjon, spørring eller fragment. En URL som peker på denne OmniRoute (loopback + `PORT`) blir avvist.
 - `wire` — kun `http` : `systemone` (standard) eller `openai-chat`.
-- `connectionId` — den lagrede tilkoblingen hvis nøkkel brukes (bare innenfor den anropende API nøkkelens tillatte tilkoblinger). Uten den leser `systemone` en `typesafe` -tilkobling og hver nettverksbeslutning faller tilbake til `OMNIROUTE_DECISION_API_KEY`. Det er ikke noe `apiKey` felt: en nøkkel lagres aldri i en kombinasjon.
+- `connectionId` — the stored connection whose key is used (only inside the calling API key's allowed connections). Uten den leser `systemone` en `typesafe` -tilkobling og hver nettverksbeslutning faller tilbake til `OMNIROUTE_DECISION_API_KEY`. There is no `apiKey` field: a key is never stored in a combo.
 - `timeoutMs` — heltall, 100–5000, standard 2000.
-- `minConfidence` — 0–1; et svar med lavere konfidens faller tilbake til `rules` (en avgjørelse som rapporterer manglende konfidens teller som 0).
-- `descriptions` — opptil 50 oppføringer (tast opptil 300, tekst opptil 1000 tegn), tastet inn av modell-ID eller `provider/model`; uaktiverte oppføringer får en generert kostnadsrangeringsbeskrivelse.
+- `minConfidence` — 0–1; a lower-confidence answer falls back to `rules` (a decider that reports no confidence counts as 0).
+- `descriptions` — up to 50 entries (key up to 300, text up to 1000 characters), keyed by model id or `provider/model`; uaktiverte oppføringer får en generert kostnadsrangeringsbeskrivelse.
 
-**Flagg.** `COMBO_DECISION_ROUTER_ENABLED` (standard `false`) porterer hver avgjører. Mens den er av, leser en `decision` kombinasjon ingen legitimasjon, ringer ikke og ruter med `rules`; loggen sier `fallback (disabled)`. En lagret nøkkel alene slår den aldri på. Kombinasjoner uten beslutningsblokk påvirkes ikke i det hele tatt.
+**Flagg.** `COMBO_DECISION_ROUTER_ENABLED` (standard `false`) porterer hver avgjører. While it is off, a `decision` combo reads no credential, makes no call and routes with `rules`; loggen sier `fallback (disabled)`. En lagret nøkkel alene slår den aldri på. Combos without a decision block are not affected at all.
 
-**Hva forlater boksen.** Bare teksten til den siste brukermeldingen (opptil 8000 tegn; chat/Claude `messages` eller Responses `input`) og menyen med modell-ID-er med deres beskrivelser. Aldri systemmeldingen, svar `instructions`, verktøy, historikk, overskrifter eller kontodata. Nettverksanrop går gjennom leverandørens utgående vakt uten gjenforsøk, ingen omdirigeringer og et svartak på 64 KB. `combo-model` -anropet er ikke-streaming, verktøyfritt, `temperature: 0`, med et budsjett på 256 token; en beslutning startet i en beslutningssamtale avvises.
+**Hva forlater boksen.** Only the text of the last user message (up to 8000 characters; chat/Claude `messages` or Responses `input`) and the menu of model ids with their descriptions. Never the system prompt, Responses `instructions`, tools, history, headers or account data. Network calls go through the provider outbound guard with no retries, no redirects and a 64 KB response cap. The `combo-model` call is non-streaming, tool-free, `temperature: 0`, with a 256-token budget; a decision started inside a decision call is refused.
 
-**Feiladferd** er feilåpen: enhver feil løser seg etter `rules` -avgjørelsen, og årsaken er `decision(<decider>): fallback (<reason>)`, med `<reason>` en av `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`, `low_confidence`, `single_option` eller `no_user_text`. Etter en tidsavbrudd, HTTP feil eller nettverksfeil hoppes endepunktet over i 30 s. Et vellykket valg leser `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Ingen URL, nøkkel, forespørsel eller oppstrøms kropp når loggen.
+**Feiladferd** er feilåpen: enhver feil løser seg etter `rules` -avgjørelsen, og årsaken er `decision(<decider>): fallback (<reason>)`, med `<reason>` en av `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`, `low_confidence`, `single_option` eller `no_user_text`. After a timeout, HTTP error or network error the endpoint is skipped for 30 s. Et vellykket valg leser `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. No URL, key, prompt or upstream body reaches the log.
 
-Kombinasjonsbyggeren viser disse feltene når ruterstrategien er `decision`, med de genererte beskrivelsene som plassholdere og en** Testbeslutning** knapp som kaller `POST /api/combos/decision-preview` én gang med de ulagrede innstillingene (samme flagg).
+The combo builder shows these fields when the router strategy is `decision`, with the generated descriptions as placeholders and a** Testbeslutning** button that calls `POST /api/combos/decision-preview` once with the unsaved settings (same flag).
 
-**Når du skal bruke** : Trafikk med blandet vanskelighetsgrad der du vil at nivået skal velges per forespørsel av en klassifisering du velger, ikke spesifikt av Nadir.
+**Når du skal bruke** : mixed-difficulty traffic where you want the tier picked per request by a classifier you choose, not by Nadir specifically.
 
 **Alias** : `decision` (ingen alias)
 
@@ -808,7 +848,7 @@ Kombinasjonsbyggeren viser disse feltene når ruterstrategien er `decision`, med
 
 ### Egendefinerte ruterstrategier
 
-Du kan registrere din egen `RouterStrategy` implementering via den offentlige API:
+You can register your own `RouterStrategy` implementation via the public API:
 
 ```ts
 import {

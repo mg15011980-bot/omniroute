@@ -158,7 +158,7 @@ Narxlash maʼlumotlari mavjud boʻlmagan modellar uchun OmniRoute ichki oʻrtach
 
 | Diapazon | Oyna                                          | Foydalanish holati                    |
 | -------- | --------------------------------------------- | ------------------------------------- |
-| `1d`     | Oxirgi 24 soat                                | Soatlik xarajat o'sishini aniqlash    |
+| `1d`     | Oxirgi 24 soat                                | Soatlik xarajatlarni aniqlash         |
 | `7d`     | Oxirgi 7 kun                                  | Haftalik ko'rib chiqish               |
 | `30d`    | Oxirgi 30 kun                                 | Oylik hisob-kitob                     |
 | `90d`    | Oxirgi 90 kun                                 | Har choraklik tahlil                  |
@@ -176,8 +176,8 @@ Har qanday sana oralig'ida analitik qatlam quyidagilarni hisoblaydi:
 | **Kundalik trend grafigi**     | Kuniga + tokenlari narxi, model bo'yicha yig'ilgan                     |
 | **Faoliyat issiqlik xaritasi** | Kunning soati × haftaning kunlik tarmog'i, rang = so'rovi soni         |
 | **Modelning buzilishi**        | Model bo'yicha narxning doiraviy diagrammasi                           |
-| **Provayderning buzilishi**    | Provayder tomonidan so'rovlar diagrammasi                              |
-| **Eng yaxshi API kalitlari**   | Narxlari bo'yicha eng yaxshi 10 kalitlar jadvali                       |
+| **Provayderning buzilishi**    | Provayder tomonidan so'rovlar paneli                                   |
+| **Eng yaxshi API kalitlari**   | Narxlari bo'yicha 10 ta kalitlar jadvali                               |
 | **Xato tahlili**               | Vaqt o'tishi bilan xato darajasi, eng yaxshi xato sinflari             |
 
 ### Dasturiy kirish
@@ -237,7 +237,7 @@ Request ──▶ quotaCheck()
 | ----------- | -------------------------------- | ------ | ------- |
 | `apiKeyId` | Kalit kuzatilmoqda |
 | `window` | "kun" | "hafta" | "oy" |
-| `used` | Ushbu oynada foydalanilgan xarajat (tsent) |
+| `used` | Ushbu oynada ishlatilgan xarajat (tsent) |
 | `limit` | Cheklov (tsent) |
 | `resetAt` | Oyna qayta tiklanganda |
 | `createdAt` | Suratga olinganda |
@@ -383,14 +383,14 @@ Foydalanish tarixini saqlash UI yoki `/api/settings/database` orqali ma'lumotlar
 
 Odatiy bo'lib, foydalanish tarixi saqlanadi** 90 kun** .
 
-Provayder kvotasi snapshotlari alohida koʻrib chiqiladi, oʻrnatilgan uzilish muddati 90 kun. Saqlangan qiymat uning o'rnini bosadi:** Kvota suratlari (kunlar)** Ma'lumotlar bazasi sozlamalarida 1 dan 365 gacha, `retention.quotaSnapshots` API 1 dan 3650 gacha qabul qilinadi. O'sha asboblar paneli sahifasidagi har qanday saqlash maydonda ko'rsatilgan qiymatni ham saqlaydi.
+Provayder kvotasi snapshotlari alohida-alohida tozalanadi, oʻrnatilgan uzilish muddati 90 kun. Saqlangan qiymat uning o'rnini bosadi:** Kvota suratlari (kunlar)** Ma'lumotlar bazasi sozlamalarida 1 dan 365 gacha, `retention.quotaSnapshots` API 1 dan 3650 gacha qabul qilinadi. Ma'lumotlar bazasi sozlamalarini asboblar panelida saqlash ushbu maydonda ko'rsatilgan qiymatni ham saqlaydi.
 
 ### Tozalash
 
 Eski yozuvlar `src/lib/db/cleanup.ts` tomonidan tozalanadi:
 
 - Fondagi cron jarayoni tomonidan ishga tushirilgan
-- Konfiguratsiya qilingan `usageHistory` saqlash sozlamasidan eskiroq `usage_history` yozuvlarini oʻchiradi
+- Konfiguratsiya qilingan `usageHistory` saqlash sozlamasidan eskiroq `usage_history` yozuvlarini oʻchirib tashlaydi
 - Satrlarni har haftalik USD chegarasi yoki input/output token chegarasi bilan ushlab turadi, hatto saqlash sozlamasi ushbu limit oynasidan qisqaroq bo'lsa ham, hisobga olinadi.
 
 ### Saqlash taxmini
@@ -449,7 +449,7 @@ const config = {
 
 ### 4. Har bir kalit uchun kvotalar o'rnating
 
-Qochqin xarajatlarni oldini olish uchun har doim `quotaLimit` o'rnating:
+Kerakli xarajatlarning oldini olish uchun har doim `quotaLimit` o'rnating:
 
 ```ts
 await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
@@ -457,7 +457,7 @@ await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 
 ### 5. Eng yaxshi iste'molchilarni tekshirish
 
-Boshqaruv panelidan foydalaning yoki**`/api/usage/analytics`** API kaliti bo'yicha guruhlash va narx bo'yicha saralash:
+Boshqaruv panelidan foydalaning yoki**`/api/usage/analytics`** API kaliti bo'yicha guruhlash va narx bo'yicha tartiblash:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey

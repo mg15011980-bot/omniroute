@@ -234,20 +234,14 @@ OTel sink xuất dưới dạng các thuộc tính span GenAI/OmniRoute.
 
 ## 4. Khả năng quan sát OpenTelemetry / GenAI
 
-Tệp: `open-sse/services/routing/otel.ts`
+Tập tin: `open-sse/services/routing/otel.ts`
 
-- Trình xuất OTLP/HTTP JSON không phụ thuộc thư viện (sử dụng `fetch` toàn cục, không dùng
-  SDK `@opentelemetry/*`).
-- Các span tuân theo quy ước ngữ nghĩa GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) cùng với các thuộc tính định tuyến
-  OmniRoute (kết quả, trạng thái, TTFT, số lần thử lại, phương án dự phòng).
-- `record()` chỉ thêm sự kiện vào một bộ đệm có giới hạn (O(1)); một bộ hẹn giờ chạy nền
-  sẽ bất đồng bộ gửi dữ liệu qua `POST {endpoint}/v1/traces`. Khi quá tải, các sự kiện
-  cũ nhất bị loại bỏ (bộ đếm `dropped`) — không bao giờ tạo backpressure lên data plane.
-- **Bị vô hiệu hóa trừ khi được cấu hình.** Phải đặt `OMNIROUTE_OTEL_ENDPOINT` (hoặc
-  `OTEL_EXPORTER_OTLP_ENDPOINT`); nếu không, sink sẽ không được đăng ký và không có
-  mã OTel nào được thực thi.
+- Nhà xuất khẩu OTLP/HTTP JSON không phụ thuộc (sử dụng `fetch` toàn cầu, không có `@opentelemetry/*` SDK).
+- Các khoảng thời gian tuân theo các quy ước ngữ nghĩa GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) cộng với các thuộc tính định tuyến OmniRoute (kết quả, trạng thái, ttft, thử lại, dự phòng).
+- `gen_ai.usage.cache_read.input_tokens` và `gen_ai.usage.cache_creation.input_tokens` là một phần của `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` là một phần của `gen_ai.usage.output_tokens`. Một khoảng chỉ có chúng khi nhà cung cấp báo cáo chúng.
+- `gen_ai.request.model` là tên model mà khách hàng đã gửi, ví dụ như tên combo. `gen_ai.response.model` là mô hình mà OmniRoute gọi. `omniroute.combo.name` là sự kết hợp định tuyến yêu cầu. Các tên này giống như trong xuất khẩu OTLP nhật ký cuộc gọi (`src/lib/logExport/destinations/otlpHttp.ts`).
+- `record()` chỉ xếp hàng vào bộ đệm giới hạn (O(1)); bộ đếm thời gian nền sẽ truyền qua `POST {endpoint}/v1/traces` một cách không đồng bộ. Trong tình trạng quá tải, các sự kiện cũ nhất sẽ bị loại bỏ ( bộ đếm `dropped` ) — không bao giờ gây áp lực lên mặt phẳng dữ liệu.
+- **Bị vô hiệu hóa trừ khi được định cấu hình.** `OMNIROUTE_OTEL_ENDPOINT` (hoặc `OTEL_EXPORTER_OTLP_ENDPOINT`) phải được đặt; nếu không thì bồn rửa không được đăng ký và mã OTel bằng 0 sẽ chạy.
 
 ## 5. Khả năng giải thích
 

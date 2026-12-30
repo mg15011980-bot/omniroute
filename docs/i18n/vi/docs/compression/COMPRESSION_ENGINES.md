@@ -64,14 +64,14 @@ Ngoài Caveman, RTK và LLMLingua-2, cơ quan đăng ký còn cung cấp một s
 | CCR                   | `ccr`            | Nội dung-Nén-Truy xuất (H4): thay thế các khối văn bản liền kề lớn bằng các tham chiếu có địa chỉ nội dung, do đó các khối repeated/large được gửi một lần và được tham chiếu sau đó.                                            |
 | khoảng không trên đầu | `headroom`       | SmartCrusher (H3 + N5): nén dạng bảng không mất dữ liệu của các tải trọng mảng JSON đồng nhất thành dạng `[N rows]` cột.                                                                                                         |
 | chất ion hóa          | `ionizer`        | lấy mẫu hàng Head/middle/tail cho các khối đồng nhất rất lớn, lưu trữ phần giữa được tách ra dưới dạng tham chiếu có địa chỉ nội dung CCR.                                                                                       |
-| phiên bản bị loại bỏ  | `session-dedup`  | Sao chép chéo theo địa chỉ nội dung (lấy cảm hứng từ TokenMizer): bỏ qua văn bản đã thấy trong các phiên trước đó của cùng một phiên.                                                                                            |
+| phiên bị loại bỏ      | `session-dedup`  | Sao chép chéo theo địa chỉ nội dung (lấy cảm hứng từ TokenMizer): bỏ qua văn bản đã thấy trong các phiên trước đó của cùng một phiên.                                                                                            |
 | vòng đời đọc          | `read-lifecycle` | Chọn tham gia, tắt mặc định. Thu gọn kết quả của công cụ Đọc thành một sơ khai ngắn sau khi Read/Write hoàn toàn sau đó chạm vào cùng một đường dẫn. Mất mát và ngữ nghĩa: nó viết lại một tin nhắn đã được gửi ở lượt trước đó. |
 
-**lệnh truy xuất giao thức CCR (#8033):** Lần đầu tiên CCR thay thế khối ≥ 1 trong một yêu cầu, công cụ sẽ thêm vào trước một thông báo `system` bình thường (dẫn đầu với `[CCR protocol]` trọng điểm) dạy cho người gọi hợp đồng công cụ đánh dấu → : điểm đánh dấu `[CCR retrieve hash=<24hex> chars=N]` nghĩa là gì, hàm băm phải được sao chép nguyên văn (tất cả 24 ký tự hex mà các giá trị băm — sao chép sai có thể là nguyên nhân dẫn đến lỗi "không tìm thấy khối") và điểm đánh dấu `[dedup:ref sha=...]` có nghĩa là "nhìn lại history", chứ không phải "gọi công cụ". Ghi chú được tiêm** chỉ khi `tools[]` được quảng cáo của người gọi chứng minh rằng nó thực sự có thể đạt tới `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` trong `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — một trình gọi đơn giản tương thích với OpenAI mà không có công cụ đó sẽ không bao giờ nhận được hướng dẫn gọi thứ gì đó mà nó không thể tiếp cận được. Tính bình thường được thực thi bằng cách quét lịch sử tin nhắn để tìm trọng điểm trước khi đưa vào, do đó, các yêu cầu nhiều lượt (phát lại các tin nhắn trước đó) không xếp chồng ghi chú một lần mỗi lượt.
+**lệnh truy xuất giao thức CCR (#8033):** khi quá trình nén để lại một điểm đánh dấu trong một yêu cầu, trong một tin nhắn hoặc bên trong Claude `tool_result`, quy trình sẽ thêm một ghi chú hệ thống bình thường duy nhất (dẫn đầu bằng `[CCR protocol]` trọng điểm). Nội dung Tin nhắn Claude nhận được nó ở cuối trường `system` cấp cao nhất; các cơ thể khác nhận được thông điệp `system` dẫn đầu. Do đó, điểm đánh dấu đầu tiên trong cuộc trò chuyện sẽ thay đổi phần bắt đầu của lời nhắc và gây ra một lỗi nhớ bộ đệm nhắc nhở. Ghi chú dạy cho người gọi hợp đồng công cụ đánh dấu → : điểm đánh dấu `[CCR retrieve hash=<24hex> chars=N]` nghĩa là gì, hàm băm phải được sao chép nguyên văn (tất cả 24 ký tự hex — băm bị sao chép sai có thể là nguyên nhân dẫn đến lỗi "không tìm thấy khối") và điểm đánh dấu `[dedup:ref sha=...]` có nghĩa là "xem lại lịch sử" chứ không phải "gọi công cụ". Ghi chú được tiêm** chỉ khi `tools[]` được quảng cáo của người gọi chứng minh rằng nó thực sự có thể đạt tới `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — một trình gọi đơn giản tương thích với OpenAI mà không có công cụ đó sẽ không bao giờ nhận được hướng dẫn gọi thứ gì đó mà nó không thể tiếp cận được. Tính bình thường được thực thi bằng cách quét lịch sử tin nhắn để tìm trọng điểm trước khi đưa vào, do đó, các yêu cầu nhiều lượt (phát lại các tin nhắn trước đó) không xếp chồng ghi chú một lần mỗi lượt.
 
 ### Mức độ liên quan
 
-Cài đặt bước `compressToolResults` bị tắt theo mặc định. Việc chọn tham gia mất dữ liệu này cho điểm kết quả của công cụ OpenAI và trò chuyện Anthropic chỉ có văn bản có ít nhất 1.000 ký tự so với lượt người dùng mới nhất có văn bản. Nó giữ cho các kết quả được đánh dấu là lỗi và đầu ra trông giống như mã nguồn nguyên vẹn. Các dòng trống, tiêu đề Markdown, mã nội tuyến, khối mã có rào chắn và các dòng có số, đường dẫn, URLs, tiền tố lỗi, khung ngăn xếp hoặc cặp `key=value` được giữ lại bên ngoài ngân sách ký tự.
+Cài đặt bước `compressToolResults` bị tắt theo mặc định. Tính năng chọn tham gia mất dữ liệu này cho điểm kết quả trò chuyện OpenAI và công cụ Anthropic chỉ có văn bản có ít nhất 1.000 ký tự so với lượt người dùng mới nhất có văn bản. Nó giữ cho các kết quả được đánh dấu là lỗi và đầu ra trông giống như mã nguồn nguyên vẹn. Các dòng trống, tiêu đề Markdown, mã nội tuyến, khối mã có rào chắn và các dòng có số, đường dẫn, URLs, tiền tố lỗi, khung ngăn xếp hoặc cặp `key=value` được giữ lại bên ngoài ngân sách ký tự.
 
 ## người thượng cổ
 
@@ -124,20 +124,23 @@ Mô hình mặc định là**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingb
 
 ### Phụ thuộc tùy chọn & cài đặt theo yêu cầu
 
-Ngăn xếp ngang hàng thời gian chạy LLMLingua có thể cắt bớt là** không bắt buộc** . Hai gói được khai báo là `optionalDependencies` trong `package.json` và được giữ** bên ngoài** bởi bản dựng sản xuất (`scripts/build/prepublish.ts` không gói chúng):
+Ngăn xếp thời gian chạy LLMLingua là** không bắt buộc** . Ba gói được khai báo là `optionalDependencies` trong `package.json` và được giữ** bên ngoài** bởi bản dựng sản xuất (`scripts/build/prepublish.ts` không gói chúng):
 
-| Bưu kiện             | Phiên bản (pin) | Ghi chú                                               |
-| -------------------- | --------------- | ----------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`         | Gói đầu vào; tuyên bố những người khác là đồng nghiệp |
-| `js-tiktoken`        | `^1.0.20`       | Mã thông báo                                          |
+| Bưu kiện                    | Phiên bản | Ghi chú                                               |
+| --------------------------- | --------- | ----------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Gói đầu vào; tuyên bố những người khác là đồng nghiệp |
+| `@huggingface/transformers` | `^4.3.2`  | Tải và chạy mô hình ONNX                              |
+| `js-tiktoken`               | `^1.0.20` | Mã thông báo                                          |
 
-`@huggingface/transformers` được ghim tại `^4.2.0` (được chia sẻ với đường dẫn nhúng cục bộ và cũng được truy tìm vào gói độc lập); `@atjsh/llmlingua-2@2.0.5` ngang hàng với nó với `"^3.5.2 || ^4.0.0"`, vì vậy cả Transformers.js v3 và v4 đều được hỗ trợ. Kể từ phiên bản 2.0.4, `@atjsh/llmlingua-2` không còn yêu cầu `@tensorflow/tfjs` nữa, điều này đã loại bỏ thành phần đóng góp lớn nhất (TensorFlow.js) khỏi ngăn xếp SLM. Chỉ có hai gói ở trên là các gói SLM có thể cắt tỉa được. `npm install` (dev) tiêu chuẩn sẽ tự động cài đặt ngăn xếp tùy chọn trừ khi bỏ qua các phần phụ thuộc tùy chọn.
+`@huggingface/transformers` được chia sẻ với đường dẫn nhúng cục bộ và cũng được truy tìm vào gói độc lập. `@atjsh/llmlingua-2@3.0.0` ngang hàng với nó với `^4.2.0`, vì vậy nó không còn hỗ trợ Transformers.js v3 nữa. Kể từ phiên bản 2.0.4, `@atjsh/llmlingua-2` không còn yêu cầu `@tensorflow/tfjs` nữa, điều này đã loại bỏ thành phần đóng góp lớn nhất (TensorFlow.js) khỏi ngăn xếp SLM. `npm install` (dev) tiêu chuẩn sẽ tự động cài đặt ngăn xếp tùy chọn trừ khi bỏ qua các phần phụ thuộc tùy chọn.
 
-**Tại sao theo yêu cầu:** gói được xuất bản npm, gói độc lập và tàu hình ảnh Docker** không có** những thứ này để giữ dáng thon gọn. Khi chúng vắng mặt, cổng phụ thuộc của công nhân (đầu dò giải quyết `@atjsh/llmlingua-2` trong `worker.ts`) không thành công và động cơ** không mở được âm thầm** — việc chọn LLMLingua sẽ trở thành không hoạt động (văn bản được trả về không thay đổi, không có lỗi được ghi lại). Để kích hoạt nó trong môi trường được cắt bớt, hãy cài đặt ngăn xếp tùy chọn:
+**Họ đến từ đâu:** hình ảnh Docker được xuất bản bao gồm các gói này. Gói npm không mang chúng bên trong: npm cài đặt chúng bên cạnh OmniRoute, trừ khi bỏ qua các phần phụ thuộc tùy chọn. Bản dựng độc lập sao chép chúng từ `node_modules` gốc khi chúng được cài đặt ở đó.
+
+Khi họ vắng mặt, cổng phụ thuộc của công nhân (một đầu dò giải quyết `@atjsh/llmlingua-2` trong `worker.ts`) không thành công và động cơ** không mở được âm thầm** — việc chọn LLMLingua trở thành không hoạt động (văn bản được trả về không thay đổi, không có lỗi được ghi lại). Để kích hoạt nó trong môi trường được cắt bớt, hãy cài đặt ngăn xếp tùy chọn:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Việc loại bỏ `@tensorflow/tfjs` (2.0.4 +) sẽ loại bỏ — đóng góp ~ 800 MB chiếm ưu thế trước đó, dấu chân còn lại là thời gian chạy nút transformers.js + onnxruntime, cộng với mô hình TinyBERT (~ 57 MB) được tải xuống ở lần sử dụng đầu tiên (không qua npm).
@@ -146,8 +149,8 @@ Mỗi môi trường:
 
 - **Dev / `npm install`** — được cài đặt tự động trừ khi bạn vượt qua `--omit=optional` (hoặc `--no-optional`). Không cần hành động.
 - **Npm toàn cầu (`npm i -g omniroute`) / độc lập** — chạy lệnh cài đặt ở trên bên trong thư mục gói đã cài đặt hoặc cài đặt lại mà không bỏ qua các phần tùy chọn.
-- **Docker** — thêm lệnh cài đặt vào lớp hình ảnh dẫn xuất; hình ảnh được công bố có thiết kế mỏng.
-- **VPS (PM2)** — cài đặt vào `node_modules` của ứng dụng, sau đó khởi động lại quy trình để nhân viên thăm dò lại cổng.
+- **Docker** — hình ảnh được xuất bản bao gồm các gói nên không cần cài đặt gì. Mô hình vẫn được tải xuống từ HuggingFace Hub trong lần sử dụng đầu tiên, trừ khi `modelPath` trỏ đến một bản sao cục bộ.
+- **VPS (PM2)** cài đặt — vào `node_modules` của ứng dụng, sau đó khởi động lại quy trình để nhân viên thăm dò lại cổng.
 - **Next.js độc lập (`npm run build` → `.build/next/standalone/server.js`)** . Lệnh kiểm tra các phần phụ thuộc gốc, xây dựng Next.js, sau đó chạy `scripts/build/colocate-standalone.mjs` sau khi quá trình xây dựng thành công. Tập lệnh colocation gói trình chạy với esbuild và sao chép các phần phụ thuộc tùy chọn của nó vào cây độc lập vì dấu vết Next.js bỏ qua chúng. Colocation không có tác dụng và công cụ không mở được khi không có phần phụ thuộc của nó.
 
 **Xác minh nó đang hoạt động:** với LLMLingua được chọn, văn xuôi thực sự thực sự co lại (động cơ dừng mở không thành công) và yêu cầu đầu tiên kích hoạt tải xuống mô hình vào `${DATA_DIR}/models/llmlingua`. Cổng cố tình chỉ thăm dò `@atjsh/llmlingua-2` — các đồng nghiệp khác chỉ có ESM và `require.resolve` ném vào chúng ngay cả khi có —, vì vậy nhân viên vẫn không mở được nếu bất kỳ đồng nghiệp nào thực sự bị thiếu tại thời điểm `import()`.

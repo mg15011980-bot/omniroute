@@ -77,11 +77,11 @@ Kromě Caveman, RTK a LLMLingua-2 registr dodává několik specializovaných be
 | session-dedup        | `session-dedup`  | Křížová deduplikace zaměřená na obsah (inspirovaná TokenMizer): odstraňuje text, který se již zobrazil v dřívějších kolech stejné relace.                                                          |
 | životní cyklus čtení | `read-lifecycle` | Přihlásit se, ve výchozím nastavení vypnuto. Jakmile se Read/Write dotkne stejné cesty, sbalí výsledek nástroje čtení na krátký útržek. Ztrátové a sémantické: přepíše zprávu již odeslanou dříve. |
 
-**instrukce CCR načítání protokolu (#8033):** když poprvé CCR nahradí ≥ 1 blok v požadavku, engine přidá jednu idempotentní zprávu `system` (vedoucí s hlídačem `[CCR protocol]` ), která volajícího naučí značku → tool contract: co značka `[CCR retrieve hash=<24hex> chars=N]` znamená, že hash musí být zkopírován doslovně (všech 24 hexadecimálních znaků, které nebyly nalezeny), jsou pravděpodobně chybně zkopírovány a `[dedup:ref sha=...]` — „ohlédnout se do historie“, nikoli „zavolat nástroj“. Poznámka je vstříknuta** pouze tehdy, když inzerovaný `tools[]` volajícího prokáže, že může skutečně dosáhnout `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — obyčejný volající kompatibilní s OpenAI bez tohoto nástroje nikdy neobdrží pokyn k volání něčeho, na co nemůže dosáhnout. Idempotence je vynucena skenováním historie zpráv pro hlídače před podáním injekce, takže vícekolové požadavky (které přehrají předchozí zprávy) neskládají poznámku jednou za kolo.
+**instrukce CCR načítání protokolu (#8033):** když komprese zanechá značku v požadavku, ve zprávě nebo uvnitř Claude `tool_result`, kanál přidá jednu idempotentní systémovou poznámku (vedoucí u `[CCR protocol]` sentinelu). Tělo zpráv Claude ho dostane na konec pole `system` nejvyšší úrovně; ostatní těla obdrží úvodní zprávu `system`. První značka v konverzaci tedy změní začátek výzvy a stojí jedno vynechání výzvy mezipaměti. Poznámka volajícího učí kontrakt → nástroje značky: co znamená značka `[CCR retrieve hash=<24hex> chars=N]`, že hash musí být zkopírován doslovně (všech 24 hexadecimálních znaků — špatně zkopírované hash je pravděpodobnou příčinou chyb typu „blok nenalezen“) a že značka `[dedup:ref sha=...]` znamená „ohlédnout se do historie“, nikoli „zavolat nástroj“. Poznámka je vstříknuta** pouze tehdy, když inzerovaný `tools[]` volajícího prokáže, že může skutečně dosáhnout `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` v `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — prostý volající kompatibilní s OpenAI bez tohoto nástroje nikdy neobdrží pokyn k volání něčeho, na co nemůže dosáhnout. Idempotence je vynucena skenováním historie zpráv pro hlídače před podáním injekce, takže vícekolové požadavky (které přehrají předchozí zprávy) neskládají poznámku jednou za kolo.
 
 ### Relevance
 
-Nastavení kroku `compressToolResults` je ve výchozím nastavení vypnuto. Toto ztrátové přihlášení hodnotí výsledky pouze textového chatu OpenAI a nástroje Anthropic o minimálně 1 000 znacích v porovnání s posledním uživatelem, který se obrátil s textem. Udržuje výsledky označené jako chyby a výstup, který vypadá jako zdrojový kód, neporušený. Prázdné řádky, záhlaví Markdown, vložený kód, chráněné bloky kódu a řádky s čísly, cestami, URLs, předponami chyb, rámečky zásobníku nebo páry `key=value` jsou zachovány mimo rozpočet znaků.
+Nastavení kroku `compressToolResults` je ve výchozím nastavení vypnuto. Toto ztrátové přihlášení hodnotí výsledky pouze textového chatu OpenAI a nástroje Anthropic minimálně o 1 000 znaků v porovnání s posledním uživatelem, který se obrátil s textem. Udržuje výsledky označené jako chyby a výstup, který vypadá jako zdrojový kód, nedotčený. Prázdné řádky, hlavičky Markdown, vložený kód, chráněné bloky kódu a řádky s čísly, cestami, URLs, předponami chyb, rámečky zásobníku nebo páry `key=value` jsou zachovány mimo rozpočet znaků.
 
 ## Barbar
 
@@ -123,7 +123,7 @@ provede se režim LLMLingua-2** prořezávání sémantických tokenů** na pró
 
 - komprimuje prózu pouze v nesystémových zprávách; oplocené bloky kódu a další zachované konstrukce se nikdy nemění
 - spouští backend `@atjsh/llmlingua-2` (ONNX přes `@huggingface/transformers`) v pracovním vláknu, takže odvození modelu nikdy neblokuje smyčku událostí požadavku
-- je** stohovatelné** (`stackPriority` 35): ve složeném potrubí běží za strukturálními motory (CCR, session-dedup, headroom, Caveman), ale před `ultra`, protože sémantické ořezávání je nejúčinnější u již strukturálně komprimovaného textu — např. `rtk -> caveman -> llmlingua`
+- je** stohovatelné** (`stackPriority` 35): ve složeném potrubí běží za strukturálními motory (CCR, session-dedup, headroom, Caveman), ale před `ultra`, protože sémantické ořezávání je nejúčinnější na již strukturálně komprimovaném textu — např. `rtk -> caveman -> llmlingua`
 - **selhání se otevře při jakékoli chybě** (chybí volitelná deps, worker spawn, model load, inference nebo timeout) → původní text je vrácen nezměněn, nikdy chyba
 
 Umístění motoru: `open-sse/services/compression/engines/llmlingua/`. Povrch palubní desky je `Dashboard -> Context & Cache -> LLMLingua`.
@@ -134,20 +134,23 @@ Výchozí model je**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 5
 
 ### Volitelné závislosti a instalace na vyžádání
 
-Ořezatelný LLMLingua runtime peer stack je** volitelný** . Dva balíčky jsou deklarovány jako `optionalDependencies` v `package.json` a jsou uchovávány** externí** podle produkčního sestavení (`scripts/build/prepublish.ts` je nesdružuje):
+Zásobník běhového prostředí LLMLingua je** volitelný** . Tři balíčky jsou deklarovány jako `optionalDependencies` v `package.json` a jsou uchovávány** externí** podle produkčního sestavení (`scripts/build/prepublish.ts` je nesdružuje):
 
-| Balík                | Verze (pin) | Poznámky                                        |
-| -------------------- | ----------- | ----------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`     | Vstupní balíček; prohlásí ostatní za vrstevníky |
-| `js-tiktoken`        | `^1.0.20`   | Tokenizer                                       |
+| Balík                       | Verze     | Poznámky                                        |
+| --------------------------- | --------- | ----------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Vstupní balíček; prohlásí ostatní za vrstevníky |
+| `@huggingface/transformers` | `^4.3.2`  | Načte a spustí model ONNX                       |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                       |
 
-`@huggingface/transformers` je připnuto na `^4.2.0` (sdíleno s místní cestou vložení a také trasováno do samostatného balíčku); `@atjsh/llmlingua-2@2.0.5` se na něm shoduje s `"^3.5.2 || ^4.0.0"`, takže jsou podporovány Transformers.js v3 i v4. Od verze 2.0.4 již `@atjsh/llmlingua-2` nevyžaduje `@tensorflow/tfjs`, což odstranilo největšího jediného přispěvatele (TensorFlow.js) ze zásobníku SLM. Pouze dva výše uvedené balíčky jsou ořezatelné SLM peery. Standardní `npm install` (dev) nainstaluje volitelný zásobník automaticky, pokud nejsou vynechány volitelné závislosti.
+`@huggingface/transformers` je sdílen s místní cestou pro vložení a je také trasován do samostatného balíčku. `@atjsh/llmlingua-2@3.0.0` se na něm shoduje s `^4.2.0`, takže již nepodporuje Transformers.js v3. Od verze 2.0.4 již `@atjsh/llmlingua-2` nevyžaduje `@tensorflow/tfjs`, což odstranilo největšího jediného přispěvatele (TensorFlow.js) ze zásobníku SLM. Standardní `npm install` (dev) nainstaluje volitelný zásobník automaticky, pokud nejsou vynechány volitelné závislosti.
 
-**Proč na vyžádání:** balíček publikovaný npm, samostatný balíček a obrazová loď Docker** bez** tyto deps zůstat štíhlý. Když nejsou přítomny, brána závislosti pracovníka (sonda rozlišení `@atjsh/llmlingua-2` v `worker.ts`) selže a motor** selhání-otevře se tiše** — výběrem LLMLingua se stane neoperace (text vrácen nezměněn, žádná chyba zaznamenána). Chcete-li jej aktivovat v ořezaném prostředí, nainstalujte volitelný zásobník:
+**Odkud pocházejí:** publikovaný obrázek Docker obsahuje tyto balíčky. Balíček npm je uvnitř nenese: npm je nainstaluje vedle OmniRoute, pokud nejsou vynechány volitelné závislosti. Samostatné sestavení je zkopíruje z kořenového `node_modules`, když jsou tam nainstalovány.
+
+Když nejsou přítomny, brána závislosti pracovníka (sonda rozlišení `@atjsh/llmlingua-2` v `worker.ts`) selže a motor** selhání-otevře se tiše** — výběrem LLMLingua se stane neoperace (text se vrátí nezměněn, žádná chyba není zaznamenána). Chcete-li jej aktivovat v omezeném prostředí, nainstalujte volitelný zásobník:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Odstranění `@tensorflow/tfjs` (2.0.4 +) eliminuje dříve dominantního přispěvatele ~ 800 MB — zbývající stopa je běhová prostředí transformers.js + onnxruntime-node plus model TinyBERT (~ 57 MB) stažený při prvním použití (ne prostřednictvím npm).
@@ -156,9 +159,9 @@ Pro prostředí:
 
 - **Dev / `npm install`** — se nainstaluje automaticky, pokud jste neprošli `--omit=optional` (nebo `--no-optional`). Není potřeba žádná akce.
 - **Globální npm (`npm i -g omniroute`) / samostatný** — spusťte výše uvedený příkaz install v adresáři nainstalovaného balíčku nebo přeinstalujte bez vynechání volitelných deps.
-- **Docker** — přidat příkaz install do odvozené vrstvy obrazu; publikovaný obrázek je navržen jako tenký.
+- **Docker** — publikovaný obraz obsahuje balíčky, takže není co instalovat. Model se při prvním použití stále stahuje z centra HuggingFace, pokud `modelPath` neukazuje na místní kopii.
 - **VPS (PM2)** — nainstalujte do `node_modules` aplikace a poté restartujte proces, aby pracovník znovu otestoval bránu.
-- **Next.js samostatné (`npm run build` → `.build/next/standalone/server.js`)** . Příkaz zkontroluje nativní závislosti, sestaví Next.js a po úspěšném sestavení spustí `scripts/build/colocate-standalone.mjs`. Kolokační skript spojí pracovníka s esbuild a zkopíruje jeho volitelné závislosti do samostatného stromu, protože je trasování Next.js vynechává. Kolokace je idempotentní a motor se neotevře, když chybí jeho závislosti.
+- **Next.js samostatný (`npm run build` → `.build/next/standalone/server.js`)** . Příkaz zkontroluje nativní závislosti, sestaví Next.js a po úspěšném sestavení spustí `scripts/build/colocate-standalone.mjs`. Kolokační skript spojí pracovníka s esbuild a zkopíruje jeho volitelné závislosti do samostatného stromu, protože je trasování Next.js vynechává. Kolokace je idempotentní a motor se neotevře, když chybí jeho závislosti.
 
 **Ověřte, zda je aktivní:** s vybraným LLMLingua se skutečná próza ve skutečnosti zmenší (motor se zastaví při selhání otevírání) a první požadavek spustí stažení modelu do `${DATA_DIR}/models/llmlingua`. Brána záměrně sonduje pouze `@atjsh/llmlingua-2` — ostatní peery jsou pouze ESM a `require.resolve` na ně hází, i když jsou přítomny — takže pracovník stále selže a otevře se, pokud některý z peerů v době `import()` skutečně chybí.
 

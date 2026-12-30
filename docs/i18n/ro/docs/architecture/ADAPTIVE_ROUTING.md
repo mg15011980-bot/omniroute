@@ -231,23 +231,16 @@ integrat în `createSSEStream` (open-sse/utils/stream.ts):
 TTFT/ITL/starea de întrerupere sunt transmise în `RoutingEvent` (`ttftMs`, `itlMs`) și sunt
 exportate drept atribute de span GenAI/OmniRoute de către destinația OTel.
 
-## 4. Observabilitate OpenTelemetry / GenAI
+## 4. observabilitate OpenTelemetry / GenAI
 
 Fișiere: `open-sse/services/routing/otel.ts`
 
-- Exportator OTLP/HTTP JSON fără dependențe (utilizează `fetch` global, fără
-  SDK-ul `@opentelemetry/*`).
-- Spanurile respectă convențiile semantice GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`), plus atributele de rutare
-  OmniRoute (rezultat, stare, ttft, reîncercări, rezervă).
-- `record()` doar adaugă într-un buffer cu dimensiune limitată (O(1)); un temporizator din fundal
-  golește bufferul asincron prin `POST {endpoint}/v1/traces`. În caz de supraîncărcare,
-  cele mai vechi evenimente sunt eliminate (contorul `dropped`) — fără a aplica vreodată contrapresiune
-  planului de date.
-- **Dezactivat dacă nu este configurat.** `OMNIROUTE_OTEL_ENDPOINT` (sau
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) trebuie să fie setată; în caz contrar, destinația nu este
-  înregistrată și nu se execută niciun cod OTel.
+- Exportator OTLP/HTTP JSON fără dependențe (folosește `fetch` global, nu `@opentelemetry/*` SDK).
+- Spans urmează convențiile semantice GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) plus atributele de rutare OmniRoute (rezultat, stare, ttft, reîncercări, fallback).
+- `gen_ai.usage.cache_read.input_tokens` și `gen_ai.usage.cache_creation.input_tokens` fac parte din `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` face parte din `gen_ai.usage.output_tokens`. Un interval le are doar atunci când furnizorul le raportează.
+- `gen_ai.request.model` este numele modelului pe care clientul l-a trimis, de exemplu un nume combinat. `gen_ai.response.model` este modelul pe care l-a numit OmniRoute. `omniroute.combo.name` este combo-ul care a direcționat cererea. Aceste nume sunt aceleași ca în jurnalul de apeluri OTLP export (`src/lib/logExport/destinations/otlpHttp.ts`).
+- `record()` se adaugă numai într-un buffer limitat (O(1)); un temporizator de fundal se îndepărtează prin `POST {endpoint}/v1/traces` în mod asincron. Sub suprasarcină, cele mai vechi evenimente sunt eliminate (contorul `dropped` ) — nu face niciodată contrapresiune în planul de date.
+- **Dezactivat dacă nu este configurat.** `OMNIROUTE_OTEL_ENDPOINT` (sau `OTEL_EXPORTER_OTLP_ENDPOINT`) trebuie setat; în caz contrar, chiuveta nu este înregistrată și rulează codul zero OTel.
 
 ## 5. Explicabilitate
 

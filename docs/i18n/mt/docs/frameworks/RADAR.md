@@ -288,13 +288,15 @@ Ladarba jibda l-infurzar, l-aġġornamenti diretti tal-katalgu, il-promozzjoniji
 2. Daħħal il-kodiċi murija fuq [github.com/login/device](https://github.com/login/device) u jawtorizza l-apparat. Il-fluss tal-apparat GitHub ma jitlob l-ebda ambiti OAuth.
 3. OmniRoute jibgħat it-token lis-server tal-għalf tar-Radar. Ir-radar jiċċekkja l-istilla tiegħek u jirritorna pass iffirmat. Id-dashboard jerġa' jipprova jissinkronizza meta l-kontroll jirnexxi u s-sinkronizzazzjoni tkun attivata. Jekk ir-radar ma jistax isib l-istilla, stilla r-repożitorju u agħżel** Iċċekkja mill-ġdid** jew uża `--recheck` biex terġa' tuża t-token maħżun.
 
+Meta l-aħħar `GET /health` irrapporta `mode` bħala `off`, l-ebda stilla ma tkun meħtieġa. `omniroute radar star` u `--recheck` jgħidu hekk u joħorġu bil-kodiċi 0, mingħajr login GitHub jew talba lir-Radar.
+
 OmniRoute isejjaħ `POST https://github.com/login/device/code` biex jitlob il-kodiċi u `POST https://github.com/login/oauth/access_token` biex jivvota għat-token. Ir-radar jieħu ħsieb il-kontroll tal-istilla tar-repożitorju fuq is-server tal-għalf tiegħu. Waqt is-sinkronizzazzjoni, OmniRoute jipprova jġedded pass qrib l-iskadenza jew wara li l-għalf jirrapporta li skada.
 
 ### Ħażna u tneħħija
 
 OmniRoute jaħżen il-pass, it-token GitHub, il-login, u l-iskadenza tal-pass fit-tabella SQLite `radar_settings` lokali. Jikkodifika l-pass u t-token waqt il-mistrieħ meta `STORAGE_ENCRYPTION_KEY` jiġi kkonfigurat. Mingħajr dik iċ-ċavetta, jaħżenhom bħala test sempliċi. Is-server tal-għalf ma jippersistix it-token jew il-pass.
 
-Biex tneħħi l-awtorizzazzjoni, ħaddem `omniroute radar star --forget`, jew ibgħat `DELETE /api/radar/star` awtentikat lid-dashboard. It-tnejn jikklerjaw il-pass u t-token maħżun, flimkien mal-login u l-iskadenza tal-pass. It-tifi tas-sinkronizzazzjoni tar-Radar ineħħihom ukoll.
+Biex tneħħi l-awtorizzazzjoni, mexxi `omniroute radar star --forget`, jew ibgħat `DELETE /api/radar/star` awtentikat lid-dashboard. It-tnejn jikklerjaw il-pass u t-token maħżun, flimkien mal-login u l-iskadenza tal-pass. It-tifi tas-sinkronizzazzjoni tar-Radar ineħħihom ukoll.
 
 ### CLI opzjonijiet
 
@@ -317,6 +319,8 @@ Dawn ir-rotot jeħtieġu awtentikazzjoni u bandiera `RADAR_ENABLED` attivata.
 | `POST`   | `/api/radar/star/poll`    | Poll għall-awtorizzazzjoni u vverifika l-istilla.                 |
 | `POST`   | `/api/radar/star/recheck` | Ivverifika l-istilla billi tuża t-token salvat.                   |
 | `DELETE` | `/api/radar/star`         | Neħħi l-awtorizzazzjoni ssejvjata.                                |
+
+`start` u `recheck` iwieġbu `409` bil-kodiċi `star_not_required` meta l-aħħar `mode` irrappurtat ikun `off`.
 
 ---
 

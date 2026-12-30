@@ -49,7 +49,7 @@ Kukin käyttöönotto tarjoaa oman kopionsa määrityksestä osoitteessa `/opena
 
 ---
 
-## Chat Completion -kutsut
+## Chatin valmistuminen
 
 ```bash
 POST /v1/chat/completions
@@ -65,39 +65,41 @@ Content-Type: application/json
 }
 ```
 
-Kun mallin selvitys ilmoittaa tuntemattomasta mallista, OmniRoute palauttaa HTTP-virheen `404`, jonka
-`error.code`-arvoksi on määritetty `model_not_found`, ennen yhteydenottoa ylemmän tason palveluntarjoajaan.
-Tämä koskee myös päätepisteitä `/v1/messages` ja `/v1/responses`.
+Kun mallin resoluutio ilmoittaa tuntemattoman mallin, OmniRoute palauttaa HTTP `404` `error.code` n ollessa `model_not_found` ennen yhteydenottoa ylävirran toimittajaan. Tämä koskee myös `/v1/messages` ja `/v1/responses`.
 
-### Mukautetut otsakkeet
+### Mukautetut otsikot
 
-| Header                   | Suunta   | Kuvaus                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `X-OmniRoute-No-Cache`   | Pyyntö   | Aseta arvoksi `true` ohittaaksesi välimuistin                                                                                                                                                                                                                                                                                                                                        |
-| `x-omniroute-no-memory`  | Pyyntö   | Aseta arvoksi `true` ohittaaksesi muistin ja taitojen injektoinnin tässä pyynnössä (vastaa no-cache-asetusta; välttää kutsukohtaiset tokeni- ja kustannuslisät)                                                                                                                                                                                                                      |
-| `x-omniroute-no-log`     | Pyyntö   | Aseta arvoksi `true` jättääksesi pyyntö-/vastauskuormat pois tämän päättelypyynnön kutsulokeista (kaikki chat-perheen reitit: Chat Completions, Responses, Messages, Completions, Gemini). Aikaleima, malli, tila, kesto ja tokenimäärät tallennetaan edelleen. Yhdistä asetuksiin `x-omniroute-no-memory` ja `x-omniroute-no-cache`, jos haluat estää kaiken sisällön tallentamisen |
-| `X-OmniRoute-Progress`   | Pyyntö   | Aseta arvoksi `true` edistymistapahtumia varten                                                                                                                                                                                                                                                                                                                                      |
-| `X-Session-Id`           | Pyyntö   | Kiinteän istunnon avain ulkoista istuntoaffiniteettia varten                                                                                                                                                                                                                                                                                                                         |
-| `x_session_id`           | Pyyntö   | Alaviivemuoto hyväksytään myös (suora HTTP)                                                                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Session-Id` | Pyyntö   | Kutsujan toimittama istunto-/keskustelutunniste (syötetään myös muistiin). Kun tunniste on annettu, se tallennetaan muuttamattomana kenttään `call_logs.session_tag` istuntokohtaista kustannusten kohdistamista varten (#8249) — sitä ei koskaan muodosteta automaattisesti, jos sitä ei ole annettu                                                                                |
-| `Idempotency-Key`        | Pyyntö   | Kaksoiskappaleiden eston avain (5 sekunnin aikaikkuna)                                                                                                                                                                                                                                                                                                                               |
-| `X-Request-Id`           | Pyyntö   | Vaihtoehtoinen kaksoiskappaleiden eston avain                                                                                                                                                                                                                                                                                                                                        |
-| `x-omniroute-connection` | Pyyntö   | Kiinnitä yhden mallin pyyntö yhteen palveluntarjoajan yhteyteen (tiliin) sen tunnuksen perusteella — katso [Tilin kiinnittäminen pyyntökohtaisesti](#account-pinning-per-request)                                                                                                                                                                                                    |
-| `x-omniroute-priority`   | Pyytää   | Aseta arvoksi `background` (kirjainkoolla ei väliä) työlle, jota voidaan lykätä paikallisten resurssien paineessa. Pois jätetty otsikko tai mikä tahansa muu arvo käyttää interaktiivista prioriteettia.                                                                                                                                                                             |
-| `X-OmniRoute-Cache`      | Vastaus  | `HIT` tai `MISS` (ei-suoratoistossa)                                                                                                                                                                                                                                                                                                                                                 |
-| `X-OmniRoute-Idempotent` | Vastaus  | `true`, jos kaksoiskappaleiden esto on tehty                                                                                                                                                                                                                                                                                                                                         |
-| `X-OmniRoute-Progress`   | Vastaus  | `enabled`, jos edistymisen seuranta on käytössä                                                                                                                                                                                                                                                                                                                                      |
-| `X-OmniRoute-Session-Id` | Response | OmniRouten käyttämä voimassa oleva istuntotunnus                                                                                                                                                                                                                                                                                                                                     |
-| `X-OmniRoute-Request-Id` | Response | Pyynnön korrelaatiotunnus (kun tiedossa)                                                                                                                                                                                                                                                                                                                                             |
-| `X-OmniRoute-Version`    | Vastaus  | OmniRoute -koontiversio, joka vastaa jokaiseen asiakkaan API pyyntöön, joka on valtuutettu kelvollisilla valtuustiedoilla tai joka on hyväksytty ilmentymässä, joka ei vaadi API -avainta. Pyyntö, joka hylätään ennen kuin se saapuu reitilleen, ei saa sitä. Eivät myöskään CORS -esitarkastukset, WebSocket -yhteydet tai virheet itse API -sillasta                              |
-| `X-OmniRoute-Cost-Saved` | Response | Välimuistin HIT-osuman ansiosta säästetty USD-määrä (vain välimuistiosumat)                                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Decision`   | Vastaus  | Reititysjälki: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` on yhdistelmästrategia tai `single` ei-yhdistelmäpyynnölle). Lähetetään vastausten valmistuttua, ellei vastaus avaudu ennen alkupään vastauksia (katso alla oleva huomautus)                                                                                                                            |
+| Otsikko                  | Suunta  | Kuvaus                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Pyytää  | Aseta `true` ohittaaksesi välimuistin                                                                                                                                                                                                                                                                                                                                                       |
+| `x-omniroute-no-memory`  | Pyytää  | Aseta arvoksi `true` jos haluat ohittaa muistin + -taitojen lisäämisen tälle pyynnölle (peilaa ilman välimuistia; välttää puhelukohtaisen token/cost ylimäärän)                                                                                                                                                                                                                             |
+| `x-omniroute-no-log`     | Pyytää  | Aseta arvoksi `true` jos haluat jättää request/response -hyötykuormat pois tämän päättelypyynnön puhelulokeista (kaikki chat-perhereitit: Chat Completions, Responses, Messages, Completions, Gemini). Aikaleima, malli, tila, kesto ja merkkimäärät tallennetaan edelleen. Yhdistä `x-omniroute-no-memory` ja `x-omniroute-no-cache` kanssa, jos haluat poistaa sisällön kokonaan käytöstä |
+| `X-OmniRoute-Progress`   | Pyytää  | Aseta `true` edistymistapahtumia varten                                                                                                                                                                                                                                                                                                                                                     |
+| `X-Session-Id`           | Pyytää  | Kiinnittyvä istuntoavain ulkoisen istunnon affiniteettiin                                                                                                                                                                                                                                                                                                                                   |
+| `x_session_id`           | Pyytää  | Myös alaviivamuunnos hyväksytään (suora HTTP)                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Session-Id` | Pyytää  | Soittajan toimittama session/conversation -tunniste (syöttää myös muistia). Kun se on olemassa, säilyi sanatarkasti `call_logs.session_tag` hen istuntokohtaisten kustannusten määrittämistä varten (#8249) — ei koskaan syntetisoitu poissa ollessa                                                                                                                                        |
+| `Idempotency-Key`        | Pyytää  | Dedup-avain (5 sekunnin ikkuna)                                                                                                                                                                                                                                                                                                                                                             |
+| `X-Request-Id`           | Pyytää  | Vaihtoehtoinen dedup-avain                                                                                                                                                                                                                                                                                                                                                                  |
+| `x-omniroute-connection` | Pyytää  | Kiinnitä yhden mallin pyyntö yhden palveluntarjoajan yhteyteen (tiliin) sen tunnuksella — katso [Tilin kiinnitys pyyntöä kohti](#account-pinning-per-request)                                                                                                                                                                                                                               |
+| `x-omniroute-priority`   | Pyytää  | Aseta arvoksi `background` (kirjainkoolla ei väliä) työlle, jota voidaan lykätä paikallisten resurssien paineessa. Pois jätetty otsikko tai mikä tahansa muu arvo käyttää interaktiivista prioriteettia.                                                                                                                                                                                    |
+| `X-OmniRoute-Cache`      | Vastaus | `HIT` tai `MISS` (ei suoratoistoa)                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Idempotent` | Vastaus | `true`, jos kopioidaan                                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Progress`   | Vastaus | `enabled` jos edistymisen seuranta päällä                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Session-Id` | Vastaus | OmniRoute:n käyttämä tehokas istunto ID                                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Request-Id` | Vastaus | Pyydä korrelaatiotunnusta (jos tiedossa)                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Version`    | Vastaus | OmniRoute -koontiversio, joka vastaa jokaiseen asiakkaan API pyyntöön, joka on valtuutettu kelvollisilla valtuustiedoilla tai joka on hyväksytty ilmentymässä, joka ei vaadi API -avainta. Pyyntö, joka hylätään ennen kuin se saapuu reitilleen, ei saa sitä. Eivät myöskään CORS -esitarkastukset, WebSocket -yhteydet tai virheet itse API -sillasta                                     |
+| `X-OmniRoute-Cost-Saved` | Vastaus | USD vältetty välimuisti HIT ssä (vain välimuistin osumat)                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Decision`   | Vastaus | Reititysjälki: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` on yhdistelmästrategia tai `single` ei-yhdistelmäpyynnölle). Lähetetään vastausten valmistuttua, ellei vastaus avaudu ennen alkupään vastauksia (katso alla oleva huomautus)                                                                                                                                   |
 
 > **Kun `X-OmniRoute-Decision` puuttuu:** suoratoistopyyntö, johon ei ole vastausta 1 sekunnin kuluttua (15 s joillekin hitaammille palveluntarjoajille ja Claude koodille `/v1/messages`:ssä), saa `200` ja keepalive-kehyksensä ennen ylävirran vastauksia, joten reittiä kuvaavia otsikoita ei voida enää lähettää. Sama koskee ei-suoratoistopyyntöä, joka odottaa kauemmin kuin `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, joka on oletuksena pois päältä. `X-OmniRoute-Version` lähetetään molemmissa tapauksissa.
 
+<!-- -->
+
 > **Pyrkimysten uudelleenkartoitus:** kun OmniRoute alentaa `reasoning_effort` arvoa Claude -kohteessa (`max` tai `xhigh` arvoon `high` mallissa ilman sitä, `minimal` :stä `none`:iin, mikä tarkoittaa, ettei ajattele), vastaus kuljettaa `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. Otsikko puuttuu, kun vaivaa pidetään pyydettynä.
 
-> Nginx-huomautus: jos käytät alaviivallisia otsakkeita (esimerkiksi `x_session_id`), ota käyttöön `underscores_in_headers on;`.
+<!-- -->
+
+> Nginx-huomautus: jos luotat alaviiva-otsikoihin (esimerkiksi `x_session_id`), ota `underscores_in_headers on;` käyttöön.
 
 Suuren resurssipaineen alaisena yhdyskäytävä luopuu taustapyynnöistä ja interaktiiviset pyynnöt noudattavat tavallisia pääsysääntöjä. Kriittisen paineen alaisena taustapyynnöt hylätään odottamatta kapasiteettia. Taustapainevasteet palauttavat HTTP `503`, kun `error.code` on `resource_pressure`, `error.reason` on `background_shed` ja `Retry-After` otsikko.
 
@@ -109,11 +111,9 @@ OmniRoute puskuroi valmiin vastauksen ennen Anthropic tapahtumakehysten vapautta
 
 Tämä toisto koskee kelvollisia suoria Gemini -verkkostreameja. Ei kirjaa, ei välimuistia, ei tallentaa, edistymisen seuranta ja herkän vastauksen peittopyynnöt ohittavat tämän toiston. Kutsuva asiakas päättää silti, mitkä työkalukutsut suorittaa.
 
-#### Tilin kiinnittäminen pyyntökohtaisesti
+#### Tilin kiinnitys pyynnön mukaan
 
-Kun palveluntarjoajalla on useita yhteyksiä (tilejä tai avaimia), OmniRoute valitsee tavallisesti yhden
-tilinvalintastrategiansa avulla. Pyynnössä voidaan sen sijaan kiinnittää tietty yhteys
-`x-omniroute-connection`-otsakkeella:
+Kun palveluntarjoajalla on useita yhteyksiä (tilejä tai avaimia), OmniRoute valitsee tavallisesti yhden tilinvalintastrategiallaan. Pyyntö voi sen sijaan kiinnittää yhden tietyn yhteyden `x-omniroute-connection` otsikon kanssa:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -123,26 +123,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Mistä tunnus löytyy.** Avaa palveluntarjoajan sivu hallintapaneelissa
-  (**Hallintapaneeli → Palveluntarjoajat → <provider>**) ja napsauta yhteysrivin `xxxxxxxx…`-tunnuspainiketta
-  — se kopioi koko yhteystunnuksen.
-- **Mitkä pyynnöt noudattavat sitä.** Yhden mallin pyynnöt (`provider/model`) osoitteissa
-  `/v1/chat/completions`, `/v1/messages` ja `/v1/responses`. Yhdistelmät ohittavat otsakkeen: kiinnitä
-  tili kutakin yhdistelmän vaihetta varten erikseen vaiheen omaan yhteyteen.
-- **Kiinnitys on ehdoton, ei suositus.** Kiinnitettyä yhteyttä käytetään yksinomaan. Jos
-  pyynnön aikana ilmenee virhe, tilille kirjataan jäähdytys, mutta pyyntöä **ei** siirretä
-  saman palveluntarjoajan toiselle tilille.
-- **Jäähdytys ja kiintiö vapauttavat kiinnityksen.** Kun kiinnitetty yhteys on jäähdytystilassa,
-  kiintiö on käytetty tai kiintiökäytäntö estää sen käytön, myöhemmät pyynnöt siirtyvät palveluntarjoajan
-  muille yhteyksille täsmälleen kuten kiinnittämättömässä liikenteessä.
-- **Tuntemattomat tai käytöstä poistetut tunnukset aiheuttavat virheen.** Tunnus, joka ei kuulu
-  palveluntarjoajan aktiiviseen joukkoon (poistettu, deaktivoitu tai toiselle palveluntarjoajalle kuuluva),
-  ei jätä yhtään kelvollista tiliä, joten pyyntö epäonnistuu sen sijaan, että se reititettäisiin
-  huomaamatta muualle.
+- **Mistä tunnuksen löytää.** Avaa palveluntarjoajasivu kojelaudassa (** Kojelauta → Providers → <provider>** ) ja napsauta `xxxxxxxx…` id -sirua yhteysrivillä — se kopioi koko yhteystunnuksen.
+- **Mitkä pyynnöt kunnioittavat sitä.** Yhden mallin pyynnöt (`provider/model`) `/v1/chat/completions` ssä, `/v1/messages` ja `/v1/responses`. Yhdistelmät ohittavat otsikon: kiinnitä tili yhdistelmävaihetta kohti sen sijaan vaiheen oman yhteyden kautta. `/v1/audio/transcriptions` kunnioittaa sitä myös yhden mallin pyynnöissä, paitsi että kiinnitetty yhteys jäähtymisen aikana ei vapauta nastaa.
+- **Pinta on tiukka, ei mieltymys.** Kiinnitettyä yhteyttä käytetään yksinomaan. Pyynnön sisällä oleva virhe tallentaa tilin jäähtymisen, mutta tekee sen** ei** vaihtaa saman palveluntarjoajan sisarustilille.
+- **Jäähdytys ja kiintiö vapauta merkki.** Kun kiinnitetty yhteys on jäähtymässä, kiintiö loppunut tai kiintiökäytännön estänyt, myöhemmät pyynnöt palautuvat palveluntarjoajan muille yhteyksille aivan kuten kiinnittämätön liikenne.
+- **Tuntemattomat tai käytöstä poistetut tunnukset epäonnistuvat.** Tunnus, joka ei ole palveluntarjoajan aktiivisessa poolissa (poistettu, poistettu käytöstä tai kuuluu toiselle palveluntarjoajalle), ei jätä kelvollista tiliä, joten pyyntö epäonnistuu sen sijaan, että se reitittäisi hiljaa muualle.
 
-Claude Code lähettää mukautetut otsakkeet `ANTHROPIC_CUSTOM_HEADERS`-muuttujan kautta. Lisää se
-tiedoston `~/.claude/settings.json` `env`-lohkoon tai projektikohtaiseen
-`.claude/settings.json`-tiedostoon, jos haluat kiinnittää eri tilin projektikohtaisesti:
+Claude Code lähettää mukautetut otsikot `ANTHROPIC_CUSTOM_HEADERS` kautta. Aseta se `env` n `~/.claude/settings.json`-lohkoon tai projektitason `.claude/settings.json` kiinnittääksesi eri tilin projektia kohti:
 
 ```jsonc
 {
@@ -154,14 +141,17 @@ tiedoston `~/.claude/settings.json` `env`-lohkoon tai projektikohtaiseen
 }
 ```
 
-Lähde: `src/sse/handlers/chat.ts` (otsakkeen luku), `src/sse/services/auth.ts` ja
-`src/sse/services/sessionAffinityPin.ts` (kiinnityksen vapautus ja joukosta puuttumisen tarkistus).
+Lähde: `src/sse/handlers/chat.ts` (otsikon luku), `src/sse/services/auth.ts` ja `src/sse/services/sessionAffinityPin.ts` (nastan vapautus ja puuttuvien joukosta -tarkistus).
 
-> **Poistetut pyyntökentät:** kun ylävirran 400/422 hylkää pyyntökentät ja OmniRoute yrittää uudelleen ilman niitä, vastaus sisältää `X-OmniRoute-Dropped-Fields` hylätyillä kentillä, pilkuilla erotettuina ja lajiteltuina (esimerkiksi `seed, service_tier`; viestikohtaiset kentät ovat `messages.*.<name>`). Siinä luetellaan vain nimet, ei koskaan arvoja, ja se puuttuu, kun mitään ei pudonnut. Sekä suoratoisto- että muut vastaukset kantavat sen.
+> **Poistetut pyyntökentät:** kun ylävirran 400/422 hylkää pyyntökentät ja OmniRoute yrittää uudelleen ilman niitä, vastaus sisältää `X-OmniRoute-Dropped-Fields` hylätyillä kentillä, pilkuilla erotettuina ja lajiteltuina (esimerkiksi `seed, service_tier`; viestikohtaiset kentät ovat `messages.*.<name>`). Siinä luetellaan vain nimet, ei koskaan arvoja, ja se puuttuu, kun mitään ei pudonnut. Sekä suoratoistovastaukset että muut vastaukset kantavat sen.
 
-> **Kustannustelemetrian otsakkeet:** suoratoistamattomat onnistuneet vastaukset sisältävät myös `X-OmniRoute-*`-kustannustelemetrian otsakkeet — `X-OmniRoute-Response-Cost` (USD, kiinteä 10 desimaalin tarkkuus; `0.0000000000` ilmaiselle tai hinnoittelemattomalle), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` ja `X-OmniRoute-Fallback-Attempts` (vain kun arvo on > 0), sekä `X-OmniRoute-Request-Id` ja `X-OmniRoute-Version`. Nämä tuotetaan chat completion -pyynnöissä, osoitteessa `/v1/responses`, osoitteessa `/v1/messages` **sekä mediaosoitteissa** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` ja `/v1/moderations` (aina kustannuksella `0`). Median kustannus lasketaan modaliteettikohtaisesti (kuvaa, sekuntia, merkkiä tai hakuyksikköä kohti), kun hinnoittelu on saatavilla; muussa tapauksessa arvo on `0` (toiminta sallitaan virhetilanteessa).
+<!-- -->
 
-> **Välimuistiosuman kustannussemantiikka:** semanttisen välimuistin HIT-osuman yhteydessä (`X-OmniRoute-Cache-Hit: true`) upstream-kutsua ei tehdä, joten `X-OmniRoute-Response-Cost` on `0.0000000000` (osuman tarjoamisen **lisäkustannus**). Alkuperäinen / toteutumatta jäänyt kustannus ilmoitetaan erikseen otsakkeessa `X-OmniRoute-Cost-Saved`. Laskutuksen käsittelijöiden tulee laskea yhteen `X-OmniRoute-Response-Cost` (osumat eivät maksa mitään); välimuistianalytiikka voi laskea yhteen `X-OmniRoute-Cost-Saved`-arvot.
+> **Kustannustelemetrian otsikot:** Ei-suoratoiston onnistumisvastaukset sisältävät myös `X-OmniRoute-*` kustannustelemetriajoukon — `X-OmniRoute-Response-Cost` (USD, kiinteä 10 desimaaleja; `0.0000000000` free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, ja `X-OmniRoute-Fallback-Attempts` 0 ja > ), `X-OmniRoute-Version` `X-OmniRoute-Request-Id` Näitä lähettävät keskustelun päättymiset, `/v1/responses`, `/v1/messages`,** ja median päätepisteet** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` ja `/v1/moderations` (maksaa aina `0`). Mediakustannukset lasketaan modaliteettikohtaisesti (kuva, sekunti, merkki, hakuyksikköä kohti), kun hinnoittelu on saatavilla, muussa tapauksessa `0` (fail-open).
+
+<!-- -->
+
+> **Välimuistin osuman kustannussemantiikka:** semanttisessa välimuistissa HIT (`X-OmniRoute-Cache-Hit: true`) ylävirran puhelua ei tehdä, joten `X-OmniRoute-Response-Cost` on `0.0000000000` (** inkrementaalinen** osuman toimituskulut). original/would-have-been kustannus ilmoitetaan erikseen `X-OmniRoute-Cost-Saved` ssä. Laskutuskuluttajien tulisi summa `X-OmniRoute-Response-Cost` (osumat eivät maksa mitään); välimuistin analytiikka voi yhdistää `X-OmniRoute-Cost-Saved`.
 
 ## Eksklusiiviset hallitut istuntovaraukset
 
@@ -483,21 +473,18 @@ asetetaan oletusarvoisesti `us-central1`. Molemmat ratkaisut tehdään tiedostos
 
 ---
 
-## Mallien luettelo
+## Listaa mallit
 
 ```bash
 GET /v1/models
 Authorization: Bearer your-api-key
 
-→ Palauttaa kaikki chat-, upotus- ja kuvamallit sekä yhdistelmät OpenAI-muodossa
+→ Returns all chat, embedding, and image models + combos in OpenAI format
 ```
 
-### Mallien hinnat (`pricing`)
+### Mallin hinnat (`pricing`)
 
-Tietue sisältää `pricing`-objektin, kun OmniRoute tietää mallin hinnan. Hinta tulee
-hinnoittelutaulukosta, jota kustannusten seuranta käyttää: sisäänrakennetut oletusarvot, synkronoidut hinnat ja
-`/api/pricing`-rajapinnan kautta määritetyt ohitukset. Nämä ovat listahintoja, joten myös tilauspalveluntarjoajat
-näyttävät tunnuskohtaisen hinnan.
+Merkinnässä on `pricing` objekti, kun OmniRoute tietää mallin hinnan. Hinta tulee hinnoittelutaulukosta, jota kustannuslaskenta käyttää: sisäänrakennetut oletusasetukset, synkronoidut hinnat ja `/api/pricing` kautta asetetut ohitukset. Nämä ovat listahintoja, joten tilauspalveluntarjoajat näyttävät myös tunnuskohtaisen hinnan.
 
 ```json
 "pricing": {
@@ -512,77 +499,62 @@ näyttävät tunnuskohtaisen hinnan.
 }
 ```
 
-| Kentät                                                          | Yksikkö                                  | Huomautukset                                                                                                                                                                      |
-| --------------------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD tunnusta kohden, desimaalimerkkijono | OpenRouter-yhteensopiva, ei koskaan eksponenttimerkintänä. Kaksi välimuistikenttää näkyvät vain, kun välimuistille on määritetty hinta.                                           |
-| `input`, `output`, `cached`, `cache_creation`                   | USD miljoonaa tunnusta kohden, numero    | Aiemmista luetteloversioista peräisin olevat kentät, jotka säilytetään nykyisiä asiakasohjelmia varten. `reasoning` ja `long_context` näkyvät myös, kun hinnoittelurivillä on ne. |
+| Kentät                                                          | Yksikkö                             | Huomautuksia                                                                                                                                                |
+| --------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD per merkki, desimaalimerkkijono | OpenRouter-yhteensopiva, ei koskaan eksponenttimerkinnässä. Kaksi välimuistikenttää näkyvät vain, kun välimuistin hinta on olemassa.                        |
+| `input`, `output`, `cached`, `cache_creation`                   | USD per 1 miljoonaa merkkiä, numero | Kentät aiemmista luetteloversioista, säilytetään olemassa oleville asiakkaille. `reasoning` ja `long_context` näkyvät myös, kun ne ovat hinnoittelurivillä. |
 
-- **Yhdistelmät** sisältävät ensimmäisen näkyvän kohteensa hinnan. Sisäänrakennetut `auto/*`-yhdistelmät valitsevat
-  kohteen pyynnön aikana, joten niillä ei ole `pricing`-objektia.
-- **Ilmaiset mallit** näyttävät `"0"` (ja `0`), kun niiden hinta on nolla. Malli, jolla ei ole hinnoitteluriviä,
-  näyttää myös `"0"`, kun luettelo merkitsee sen ilmaiseksi (`free: true`) tai sisäänrakennettu ilmaisten mallien
-  luettelo sisältää sen.
-- **Tuntematon hinta:** tietueella ei ole `pricing`-avainta.
-- **Luottoperusteisesti laskuttavat palveluntarjoajat** (kuten Kiro) laskuttavat pyynnöittäin tunnusten sijaan. Niiden
-  tietueissa säilyvät aiemmat numeeriset miljoonaa tunnusta kohden ilmoitetut kentät, eikä niissä ole tunnuskohtaisia merkkijonokenttiä.
-- **Muunnelmat** (päättelytehon tunnukset, ei-ajattelun aliakset sekä etsintä- ja yhdyskäytäväpeilit) kopioivat
-  reitittämänsä mallin hinnan.
-- Kentät sisältävät vain perushinnat. Pitkän kontekstin tasot (numeerinen `long_context`-kenttä) ja palvelutasokertoimet
-  (esimerkiksi Codexin nopea tai flex) eivät muuta `prompt`- tai `completion`-kenttiä.
+- **Yhdistelmät** kantavat ensimmäisen näkyvän kohteensa hintaa. Sisäänrakennetut `auto/*` yhdistelmät valitsevat kohteen pyynnöstä, joten niissä ei ole `pricing`.
+- **Ilmaiset mallit** näytä `"0"` (ja `0`), kun niiden hinta on nolla. Mallissa, jossa ei ole hinnoitteluriviä, näkyy myös `"0"` kun luettelo merkitsee sen vapaaksi (`free: true`) tai sisäänrakennetussa ilmaisessa malliluettelossa.
+- **Tuntematon hinta:** merkinnässä ei ole `pricing` -näppäintä.
+- **Luottomittarin tarjoajat** (kuten Kiro) lasku pyyntöä kohti tunnuksen sijaan. Heidän merkinnöissään säilytetään numeeriset per-1M kentät, jotka heillä oli aiemmin, eivätkä ne sisällä merkkijonokohtaisia kenttiä.
+- **Vaihtoehdot** (päättelyn tunnukset, ei-ajattelevat aliakset, löytö- ja yhdyskäytäväpeilit) kopioivat sen mallin hinnan, johon he reitittävät.
+- Kentät sisältävät vain perushinnat. Pitkän kontekstin tasot (numeerinen `long_context` kenttä) ja palvelutason kertoimet (esimerkiksi Codex fast tai flex) eivät muuta arvoja `prompt` tai `completion`.
 - Objekti on sama jokaiselle todennustyylille, mukaan lukien Anthropic-tyylinen pyyntö, jossa on `x-api-key` ja `anthropic-version` (vastaus pysyy `{ "object": "list", "data": [...] }`). Toteutus: `src/app/api/v1/models/catalogPricing.ts`.
 
-### Mallitunnusten etuliitteet (`?prefix=`)
+### Mallin tunnuksen etuliitteet (`?prefix=`)
 
-Useimmat mallit julkaistaan **palveluntarjoajan etuliitteen** alla. Käytettävän etuliitteen määrää
-`MODELS_CATALOG_PREFIX_MODE`-ominaisuuslippu, ja se voidaan ohittaa **pyyntökohtaisesti** kyselyparametrilla — tämä
-on hyödyllistä asiakkaalle, joka haluaa siistin luettelon muuttamatta palvelimen laajuista asetusta kaikkien muiden
-käyttäjien osalta:
+Useimmat mallit on mainostettu alla** palveluntarjoajan etuliite** . Mitä etuliitettä saat, ohjaa `MODELS_CATALOG_PREFIX_MODE` -ominaisuuslippu, ja se voidaan ohittaa** pyynnöstä** kyselyparametrilla — joka on hyödyllinen asiakkaalle, joka haluaa puhtaan luettelon muuttamatta palvelimen laajuista asetusta kaikille muille:
 
 ```bash
-GET /v1/models?prefix=alias        # yksi tunnus mallia kohden — lyhyt alias-etuliite
-GET /v1/models?prefix=dual         # molemmat muodot (palvelimen oletus)
-GET /v1/models?prefix=canonical    # vain täydellinen palveluntarjoajan tunnuksen etuliite
+GET /v1/models?prefix=alias        # one id per model — the short alias prefix
+GET /v1/models?prefix=dual         # both forms (server default)
+GET /v1/models?prefix=canonical    # only the full provider-id prefix
 ```
 
-| Tila        | Tuottaa                                                  | Huomautukset                                                                                                                                                                                                                             |
-| ----------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dual`      | `cc/claude-sonnet-4-6` **ja** `claude/claude-sonnet-4-6` | **Oletus.** Molemmat tunnukset reitittyvät samaan malliin; tämä säilytetään, jotta jommankumman muodon kovakoodanneet asiakasasetukset toimivat edelleen. Luettelon koko suunnilleen kaksinkertaistuu.                                   |
-| `alias`     | `cc/claude-sonnet-4-6`                                   | Yksi tietue mallia kohden. Myös palveluntarjoajat, joilla ei ole erillistä aliasta, tuottavat tietueensa, joten mitään ei menetetä.                                                                                                      |
-| `canonical` | `claude/claude-sonnet-4-6`                               | Yksi tietue mallia kohden täydellisen palveluntarjoajan tunnuksen etuliitteen alla. Palveluntarjoajat, joilla ei ole erillistä aliasta (esim. `antigravity/…`, `agy/…`), tuottavat tässäkin yhden tunnuksensa, joten mitään ei menetetä. |
+| tila        | Säteilee                                                 | Huomautuksia                                                                                                                                                                                                                       |
+| ----------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dual`      | `cc/claude-sonnet-4-6`** ja** `claude/claude-sonnet-4-6` | **Oletus.** Molemmat tunnukset reitittävät samaan malliin; säilytetään niin, että asiakkaan konfiguraatiot, että kovakoodatut lomakkeet jatkavat toimintaansa. Karkeasti kaksinkertaistaa luettelon.                               |
+| `alias`     | `cc/claude-sonnet-4-6`                                   | Yksi merkintä per malli. Palveluntarjoajat, joilla ei ole erillistä aliasta, lähettävät edelleen merkintönsä, joten mitään ei menetetä.                                                                                            |
+| `canonical` | `claude/claude-sonnet-4-6`                               | Yksi merkintä mallia kohden täyden palveluntarjoajan id-etuliitteellä. Palveluntarjoajat, joilla ei ole erillistä aliasta (esim. `antigravity/…`, `agy/…`), lähettävät tässäkin yksittäisen tunnuksensa, joten mitään ei menetetä. |
 
 `dual` -mode -peili voidaan tunnistaa myös ilman kyselyparametria: siinä on `parent` -kenttä, joka osoittaa ensisijaiseen id:hen. Olemassa olevan mallin operaattorin määrittämät metatiedot (esimerkiksi sen näyttönimi tai tunnuksen rajat) koskevat molempia rivejä, kun molempia lomakkeita mainostetaan. Se ei muuta julkaistuja tunnuksia tai luettelon näkyvyyssääntöjä. Vastauksessa voidaan silti lisätä päällekkäisiä näyttönimiä rivien erottamiseksi toisistaan.
 
-Mallinvalitsimen näyttävien asiakkaiden tulisi pyytää `?prefix=alias` — näin toimii
-[OmniCopilot VS Code -laajennus](../guides/VSCODE-COPILOT.md).
+Asiakkaiden, jotka renderöivät mallivalitsimen, tulee pyytää `?prefix=alias` — tätä [OmniCopilot VS Code -laajennus](../guides/VSCODE-COPILOT.md) tekee.
 
-### Etsintäsuodattimet (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
+### Discovery - suodattimet (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
 
-`GET /v1/models` hyväksyy valinnaisia etsintäsuodattimia. Ilman niitä vastaus säilyy ennallaan. Ne rajaavat sitä
-luetteloa, jonka kutsuja jo näkee (API-avaimen käyttöoikeudet käsitellään ensin), ja niitä käytetään ennen
-OpenAI-tyylistä `limit`- ja `after`-sivutusta:
+`GET /v1/models` hyväksyy opt-in-etsintäsuodattimet. Ilman kumpaakaan vastaus on ennallaan. Ne kaventaa luetteloa, jonka soittaja jo näkee (API-avaimen käyttöoikeudet ovat voimassa ensin), ja ne suoritetaan ennen OpenAI-tyylistä `limit` / `after` sivua:
 
 ```bash
-GET /v1/models?capability=vision&capability=tool_calling   # kaikkien lueteltujen ominaisuuksien on oltava käytössä
+GET /v1/models?capability=vision&capability=tool_calling   # every listed capability must be true
 GET /v1/models?capability=vision,reasoning&min_context=200000
-GET /v1/models?kind=embedding                              # luettelon `type`; rivit, joilla sitä ei ole, ovat `chat`-tyyppisiä
-GET /v1/models?q=sonnet&limit=10                           # kirjainkoosta riippumaton haku tunnuksesta tai nimestä
+GET /v1/models?kind=embedding                              # catalog `type`; rows without one are `chat`
+GET /v1/models?q=sonnet&limit=10                           # case-insensitive match on id or name
 ```
 
-| Parametri     | Arvot                                                                                               |
+| Param         | Arvot                                                                                               |
 | ------------- | --------------------------------------------------------------------------------------------------- |
 | `capability`  | `attachment`, `reasoning`, `structured_output`, `temperature`, `thinking`, `tool_calling`, `vision` |
-| `min_context` | ei-negatiivinen kokonaisluku, jota verrataan arvoon `context_length`                                |
+| `min_context` | ei-negatiivinen kokonaisluku verrattuna `context_length`                                            |
 | `kind`        | `chat`, `audio`, `embedding`, `image`, `moderation`, `music`, `rerank`, `video`                     |
-| `q`           | 1–200 merkkiä                                                                                       |
+| `q`           | 1-200 merkkiä                                                                                       |
 
-Tuntematon arvo tai `min_context`, joka ei ole ei-negatiivinen kokonaisluku (esimerkiksi `1.5`),
-palauttaa HTTP `400` -vastauksen, ja viestissä luetellaan kelvolliset arvot. Toteutus:
-`src/app/api/v1/models/catalogFilters.ts`.
+Tuntematon arvo tai `min_context`, joka ei ole ei-negatiivinen kokonaisluku (esimerkiksi `1.5`), palauttaa HTTP `400` ja viesti listaa kelvolliset arvot. Toteutus: `src/app/api/v1/models/catalogFilters.ts`.
 
-### Mallien esivalinta (`POST /v1/models/query`)
+### Mallilista (`POST /v1/models/query`)
 
-`POST /v1/models/query` palauttaa lyhyen, deterministisen luettelon samasta luettelosta käyttäen samaa
-todennusta ja avainkohtaista näkyvyyttä kuin `GET /v1/models`:
+`POST /v1/models/query` palauttaa lyhyen, deterministisen luettelon samasta luettelosta, jolla on sama todennus ja näkyvyys avainkohtaisesti kuin `GET /v1/models`:
 
 ```bash
 POST /v1/models/query
@@ -595,26 +567,15 @@ Content-Type: application/json
 → { "object": "list", "data": [ ...models ] }
 ```
 
-Kaikki kentät ovat valinnaisia. `capabilities` ja `exclude` hyväksyvät taulukon tai pilkuilla erotellun merkkijonon;
-`max_output`-arvoa verrataan arvoon `max_output_tokens`. Tulokset lajitellaan kentän `owned_by` ja sitten
-kentän `id` mukaan. `limit`-oletusarvo on `20`, ja arvot, jotka ovat suurempia kuin `100`, rajataan arvoon `100`.
-Virheellinen JSON, tuntematon kenttä tai virheellinen arvo palauttaa HTTP `400` -vastauksen.
+Jokainen kenttä on valinnainen. `capabilities` ja `exclude` ottavat taulukon tai pilkuilla erotetun merkkijonon; `max_output` vertaa `max_output_tokens`:tä. Tulokset lajitellaan `owned_by` ja sitten `id` mukaan. `limit` oletusarvo on `20` ja `100` yläpuolella olevat arvot on rajoitettu arvoon `100`. Virheellinen JSON, tuntematon kenttä tai virheellinen arvo palauttaa HTTP `400`.
 
-### Yksittäin piilotetut chat-mallit
+### Yksilöllisesti piilotetut chat-mallit
 
-Palveluntarjoajan sivulla **Piilotetuksi** merkitty malli poistetaan luettelosta, ja sen nimenomaisesta pyytämisestä
-palautetaan HTTP `404` / `model_not_found`. Tarkistus käyttää selvitettyä palveluntarjoajaa ja mallia, mukaan lukien
-palveluntarjoaja-aliakset, yhteensopivien palveluntarjoajien solmuprefiksit ja yhteyden oletukset. Yhdistelmä ohittaa
-piilotetut kohteet ja voi käyttää näkyvää sisarmallia; jos suoritettavaa kohdetta ei enää ole, palautetaan sama
-virhekoodi. Piilotuksen poistaminen tulee voimaan seuraavassa pyynnössä. Vain kuville määritetyt näkyvyyskorvaukset
-eivät piilota saman tunnuksen chat-mallia.
+Malli merkitty** Piilotettu** palveluntarjoajan sivulla jätetään pois luettelosta ja hylätään komennoilla HTTP `404` / `model_not_found`, kun sitä nimenomaisesti pyydetään. Tarkistuksessa käytetään ratkaistua toimittajaa ja mallia, mukaan lukien palveluntarjoajan aliakset, yhteensopivan palveluntarjoajan solmun etuliitteet ja yhteyden oletusasetukset. Yhdistelmä ohittaa piilotetut kohteet ja voi käyttää näkyvää sisarusta; kun suoritettavaa kohdetta ei ole jäljellä, se palauttaa saman virhekoodin. Piilotuksen näyttäminen tulee voimaan seuraavan pyynnön yhteydessä. Vain kuvan näkyvyyden ohitukset eivät piilota keskustelumallia samalla ID llä.
 
-Tämä yksittäisen mallin asetus on erillinen
-[mallien näkyvyyden sallimis-/estoluetteloista](../routing/MODEL_EXPOSURE_LIST.md), jotka suodattavat luettelomainontaa
-ja automaattisen reitityksen ehdokkaita mutta säilyttävät nimenomaisen välityksen. API-avaimen mallioikeudet
-ovat edelleen voimassa erikseen. Luetteloprefiksin oletustila on edelleen `dual`.
+Tämä yksilöllinen malliasetus on erillinen [mallin näkyvyyden allow/deny -luetteloista](../routing/MODEL_EXPOSURE_LIST.md), jotka suodattavat luettelomainokset ja automaattisen reitityksen ehdokkaat säilyttäen samalla selkeän lähetyksen. API-avainmallin käyttöoikeudet ovat edelleen voimassa itsenäisesti. Oletusluetteloetuliitetila pysyy `dual`.
 
-### Thinking-ominaisuudettomat malliversiot
+### Ei ajattelevia mallivariaatioita
 
 Ajattelukykyisille Claude malleille `/v1/models` mainostaa myös a** ei ajattelemista** variantti, jonka id:n edessä on `no-think/`:
 
@@ -622,14 +583,17 @@ Ajattelukykyisille Claude malleille `/v1/models` mainostaa myös a** ei ajattele
 no-think/<provider>/<model>
 ```
 
-Kun tämä tunnus valitaan (esimerkiksi Claude Code -määrityksessä, joka liittää aina `thinking`-lohkon), se selvitetään
-takaisin oikeaksi arvoksi `<provider>/<model>` niin, että reasoning on estetty — `/v1/messages`-polulla käytetään
-arvoa `thinking:{type:"disabled"}`, tai `/v1/chat/completions`-polulla kentät `reasoning`/`reasoning_effort`
-poistetaan. Versio luetellaan vain Claude-perheen malleille, jotka tukevat thinkingiä **ja** noudattavat arvoa
-`disabled` (joten esimerkiksi vain adaptiiviset mallit, jotka hylkäävät arvon `disabled`, jätetään pois).
-Ylläpitäjät voivat pakottaa version käyttöön tai poistaa sen käytöstä mallikohtaisesti asetuksella `ModelSpec.noThinkingAlias`.
+Tämän tunnuksen valitseminen (esim. Claude Code -kokoonpanossa, joka aina liittää `thinking` lohkon) ratkaisee takaisin todellisen `<provider>/<model>`, jossa päättely on tukahdutettu — `thinking:{type:"disabled"}` `/v1/messages` -polulla tai `reasoning`/`reasoning_effort` -kentät pudotetaan `/v1/chat/completions` polulle. Variantti on listattu vain ajattelua tukeville Claude-perheen malleille** ja** kunnia `disabled` (joten esim. vain adaptiiviset mallit, jotka hylkäävät `disabled` jätetään pois). Käyttäjät voivat pakottaa version päälle tai pois päältä mallikohtaisesti `ModelSpec.noThinkingAlias` kautta.
 
 ---
+
+### Live-luetteloiden täsmäytys
+
+Reaaliaikainen etsintä rekisterimallien päätepisteen ja yhdistetyn mallin tuontivasteen kautta voi sisältää `discoveryReconciliation` (esim. `GET /api/providers/{id}/models?refresh=true`): `providerModelCount`, `discoveredModelCount`, `excludedByPolicy` ja `unusableModelCount`. Lukumäärät kuvaavat live-tulosta ennen kojelautasuodattimien tai imported/custom mallien lisäämistä. Tyhjä live-vastaus voi silti raportoida määrät, vaikka välimuistissa oleva tai sisäänrakennettu luettelo palautettaisiin varavarana. Cheaper Inference ja Inferbase raportoivat tunnetuista käytäntöjen poikkeuksista; muut rekisterin jäsentimet raportoivat havaitut kokonaismäärät arvaamatta, miksi rivi oli käyttökelvoton. Diagnostiikka jätetään pois, kun jäsentäjä ei pysty määrittämään ylävirran määrää tai kun sivutusrajoitus tai toistuva sivu pysäyttää etsinnön ennen loppua. Jo noudettuja malleja palautetaan edelleen.
+
+Operaattorit voivat pyytää `includeExcludedModelIds=true` live-etsintäpyynnössä. Tämä edellyttää hallinnan todennusta ja palauttaa vain diagnostiikkaan sopivan mallin IDs, ei palveluntarjoajan tunnistetietoja tai raakavastausta. Jos tulos ylittää diagnostisen rajan, se asettaa myös `excludedModelIdsTruncated`. Oletusetsintä, mallin synkronointi ja etsintä `excludeHidden=true` kanssa eivät sisällä poissuljettua IDs.
+
+`GET /v1/models?includeGenerated=true` lisää `omniroute_generated: "effort_variant"` luotuihin päättelyn aliaksiin, jotka ovat jo näkyvissä soittajalle. OpenAI-yhteensopiva oletusluettelo ei muutu.
 
 ## Palveluntarjoajalisäosan manifesti
 
@@ -723,46 +687,46 @@ Ylemmän palvelun sopimukset: [äänitehosteet](https://elevenlabs.io/docs/api-r
 
 ---
 
-## Yhteensopivuuspäätepisteet
+## Yhteensopivuuden päätepisteet
 
-| Menetelmä | Polku                                     | Muoto                                     |
-| --------- | ----------------------------------------- | ----------------------------------------- |
-| POST      | `/v1/chat/completions`                    | OpenAI                                    |
-| POST      | `/v1/messages`                            | Anthropic                                 |
-| POST      | `/v1/responses`                           | OpenAI Responses                          |
-| GET       | `/v1/responses/{id}`                      | Taustavastauksen tila                     |
-| POST      | `/v1/responses/{id}/cancel`               | Peruuta taustavastaus                     |
-| POST      | `/v1/responses/{id}/steer`                | Ohjaa Codex -sovellus-palvelin vuoro      |
-| POST      | `/v1/embeddings`                          | OpenAI                                    |
-| POST      | `/v1/images/generations`                  | OpenAI Images                             |
-| POST      | `/v1/images/edits`                        | OpenAI Images (muokkaus/inpaint)          |
-| POST      | `/v1/videos/generations`                  | OpenAI-tyylinen videon luonti             |
-| POST      | `/v1/music/generations`                   | OpenAI-tyylinen musiikin luonti           |
-| POST      | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                        |
-| POST      | `/v1/audio/speech`                        | OpenAI TTS (palauttaa äänisisällön)       |
-| POST      | `/v1/rerank`                              | Cohere/Voyage-tyylinen uudelleenjärjestys |
-| POST      | `/v1/classify`                            | Jina-luokittelu (`api.jina.ai`)           |
-| POST      | `/v1/segment`                             | Jina-segmentoija (`segment.jina.ai`)      |
-| POST      | `/v1/moderations`                         | OpenAI Moderations                        |
-| POST      | `/v1/systemone`                           | System One -tyypitetyt päätökset          |
-| POST      | `/v1/decisions`                           | OpenAI Decisions (natiivi)                |
-| GET       | `/v1/systemone/models`                    | Päätösmallien luettelo                    |
-| GET       | `/v1/models`                              | OpenAI                                    |
-| POST      | `/v1/models/query`                        | Suodatettu mallien esivalinta             |
-| POST      | `/v1/messages/count_tokens`               | Anthropic                                 |
-| GET       | `/v1beta/models`                          | Gemini                                    |
-| POST      | `/v1beta/models/{...path}`                | Gemini generateContent                    |
-| POST      | `/v1/api/chat`                            | Ollama                                    |
-| GET       | `/api/v1/vscode/{token}/`                 | OpenAI-luettelon alias                    |
-| GET       | `/api/v1/vscode/{token}/models`           | OpenAI-mallien alias                      |
-| POST      | `/api/v1/vscode/{token}/chat/completions` | OpenAI-tunnisteistettu alias              |
-| POST      | `/api/v1/vscode/{token}/responses`        | OpenAI Responses -tunnisteistettu alias   |
-| POST      | `/api/v1/vscode/{token}/api/chat`         | Ollama-tunnisteistettu alias              |
-| GET       | `/api/v1/vscode/{token}/api/tags`         | Ollama-tunnisteistetut tunnisteet         |
+| Menetelmä | Polku                                     | Muoto                                |
+| --------- | ----------------------------------------- | ------------------------------------ |
+| POST      | `/v1/chat/completions`                    | OpenAI                               |
+| POST      | `/v1/messages`                            | Anthropic                            |
+| POST      | `/v1/responses`                           | OpenAI vastaukset                    |
+| GET       | `/v1/responses/{id}`                      | Taustavastauksen tila                |
+| POST      | `/v1/responses/{id}/cancel`               | Peruuta taustavastaus                |
+| POST      | `/v1/responses/{id}/steer`                | Ohjaa Codex -sovellus-palvelin vuoro |
+| POST      | `/v1/embeddings`                          | OpenAI                               |
+| POST      | `/v1/images/generations`                  | OpenAI kuvat                         |
+| POST      | `/v1/images/edits`                        | OpenAI kuvat (edit/inpaint)          |
+| POST      | `/v1/videos/generations`                  | OpenAI-tyylinen videosukupolvi       |
+| POST      | `/v1/music/generations`                   | OpenAI-tyylisen musiikin sukupolvi   |
+| POST      | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                   |
+| POST      | `/v1/audio/speech`                        | OpenAI TTS (palauttaa äänirungon)    |
+| POST      | `/v1/rerank`                              | Cohere/Voyage-style rerank           |
+| POST      | `/v1/classify`                            | Jina luokittele (`api.jina.ai`)      |
+| POST      | `/v1/segment`                             | Jina segmentoija (`segment.jina.ai`) |
+| POST      | `/v1/moderations`                         | OpenAI Moderations                   |
+| POST      | `/v1/systemone`                           | System One -tyyppiset päätökset      |
+| POST      | `/v1/decisions`                           | OpenAI -päätökset (natiivi)          |
+| GET       | `/v1/systemone/models`                    | Päätösmalliluettelo                  |
+| GET       | `/v1/models`                              | OpenAI                               |
+| POST      | `/v1/models/query`                        | Suodatettu malliluettelo             |
+| POST      | `/v1/messages/count_tokens`               | Anthropic                            |
+| GET       | `/v1beta/models`                          | Gemini                               |
+| POST      | `/v1beta/models/{...path}`                | Gemini generateContent               |
+| POST      | `/v1/api/chat`                            | Ollama                               |
+| GET       | `/api/v1/vscode/{token}/`                 | OpenAI katalogin alias               |
+| GET       | `/api/v1/vscode/{token}/models`           | OpenAI mallien alias                 |
+| POST      | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenoitu alias               |
+| POST      | `/api/v1/vscode/{token}/responses`        | OpenAI Responses tokenized alias     |
+| POST      | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenoitu alias               |
+| GET       | `/api/v1/vscode/{token}/api/tags`         | Ollama tags tokenized alias          |
 
-Kaikki POST-reitit noudattavat samaa rakennetta: `Bearer your-api-key` + Zodilla validoitu JSON-runko (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` jne.; katso `src/shared/validation/schemas.ts`). Kaavion tarkistuksen epäonnistuessa palautetaan 4xx.
+Kaikki POST reitit noudattavat samaa muotoa: `Bearer your-api-key` + Zod-validoitu JSON runko (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` jne., katso `src/shared/validation/schemas.ts`). 4xx palautetaan skeeman epäonnistuessa.
 
-Asiakkaille, jotka eivät voi liittää `Authorization: Bearer ...` -otsaketta, OmniRoute hyväksyy API-avaimet URL-osoitteessa joko kyselymerkkijonon yhteensopivuuden kautta (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) tai alla dokumentoitujen omien `/api/v1/vscode/{token}/...`-päätepisteiden kautta.
+Asiakkaille, jotka eivät voi liittää `Authorization: Bearer ...`, OmniRoute hyväksyy myös API avaimet URL ssä joko kyselymerkkijonoyhteensopivuuden (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) tai alla dokumentoitujen `/api/v1/vscode/{token}/...` päätepisteiden kautta.
 
 ```bash
 # Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
@@ -805,44 +769,21 @@ POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Uudelleenjärjestelyn tarjoajasolmut:** `POST /v1/rerank` reititetään myös OpenAI-yhteensopiviin tarjoajasolmuihin
-> (oMLX, vLLM, Infinity, yhdyskäytävän takana oleva TEI, …), joiden osoite on `<node-prefix>/<model>`. Loopback-solmut
-> (`localhost`, `127.0.0.1`, `172.16.0.0/12`) ovat aina kelvollisia, samoin kuin isännännimet, jotka operaattori
-> luettelee muuttujassa `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (esimerkiksi Docker/Compose-palvelun nimi, kuten
-> `http://reranker:8080/v1`; näihin otetaan yhteys suoraan, ei koskaan `HTTP(S)_PROXY`-muuttujan tai
-> yhteyden määritetyn välityspalvelimen kautta). Solmut millä tahansa muulla
-> isännällä — lähiverkon koneella tai Tailscale-vertaisella — ovat kelvollisia vain, kun operaattori ottaa
-> `RERANK_REMOTE_PROVIDER_NODES`-ominaisuuslipun käyttöön **ja** solmun perus-URL läpäisee tarjoajien
-> lähtevien URL-osoitteiden käytännön (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> Muistimoottorin uudelleenjärjestelyvaihe kutsuu tätä reittiä loopbackin kautta, joten sama sääntö koskee
-> Memory-asetusten `rerankProviderModel`-arvoa.
+> **Järjestä palveluntarjoajan solmut uudelleen:** `POST /v1/rerank` reitittää myös OpenAI-yhteensopiviin palveluntarjoajan solmuihin (oMLX, vLLM, Infinity, TEI yhdyskäytävän takana jne.), jotka on osoitettu nimellä `<node-prefix>/<model>`. Loopback-solmut (`localhost`, `127.0.0.1`, `172.16.0.0/12`) ovat aina kelvollisia, samoin kuin isäntänimet, jotka operaattori listaa `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` ssä (esim Docker/Compose -palvelun nimi, kuten `http://reranker:8080/v1`; niitä kutsutaan suoraan, ei koskaan `HTTP(S)_PROXY` tai yhteyden kiinnitetyn välityspalvelimen kautta). Minkä tahansa muun isäntäkoneen — LAN box tai Tailscale peer — ovat kelvollisia vain, kun operaattori ottaa käyttöön `RERANK_REMOTE_PROVIDER_NODES` -ominaisuuslipun** ja** solmun perus- URL läpäisee toimittajan lähtevän URL -käytännön (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Muistimoottorin uudelleensijoitusvaihe kutsuu tätä reittiä silmukan kautta, joten sama sääntö koskee `rerankProviderModel` muistiasetuksissa.
 >
-> **Paikallisen palvelimen muodot:** solmua kutsutaan osoitteessa `<base>/v1/rerank` ja 404-virheen jälkeen osoitteessa `<base>/rerank`
-> (Infinity, TEI). Ylöspäin lähetettävä runko sisältää sekä Cohere/OpenAI-muodon (`documents`,
-> `return_documents`) että TEI-muodon (`texts`, `return_text`), ja ylöspäin tuleva vastaus
-> normalisoidaan Cohere-kuoreksi: TEI:n paljas `[{index, score, text}]`, ohuilta yhdyskäytäviltä tuleva `{results: [{index, score}]}`
-> ja Voyage-tyylinen `{data: [...]}` palautuvat kaikki asiakkaalle muodossa
-> `{results: [{index, relevance_score, document?}]}`, pisteiden mukaan järjestettyinä ja `top_n`-määrään rajattuina.
+> **Paikallisten palvelinten muodot:** solmua kutsutaan kohdassa `<base>/v1/rerank` ja 404:ssä `<base>/rerank` ssä (Infinity, TEI). Kanta URL jonka polku jo päättyy `/rerank` tai `/reranks` kutsutaan sellaisenaan — liittämällä sinne `/v1/rerank` tuottaisi kaksinkertaisen polun (`…/v1/reranks/v1/rerank`), joka 404s. Ylävirran rungossa on sekä Cohere/OpenAI -oikeinkirjoitus (`documents`, `return_documents`) että TEI -oikeinkirjoitus (`texts`, `return_text`), ja ylävirran vastaus normalisoidaan Cohere kirjekuoreen: TEI: `{results: [{index, relevance_score, document?}]}` paljas `[{index, score, text}]`, `{results: [{index, score}]}` from thin client-tyyli, ja takaisin Vozqt-tyyliltä `{data: [...]}`, lajiteltu pistemäärän mukaan ja jonka yläraja on `top_n`.
 
-> **Tarjoajasolmujen etsintä:** OpenAI-yhteensopivan tarjoajasolmun mallit näkyvät osoitteessa `GET /v1/models`
-> solmun etuliitteen alla. Rivit, joilla ei ole päätepistemetadataa (tyypillistä paikallisissa `/v1/models`-luetteloissa),
-> perivät solmun `apiType`-arvon, joten `embeddings`-solmun mallit ovat `type: "embedding"` ja
-> `rerank`-solmun mallit `type: "rerank"` sen sijaan, että niiden oletustyypiksi asetettaisiin chat; synkronoidun
-> tai manuaalisesti lisätyn rivin eksplisiittinen `supportedEndpoints` on silti etusijalla.
+<!-- -->
 
-### Tyypitetyt päätökset
+> **Palveluntarjoajan solmuhaku:** OpenAI-yhteensopivan toimittajasolmun mallit näkyvät `GET /v1/models` kirjaimella solmun etuliitteellä. Rivit, jotka eivät sisällä päätepisteen metatietoja (tyypillistä paikallisille `/v1/models` -listauksille), perivät solmun `apiType`:n, joten `embeddings` solmun mallit ovat `type: "embedding"` ja `rerank` -solmun mallit ovat `type: "rerank"` sen sijaan, että ne jättäisivät oletuksena keskusteluun. täsmällinen `supportedEndpoints` synkronoidulla tai manuaalisesti lisätyllä rivillä on edelleen etusijalla.
 
-Päätösmallit vastaavat tyypitettyihin kysymyksiin kalibroiduilla todennäköisyyksillä tekstin
-luomisen sijaan. Ne eivät koskaan ole chat-malleja, eikä näitä kahta siirtomuotoa koskaan käännetä
-toisikseen:
+### Kirjoitetut päätökset
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter päätökset, Cloudflare Workers AI, paikallinen Ollama, Nace, Liquid AI, LunaRoute). Nace palvelee `nace/drex-max-v1.2` ja `nace/drex-max-finance`. Nestemäiset AI -päätösmallit käyttävät `liquid/` etuliitettä (esim. `liquid/d1.2`), ja LunaRoute palvelee `lunaroute/clef-flash` ja `lunaroute/djev` (`lr/` toimii myös). Jokainen käyttää oman yhteyden API -näppäintä.
-- `POST /v1/decisions` — natiivimuotoinen OpenAI Decisions `{ model, input, questions: [...] }`, jota palvelee
-  `openai`-yhteys. Malli on `openai/gpt-6-luna` (myös pelkkä `gpt-6-luna` toimii).
-  Vastaukset palautetaan kysymysten järjestyksessä muuttamattomina.
-- `GET /v1/systemone/models` — yksi luettelo molemmista tyypeistä; jokainen rivi ilmoittaa
-  `api_format`-arvonsa (`systemone` tai `decisions`). `limit` / `after` sivuttavat lopullista luetteloa.
-  `X-OmniRoute-Catalog-Status`-otsakkeen arvo on `complete`, `partial` tai `unavailable` (503).
+Päätösmallit vastaavat kirjoitettuihin kysymyksiin kalibroiduilla todennäköisyyksillä tekstin luomisen sijaan. Ne eivät koskaan ole chat-malleja, eikä kahta lankamuotoa koskaan käännetä toisilleen:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter päätökset, Cloudflare Workers AI, paikallinen Ollama, Nace, Liquid AI, LunaRoute, EU-Jev, AI SENSE, paikallinen Laya). Nace palvelee `nace/drex-max-v1.2` ja `nace/drex-max-finance`. Nestemäiset AI -päätösmallit käyttävät `liquid/` etuliitettä (esim `liquid/d1.2`), ja LunaRoute palvelee `lunaroute/clef-flash` ja `lunaroute/djev` (`lr/` toimii myös). EU-Jev palvelee `eu-jev/eu-jeff-latest`, AI SENSE palvelee `aisenseapi/clef`, `aisenseapi/nimble` ja `aisenseapi/tev1`, ja Laya palvelin palvelee `laya/english`, `laya/multilingual` ja `laya/typed-decisions`. Jokainen käyttää oman yhteyden API -avainta; AI SENSE ja Laya toimivat myös ilman avainta.
+- `POST /v1/decisions` — natiivi OpenAI Päätökset `{ model, input, questions: [...] }`, palvelee `openai` yhteys. Malli on `openai/gpt-6-luna` (paljas `gpt-6-luna` toimii myös). Vastaukset tulevat takaisin kysymysjärjestyksessä, koskemattomina.
+- `GET /v1/systemone/models` — yksi luettelo molemmista; jokainen rivi nimeää sen `api_format` (`systemone` tai `decisions`). `limit` / `after` sivu lopullinen luettelo. `X-OmniRoute-Catalog-Status` otsikko lukee `complete`, `partial` tai `unavailable` (503).
 
 ```bash
 POST /v1/decisions {
@@ -856,15 +797,7 @@ POST /v1/decisions {
 }
 ```
 
-Osoitteessa `/v1/decisions` API-avaimen mallien sallittujen luettelon, `decisions`-päätepistekategorian, budjetin ja
-yhteyden laajuuden tarkistus tehdään ennen tunnistetietojen lukemista. Tunnistetieto on avaimen laajuuden
-sisällä oleva tallennettu `openai`-yhteys (ei koskaan ympäristömuuttujan avain); yhteyden perus-URL:ia
-käytetään vain, kun se on `http(s)`-URL ilman tunnistetietoja, kyselyä tai fragmenttia eikä osoita tähän
-OmniRouteen. Kutsu kulkee saman suojatun siirtokanavan kautta kuin `decision`-automaattireititin
-([AUTO-COMBO](../routing/AUTO-COMBO.md)): tarjoajien lähtevän liikenteen suojaus, ei uudelleenyrityksiä,
-ei uudelleenohjauksia, 5 sekunnin aikakatkaisu ja 64 KiB:n vastausrajoitus (suurempi vastaus aiheuttaa 502-virheen).
-Pyyntörunkojen koko on rajoitettu 4 MiB:iin. Jokainen kutsu lähettää uuden `Idempotency-Key`-avaimen.
-Virheet sisältävät vain ylöspäin tulevan vastauksen tilan, eivät koskaan sen runkoa, URL-osoitetta, avainta tai kehotetta.
+`/v1/decisions` ssa API -avaimen mallin sallittujen luettelossa `decisions` -päätepisteluokka, budjetti ja yhteyden laajuus tarkistetaan ennen valtuustietojen lukemista. Tunniste on tallennettu `openai` yhteys avaimen soveltamisalaan (ei koskaan ympäristöavain); yhteyspohjaa URL kunnioitetaan vain, kun se on `http(s)` URL ilman valtuustietoja, kyselyä tai fragmenttia, joka ei osoita tähän OmniRoute. Puhelu lähtee saman suojatun liikenteen kautta kuin `decision` -automaattireititin ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ): palveluntarjoajan lähtevä vartija, ei uudelleenyrityksiä, ei uudelleenohjauksia, 5 sekunnin aikakatkaisu ja 64 KB vastausraja (suurempi vastaus on 502). Pyyntöjen enimmäismäärä on 4 MiB. Jokainen puhelu lähettää uuden `Idempotency-Key`. Virheillä on vain ylävirran tila, ei koskaan sen runko, URL, avain tai kehote.
 
 ### Tausta ja jatkuvat vastaukset
 
@@ -883,13 +816,13 @@ OpenAI -yhteydessä OmniRoute muuttaa `persistent_mode: true` `reasoning.experim
 
 Jos haluat seurata vastausta sen tunnuksella, luo se `background: true` ja ilman suoratoistoa. Codex -sovelluspalvelimella tämä vaatii myös pysyvän tilan. Suoratoistettuja vastauksia ei seurata, joten nämä reitit palauttavat niille numeron 404. Käytä OpenAI ssä yhteyttä oletusperusparametrin URL kanssa ja luettelomallia, joka tukee vastausta API: pyyntö, joka OmniRoute on lähetettävä Chat Completions -toiminnon kautta, menettää `background` ja päättyy alkuperäisessä kutsussa.
 
-- `GET /v1/responses/{id}` palauttaa nykyisen tilansa. Codex -sovellus-palvelinvuoron tulos on käytettävissä vain, kun sen aloittanut OmniRoute -prosessi säilyttää vuoronsa, jopa 24 tuntia sen päättymisen jälkeen; uudelleenkäynnistyksen jälkeen tila tulee takaisin tyhjällä lähdöllä. Jos pyyntöjen kirjaaminen on poistettu käytöstä API -näppäimelle, `output` on aina tyhjä.
+- `GET /v1/responses/{id}` palauttaa nykyisen tilansa. Codex -sovellus-palvelinvuoron tulos on käytettävissä vain, kun sen aloittanut OmniRoute -prosessi säilyttää vuoronsa, jopa 24 tuntia sen päättymisen jälkeen; uudelleenkäynnistyksen jälkeen tila tulee takaisin tyhjällä lähdöllä. Jos pyyntöjen kirjaus on poistettu käytöstä API -näppäimelle, `output` on aina tyhjä.
 - `POST /v1/responses/{id}/cancel` peruuttaa sen.
 - `POST /v1/responses/{id}/steer` ja `{ "input": "..." }` lähettää uudet ohjeet käynnissä olevaan Codex -sovellus-palvelinvuoroon. OpenAI -liitännät palauttavat 400 (`persistent_steering_unsupported`).
 
 API -näppäin voi vain lukea, peruuttaa tai ohjata sen luomia vastauksia; mikä tahansa muu tunnus palauttaa 404. Puhelut menevät yhteyteen, joka loi vastauksen, eivätkä koskaan siirry toiselle tilille. OmniRoute tallentaa näiden vastausten reititysmetatiedot, ei kehotetta, tulostetta tai valtuustietoja.
 
-### Omistetut tarjoajareitit
+### Palveluntarjoajan reitit
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -897,7 +830,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Tarjoajan etuliite lisätään automaattisesti, jos se puuttuu. Yhteensopimattomat mallit palauttavat `400`-virheen.
+Palveluntarjoajan etuliite lisätään automaattisesti, jos se puuttuu. Yhteensopimattomat mallit palauttavat `400`.
 
 ---
 
@@ -1080,43 +1013,23 @@ kirjataan 1 krediittinä (0,008 $), kun `search_depth` on `basic`, `fast` tai `u
 
 ## Web Fetch API
 
-Poimi sisältöä URL-osoitteesta määritetyn web-fetch-palveluntarjoajan avulla (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
+Pura sisältöä URL määritetyn verkkohakupalvelun kautta (Firecrawl, Jina Reader, Tavily Extract, TinyFish Fetch, AnySearch, Context7, Nimble Extract, Parallel Extract, Keenable Fetch, DeepSeek Fetch, AI/ML API, fastCRW Scrapec).
 
-Parallel Extract (`parallel-search`, sama API-avain kuin Parallel Searchissa) palauttaa vain
-Markdownia — mikä tahansa muu `format` tuottaa vastauksen `400` — ja rajoittaa sisällön 100 000 merkkiin. Kun
-kohdesivua ei voida poimia, ylävirran palvelu ilmoittaa siitä HTTP 200 -vastauksen sisällä;
-OmniRoute välittää tämän `422`-vastauksena, jossa on kiinteä viesti.
+Parallel Extract (`parallel-search`, sama API -näppäin kuin Rinnakkaishaku) palauttaa vain Markdownin — kaikki muut `format` on `400` — ja caps sisällön 100 000 merkkiä. Kun itse kohdesivua ei voida purkaa, ylävirta ilmoittaa sen HTTP 200:ssa; OmniRoute näyttää sen `422` :nä kiinteällä viestillä.
 
-Keenable Fetch (`keenable-search`) palauttaa myös vain Markdownia (mikä tahansa muu `format` tuottaa
-vastauksen `400`) ja rajoittaa sisällön 100 000 merkkiin. Se toimii ilman avainta: eksplisiittinen
-`provider: "keenable-search"` -pyyntö ilman yhteyttä käyttää Keenablen avaimetonta päätepistettä
-(IP-kohtaiset nopeusrajoitukset). Määritetty avain vain poistaa nämä rajoitukset; automaattinen valinta käyttää Keenablea
-vain, kun avain on määritetty.
+Keenable Fetch (`keenable-search`) palauttaa myös vain Markdownin (mikä tahansa muu `format` on `400`) ja rajoittaa sisällön 100 000 merkkiin. Se toimii ilman avainta: nimenomainen `provider: "keenable-search"` pyyntö ilman yhteyttä käyttää Keenablen avaimetonta päätepistettä (IP-kohtaiset nopeusrajoitukset). Määritetty avain vain nostaa näitä rajoja; automaattinen valinta käyttää Keenablea vain, kun avain on määritetty.
 
-| Metodi | Polku           | Kuvaus                                                                    |
-| ------ | --------------- | ------------------------------------------------------------------------- |
-| POST   | `/v1/web/fetch` | Nouda/haravoi URL-osoite — runko validoidaan `v1WebFetchSchema`-skeemalla |
+Epochal Fetch (`epochal-search`, sama API -näppäin kuin Epochal Search) palauttaa vain Markdownin (kaikki muut `format` on `400`) ja caps sisällön OmniRoute:n 100 000 merkin haussa (ylävirta sallii `max_characters` 1 000 000 asti). Se lähettää `Cache-Control: max-age=0, stale-if-error=0`, joten se pyytää uutta live-lukua ilman vanhentunutta välimuistia; epäonnistunut live-lukeminen tulee takaisin muodossa `status: "error"` (laskuttamaton ylävirtaan) ja kartoitetaan `502`. Se raportoi lopullisen URL uudelleenohjausten jälkeen (`final_url`, vahvistettu muodossa HTTP(S)) muodossa `url`. Automaattisessa valinnassa `402` ja `429` (ja tilitason `403` -tyypit `spend_limit_reached`/`organization_suspended`, jotka on yhdistetty uudelleen muotoon `402`) siirtyvät seuraavaan haun tarjoajaan; eksplisiittiset `provider` -pyynnöt eivät koskaan palaa pooliin, eivätkä URL -lohkot (`403 url_not_allowed`) mene takaisin. Epochal Search maksaa $5/1k jopa 10 tulokseen plus $1/1k jokaista palautettua tulosta yli 10 (`includedResults: 10`, `extraResultCost: 0.001`, `maxMaxResults: 20`, `defaultMaxResults: 5`).
 
-**Todennus:** Bearer-API-avain (`extractApiKey` + `isValidApiKey`). Käytäntö pakotetaan `enforceApiKeyPolicy`-toiminnolla.
+| Menetelmä | Polku           | Kuvaus                                                            |
+| --------- | --------------- | ----------------------------------------------------------------- |
+| POST      | `/v1/web/fetch` | Fetch/scrape URL — runko, jonka `v1WebFetchSchema` on vahvistanut |
 
-Nimetyt yhdistelmät käyttävät yllä olevaa [`model`-reitityssopimusta](#named-searchfetch-combinations)
-säilyttäen noutokohtaiset asetukset ja vastaukset.
+**Todennus:** Kuljetin API avain (`extractApiKey` + `isValidApiKey`). Käytäntö pannaan täytäntöön `enforceApiKeyPolicy` kautta.
 
-**Kiintiöt huomioiva varajärjestely (#8297):** kun kumpaakaan, `provider`- tai `model`-arvoa, ei ole annettu,
-joukko (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search` → `keenable-search`) käydään
-läpi kiinteässä
-prioriteettijärjestyksessä (täyttöjärjestyksessä) — nopeusrajoitettu mutta määritetty palveluntarjoaja ohitetaan
-sen sijaan, että pyyntö keskeytettäisiin heti, ja uudelleen yritettävästä tai kiintiöön liittyvästä ylävirran virheestä
-(HTTP 429 aina; 402/403 Firecrawlin, Tavily-palvelun tai TinyFishin kiintiötyylisillä ilmaisversioilla —
-ei Jina Readerilla eikä koskaan tavallisen virheellisen pyynnön 400-vastauksella) siirrytään
-pyyntöhetkellä seuraavaan vielä kokeilemattomaan palveluntarjoajaan, jolle on määritetty tunnistetiedot. Kun kaikki joukon
-palveluntarjoajat on käytetty loppuun, päätepiste palauttaa yhden `429`-vastauksen (jossa on `Retry-After`-
-otsake) aiemman yleisen `400`-vastauksen sijaan. Kun eksplisiittistä `provider`-arvoa
-pyydetään, **hiljaista** varajärjestelyä ei käytetä — nopeusrajoitettu tai virheen palauttava eksplisiittinen
-palveluntarjoaja välittää oman virheensä (`429`, jos nopeusrajoitettu, muussa tapauksessa ylävirran
-tilakoodi).
+Nimetyt yhdistelmät käyttävät yllä olevaa [`model` -reitityssopimusta](#named-searchfetch-combinations) säilyttäen noutokohtaiset vaihtoehdot ja vastaukset.
+
+**Quota-aware fallback (#8297):** when neither `provider` nor `model` is given, the pool (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `anysearch-search` → `nimble-search` → `parallel-search` → `keenable-search` → `deepseek-search` → `outcrawl` → `fastcrw`; `context7` and `aimlapi` answer only when a request names them) is walked in fixed priority order (fill-first) — a rate-limited-but-configured provider is skipped instead of short-circuiting the request, and a retryable/quota upstream failure (HTTP 429 always; 402/403 for Firecrawl/Tavily/TinyFish quota-style free tiers — not for Jina Reader, and never for a plain 400 bad request) falls through to the next untried credentialed provider at request time. When every provider in the pool is exhausted, the endpoint returns a single `429` (with a `Retry-After` header) instead of the previous generic `400`. When an explicit `provider` is requested, there is **no** silent fallback — a rate-limited or failing explicit provider surfaces its own error (`429` if rate-limited, otherwise the upstream status).
 
 ---
 
@@ -1413,60 +1326,42 @@ https://api.anthropic.com/api/oauth/usage`- ja Codexin `GET https://chatgpt.com/
 
 ---
 
-## Koontinäyttö ja hallinta
+## Kojelauta ja hallinta
 
-Hallintareitit (`/api/*`, lukuun ottamatta julkista auth/login-reittiä) eivät ole
-tavallisten päättely-API-avainten valtuuttamia. Tunnistetietoperheet, käyttöoikeusalueet ja curl-esimerkit:
-[Hallinnan todennus](../guides/MANAGEMENT-AUTH.md).
+Hallintoreitit (`/api/*` paitsi julkinen auth/login) ovat** ei** valtuutettu tavallisilla päättely- API -näppäimillä. Tunnisteryhmät, laajuudet ja curl-esimerkit: [Hallintotodennus](../guides/MANAGEMENT-AUTH.md).
 
 ### Todennus
 
-| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                                                                             |
-| ----------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Kirjautuminen                                                                                                                                                                                                                                                                                                                                                           |
-| `/api/auth/logout`            | POST     | Uloskirjautuminen                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/settings/require-login` | GET/POST | Kirjautumisen tila (GET, julkinen). POST asettaa salasanan / vaihtaa kirjautumisen tilaa: salasanan olemassaolon jälkeen vain operaattorille (koontinäytön istunto, paikallinen CLI tai kirjautuminen poistettu käytöstä — API-avaimet ja `oma_`-tunnukset saavat vastauksen `403`); koontinäytön istunto lähettää `currentPassword`-arvon salasanan vaihtamista varten |
+| Päätepiste                    | Menetelmä | Kuvaus                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST      | Kirjaudu sisään                                                                                                                                                                                                                                                                                                             |
+| `/api/auth/logout`            | POST      | Kirjaudu ulos                                                                                                                                                                                                                                                                                                               |
+| `/api/settings/require-login` | GET/POST  | Kirjautumistila (GET, julkinen). POST asettaa salasanan / vaihtaa sisäänkirjautumisen: operaattori vain, kun salasana on olemassa (kojelautaistunto, paikallinen CLI tai sisäänkirjautuminen estetty — API -avaimet ja `oma_` -tunnukset saavat `403`); kojelautaistunto lähettää `currentPassword` salasanan vaihtamiseksi |
 
-### Palveluntarjoajien hallinta
+### Palveluntarjoajan hallinta
 
-| Endpoint                                | Method                    | Description                                                                                                                                                                                              |
-| --------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Palveluntarjoajien luettelointi / luominen                                                                                                                                                               |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Palveluntarjoajan hallinta                                                                                                                                                                               |
-| `/api/providers/[id]/test`              | POST                      | Palveluntarjoajan yhteyden testaaminen                                                                                                                                                                   |
-| `/api/providers/[id]/models`            | GET                       | Palveluntarjoajan mallien luettelointi                                                                                                                                                                   |
-| `/api/providers/validate`               | POST                      | Palveluntarjoajan määritysten vahvistaminen                                                                                                                                                              |
-| `/api/providers/bulk`                   | POST                      | API-avainten joukkolisäys YHDELLE palveluntarjoajalle                                                                                                                                                    |
-| `/api/providers/import`                 | POST                      | Heterogeenisen palveluntarjoajien LUETTELON tuonti jäsennetystä CSV/JSON-tiedostosta (#6836); rivikohtaiset osittaisen epäonnistumisen tulokset                                                          |
-| `/api/provider-nodes*`                  | Various                   | Palveluntarjoajan solmujen hallinta                                                                                                                                                                      |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Mukautetut mallit ja mallikohtaiset ohitukset (lisääminen, päivittäminen, piilottaminen/näyttäminen, poistaminen)                                                                                        |
-| `/api/provider-models/validate-and-add` | POST                      | Hallinnan todennuksella suoritettava, valinnaisesti käyttöön otettava tiukka yhteyden vahvistus ja mukautetun mallin atominen rekisteröinti; katso [Mallin vahvistaminen](../guides/MODEL-VALIDATION.md) |
+| Päätepiste                              | Menetelmä                 | Kuvaus                                                                                                                                                           |
+| --------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Luettelo / luo palveluntarjoajat                                                                                                                                 |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Hallinnoi palveluntarjoajaa                                                                                                                                      |
+| `/api/providers/[id]/test`              | POST                      | Testaa palveluntarjoajan yhteyttä                                                                                                                                |
+| `/api/providers/[id]/models`            | GET                       | Listaa palveluntarjoajan mallit                                                                                                                                  |
+| `/api/providers/validate`               | POST                      | Tarkista palveluntarjoajan kokoonpano                                                                                                                            |
+| `/api/providers/bulk`                   | POST                      | Lisää API -avaimia joukkona ONE palveluntarjoajalle                                                                                                              |
+| `/api/providers/import`                 | POST                      | Tuo heterogeeninen toimittaja LIST jäsennetystä CSV/JSON -tiedostosta (#6836); rivikohtaiset osittaiset epäonnistumiset                                          |
+| `/api/provider-nodes*`                  | Eri                       | Palveluntarjoajan solmuhallinta                                                                                                                                  |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Mukautetut mallit ja mallikohtaiset ohitukset (lisää, päivitä, hide/show, poista)                                                                                |
+| `/api/provider-models/validate-and-add` | POST                      | Hallinnollinen todennettu, opt-in tiukan yhteyden validointi ja atomin mukautetun mallin rekisteröinti; katso [Mallin validointi](../guides/MODEL-VALIDATION.md) |
 
-Google AI Studion (`gemini`) tapauksessa manuaalinen mukautetun mallin nimi muuttaa vastaavan mallin
-näyttönimen kohteessa `GET /v1/models` vain, kun aktiivinen hakuluettelo ilmoittaa siitä jo.
-Nimen lisääminen ei julkaise puuttuvaa mallia eikä muuta sen käytettävissä olevia päätepisteitä tai tunnusrajoja.
+Google AI Studiossa (`gemini`) manuaalinen mukautetun mallin nimi muuttaa vastaavan mallin näyttötunnisteen `GET /v1/models` ssä vain, kun aktiivinen hakuluettelo jo mainostaa sitä. Tunnisteen lisääminen ei julkaise puuttuvaa mallia tai muuta sen käytettävissä olevia päätepisteitä tai tunnusrajoja.
 
-Synkronoitujen/tuotujen mallien tapauksessa `PUT /api/provider-models` hyväksyy arvot `provider`, `modelId` ja
-`maxOutputTokenOverride`: positiivinen kokonaisluku asettaa manuaalisen ulostulotunnusten enimmäismäärän, ja `null`
-tyhjentää sen oletusarvon palauttamiseksi. `GET /api/provider-models?provider=<provider>` palauttaa nämä arvot kohteessa `modelOutputOverrides`, mukaan lukien mallit, joilla ei ole mukautetun mallin riviä. Ohitus
-käyttää ajonaikaista `max_output_tokens`-ominaisuutta ja säilyy mallin uudelleensynkronoinnissa. OpenAI-yhteensopivan
-palveluntarjoajan sivu tarjoaa samat muokkaus-/tyhjennystoiminnot ja merkitsee mallit, joilla on nimenomainen kuvatuki.
+synced/imported -malleissa `PUT /api/provider-models` hyväksyy `provider`, `modelId` ja `maxOutputTokenOverride`: positiivinen kokonaisluku asettaa manuaalisen lähtötunnisteen rajan ja `null` tyhjentää sen palauttaakseen oletusarvon. `GET /api/provider-models?provider=<provider>` palauttaa nämä arvot muodossa `modelOutputOverrides`, mukaan lukien mallit, joissa ei ole mukautettua malliriviä. Ohitus käyttää ajonaikaista `max_output_tokens` -ominaisuutta ja kestää mallin uudelleensynkronoinnin. OpenAI-yhteensopiva toimittajasivu tarjoaa samat edit/clear ohjaimet ja merkitsee mallit, joissa on selkeä näkötuki.
 
-Yhteensopivassa palveluntarjoajan solmussa kirjoitusreitit (`POST`, `PUT`, `PATCH`, `DELETE` ja
-`/api/provider-models/validate-and-add`) tallentavat mallin tunnisteen paljaana ylemmän tason tunnisteena: solmun omalla etuliitteellä varustetusta luettelosta liitetystä tunnisteesta poistetaan kaikki sen oman etuliitteen peräkkäiset esiintymät, ja vastaukset palauttavat tallennetun tunnisteen. Kanonisten palveluntarjoajien kauttaviivalliset tunnisteet (esim. `nvidia/nemotron-…`) tallennetaan sellaisinaan. `/v1/models` ei koskaan tuota pinottua `<prefix>/<prefix>/<model>`-tunnistetta.
+Yhteensopivassa toimittajasolmussa kirjoituspolut (`POST`, `PUT`, `PATCH`, `DELETE` ja `/api/provider-models/validate-and-add`) tallentavat mallin tunnuksen paljaana ylävirran tunnuksena: etuliitteestä liitetyssä tunnuksessa solmun oma etuliite on kutistunut ja vastaukset toistavat tallennettua id:tä. Kanonisten palveluntarjoajien tunnukset (esim. `nvidia/nemotron-…`) tallennetaan sanatarkasti. `/v1/models` ei koskaan lähetä pinottua `<prefix>/<prefix>/<model>` -tunnusta.
 
-Mukautetut Chat Completions -solmut sovittavat eksplisiittiset päättelyn poiskytkennät
-ylävirran taustajärjestelmään. Onnistunut yhteystesti valitsee automaattisesti
-chat-template-ohjaimet kullekin täsmälliselle mallin tunnukselle, jonka `/models`-merkintä
-osoittaa tunnistetun `owned_by`-arvon: `vllm`, `sglang` tai `llamacpp`.
-Avoimet OpenAI-yhteensopivat kääreet saattavat säilyttää alkuperäisen mallimerkinnän sisäkkäisessä
-`openai`-objektissa; tunnistus käy läpi enintään kolme tällaista käärettä. Mallit, joiden omistajuus
-puuttuu, on tuntematon tai ristiriitainen, säilyttävät tavallisen OpenAI-toiminnan. Tunnistus käyttää
-uudelleen olemassa olevaa luettelopyyntöä, ei tuota completion-tunnuksia, ja mitätöityy, kun yhteyden
-päätepiste muuttuu.
+Custom Chat Completions -solmut mukauttavat eksplisiittiset päättelyn käytöstäpoistot ylävirran taustajärjestelmään. Onnistunut yhteystesti valitsee automaattisesti chat-mallin ohjaimet jokaiselle tarkalle mallille ID jonka `/models` merkintä osoittaa tunnistetun `owned_by` arvon: `vllm`, `sglang` tai `llamacpp`. Läpinäkyvät OpenAI-yhteensopivat kääreet voivat säilyttää alkuperäisen mallimerkinnän sisäkkäisen `openai` objektin sisällä; tunnistus seuraa jopa kolmea tällaista kirjekuorta. Mallit, joilla on puuttuva, tuntematon tai ristiriitainen omistajuus, säilyttävät tavallisen OpenAI käyttäytymisen. Tunnistus käyttää uudelleen olemassa olevaa luettelopyyntöä, ei luo valmistumistunnisteita ja mitätöityy, kun yhteyden päätepiste muuttuu.
 
-Jos haluat lukita toiminnan taustajärjestelmälle, joka ei tarjoa näitä metatietoja, käytä olemassa
-olevaa osittaista palveluntarjoajan päivitys-APIa:
+Jos haluat kiinnittää toiminnan taustajärjestelmälle, joka ei paljasta kyseisiä metatietoja, käytä olemassa olevaa osittaista palveluntarjoajan päivitystä API:
 
 ```json
 {
@@ -1476,110 +1371,91 @@ olevaa osittaista palveluntarjoajan päivitys-APIa:
 }
 ```
 
-Lähetä tämä runko osoitteeseen `PUT /api/providers/<connection-id>`. Tässä yhteydessä eksplisiittinen
-päättelyponnistuksen arvo `none` lähetetään muodossa `chat_template_kwargs.thinking=false` ja
-`chat_template_kwargs.enable_thinking=false`. Eksplisiittiset natiivin mallipohjan arvot säilyvät
-ensisijaisina, ellei palvelimen puoleinen päättelysääntö pakota ponnistustasoa. Asetusta käytetään
-vain, kun mukautettu OpenAI-yhteensopiva yhteys välittää Chat Completions -rungon; Responses-pyynnöt
-ja tavalliset palveluntarjoajat säilyttävät natiivin pyyntömuotonsa. Aseta `reasoningControl` arvoon
-`openai`, jos haluat pakottaa tavallisen OpenAI:n `reasoning_effort`-välityksen, tai jätä se pois /
-aseta arvoksi `null`, jos haluat käyttää automaattista tunnistusta.
+Lähetä se ruumis `PUT /api/providers/<connection-id>` kanssa. Tässä yhteydessä `none` :n eksplisiittinen päättelyyritys lähetetään muodossa `chat_template_kwargs.thinking=false` ja `chat_template_kwargs.enable_thinking=false`. Eksplisiittiset alkuperäiset mallipohjan arvot pysyvät arvokkaina, ellei palvelinpuolen päättelysääntö pakota ponnistelemaan. Asetus koskee vain, kun mukautettu OpenAI-yhteensopiva yhteys lähettää Chat Completions -tekstin; Vastauspyynnöt ja tavalliset palveluntarjoajat pitävät alkuperäisen pyyntömuotonsa. Aseta `reasoningControl` arvoon `openai` pakottaaksesi tavallisen OpenAI `reasoning_effort` -läpiviennin tai jätä it/set pois arvoksi `null` käyttääksesi automaattista tunnistusta.
 
-Claude Coden automaattitilan luokittelijapyynnöt ottavat natiivin ajattelun oletusarvoisesti pois
-käytöstä, kun ne eivät sisällä eksplisiittisiä päättelyohjaimia. Tunnistus käyttää Claude-muotoisten
-pyyntöjen luokittelijan järjestelmämerkintää, ei mallinimiä tai completion-rajoja. Eksplisiittiset
-rungon ohjaimet, tuetut ponnistus-/ajatteluotsakkeet, reitityssäännöt ja ratkaistu mallin ponnistustaso
-säilyttävät nykyisen prioriteettinsa. Molemmat luokittelijavaiheet säilyttävät kehotteensa,
-completion-rajansa, lopetussekvenssinsä ja todelliset ylävirran käyttöoikeuspäätöksensä; toinen vaihe
-voi edelleen tuottaa pyytämänsä näkyvän päättelyn tavallisena tekstinä.
+Claude -koodin automaattinen luokitin pyytää alkuperäisen oletusajattelun poistamista käytöstä, jos ne eivät sisällä erityisiä päättelyn hallintalaitteita. Tunnistus käyttää Claude-muotoisissa pyynnöissä luokittelijan järjestelmämerkkiä, ei mallien nimiä tai valmistumisrajoja. Selkeät runko-ohjaimet, tuetut effort/thinking otsikot, reitityssäännöt ja ratkaistu malliponnistukset säilyttävät nykyisen prioriteettinsa. Molemmat luokitteluvaiheet säilyttävät kehotteensa, valmistumisrajansa, pysäytysjaksonsa ja todelliset ylävirran lupapäätökset; toinen vaihe voi edelleen tuottaa pyytämänsä näkyvän päättelyn tavallisena tekstinä.
 
-### OAuth-virrat
+### OAuth Flows
 
-| Endpoint                         | Method  | Description                     |
-| -------------------------------- | ------- | ------------------------------- |
-| `/api/oauth/[provider]/[action]` | Various | Palveluntarjoajakohtainen OAuth |
+| Päätepiste                       | Menetelmä | Kuvaus                          |
+| -------------------------------- | --------- | ------------------------------- |
+| `/api/oauth/[provider]/[action]` | Eri       | Palveluntarjoajakohtainen OAuth |
 
-### Reititys ja määritykset
+### Reititys ja konfigurointi
 
-| Endpoint              | Method   | Description                                      |
-| --------------------- | -------- | ------------------------------------------------ |
-| `/api/models`         | GET/PUT  | Malliluettelo / aliaksen päivitys                |
-| `/api/models/alias`   | GET/POST | Mallialiakset                                    |
-| `/api/models/catalog` | GET      | Kaikki mallit palveluntarjoajan ja tyypin mukaan |
-| `/api/combos*`        | Various  | Yhdistelmien hallinta                            |
-| `/api/keys*`          | Various  | API-avainten hallinta                            |
-| `/api/pricing`        | GET      | Mallien hinnoittelu                              |
+| Päätepiste            | Menetelmä      | Kuvaus                                    |
+| --------------------- | -------------- | ----------------------------------------- |
+| `/api/models`         | GET/PUT        | Malliluettelon / aliaksen päivitys        |
+| `/api/models/alias`   | GET/PUT/DELETE | Mallialiakset                             |
+| `/api/models/catalog` | GET            | Kaikki mallit toimittajan + tyypin mukaan |
+| `/api/combos*`        | Eri            | Yhdistelmähallinta                        |
+| `/api/keys*`          | Eri            | API avainten hallinta                     |
+| `/api/pricing`        | GET            | Mallin hinnoittelu                        |
 
-#### Mallirajojen alkuperä
+#### Mallin alkuperärajoitus
 
-`GET /api/models?withLimits=1` (myös `true`; `0`/`false` tai parametrin pois jättäminen säilyttää
-oletuskuorman muuttumattomana) lisää jokaiseen malliriviin kentät `contextWindow`,
-`maxInputTokens`, `maxOutputTokens` ja `capsSource`-objektin. `capsSource` ilmoittaa kunkin rajan
-tarjonneen säännön, joten yllättävä raja (esimerkiksi 128k 1M:n mallissa) voidaan jäljittää
-alkuperäänsä. Ratkaistut arvot ovat samoja, joita reititys käyttää; lippu lisää vain kenttiä eikä
-koskaan muuta arvoa. Mikä tahansa muu `withLimits`-arvo hylätään vastauksella `400`.
+`GET /api/models?withLimits=1` (myös `true`; `0`/`false` tai sen jättäminen pois pitää oletushyötykuorman muuttumattomana) lisää `contextWindow`, `maxInputTokens`, `maxOutputTokens` ja `capsSource` -objektin jokaiselle malliriville. `capsSource` nimeää kunkin rajan antaneen säännön, joten yllättävä raja (esimerkiksi 128k 1M-mallissa) voidaan jäljittää sen alkuperään. Ratkaistut arvot ovat samoja, joita reititys käyttää; lippu lisää vain kenttiä eikä muuta arvoa. Kaikki muut `withLimits` arvot hylätään komennolla `400`.
 
-| `capsSource` value                           | Origin                                                                  |
+| `capsSource` arvo                            | Alkuperä                                                                |
 | -------------------------------------------- | ----------------------------------------------------------------------- |
-| `override:context`                           | Pysyvä konteksti-ikkunan ohitus (`model_context_overrides`)             |
-| `override:max_input` / `override:max_output` | Pysyvä `max_input_tokens`- / `max_output_tokens`-kyvykkyyden ohitus     |
-| `static-authoritative:<provider>/<model>`    | Staattinen auktoritatiivinen konteksti-ikkunataulukko                   |
-| `synced:<provider>/<model>`                  | models.dev:n synkronoitu kyvykkyysrivi                                  |
+| `override:context`                           | Jatkuva konteksti-ikkunan ohitus (`model_context_overrides`)            |
+| `override:max_input` / `override:max_output` | Jatkuva `max_input_tokens` / `max_output_tokens` -ominaisuuksien ohitus |
+| `static-authoritative:<provider>/<model>`    | Staattinen arvovaltainen konteksti-ikkunataulukko                       |
+| `synced:<provider>/<model>`                  | models.dev synkronoitu ominaisuusrivi                                   |
 | `registry:<provider>/<model>`                | Palveluntarjoajan rekisterimerkintä                                     |
-| `spec:<model>`                               | Staattinen mallitieto                                                   |
-| `effort-base:` prefix                        | Rivi, joka on lainattu ponnistustasopäätteisen muunnelman perusmallilta |
+| `spec:<model>`                               | Staattinen mallin sp                                                    |
+| `effort-base:` etuliite                      | Rivi lainattu ponnistusliitteisen muunnelman perusmallista              |
 | `none`                                       | Mikään lähde ei ilmoita rajaa (arvo on `null`)                          |
 
-Toteutus: `getResolvedModelCapabilitiesWithLimitSources()` tiedostossa `src/lib/modelCapabilities.ts`
-ja etusijaketjut tiedostossa `src/lib/modelCapabilityLimits.ts`.
+Toteutus: `getResolvedModelCapabilitiesWithLimitSources()` `src/lib/modelCapabilities.ts` :ssä ja ensisijaisuusketjut `src/lib/modelCapabilityLimits.ts`:ssä.
 
 ### Käyttö ja analytiikka
 
-| Endpoint                         | Menetelmä       | Kuvaus                                                                                                                                                                                                                                                                                                                                        |
-| -------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | Käyttöhistoria                                                                                                                                                                                                                                                                                                                                |
-| `/api/usage/logs`                | GET             | Käyttölokit                                                                                                                                                                                                                                                                                                                                   |
-| `/api/usage/request-logs`        | GET             | Pyyntökohtaiset lokit                                                                                                                                                                                                                                                                                                                         |
-| `/api/usage/[connectionId]`      | GET             | Yhteyskohtainen käyttö                                                                                                                                                                                                                                                                                                                        |
-| `/api/usage/token-limits`        | GET/POST/DELETE | API-avainkohtaiset tunnuskiintiöt                                                                                                                                                                                                                                                                                                             |
-| `/api/usage/model-latency-stats` | GET             | Liukuva palveluntarjoaja-/mallikohtainen viivekooste (keskiarvo/p50/p95/p99, onnistumisprosentti); suodattimet: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                               |
-| `/api/usage/cache-health`        | GET             | `call_logs`-taulukon kehotteiden välimuistin kunnon yhteenveto — kirjoitus-/lukusuhde, p50/p90/p99-kirjoituskokojen jakauma, suurten kirjoitusten keskittyminen, mallikohtainen erittely sekä `healthy`/`degraded`/`thrash`/`no-data`-arvio; kyselyparametrit `range` (`1h`\|`24h`\|`7d`\|`30d`, oletus `24h`) ja valinnainen `model` (#8827) |
+| Päätepiste                       | Menetelmä       | Kuvaus                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Käyttöhistoria                                                                                                                                                                                                                                                                                                                         |
+| `/api/usage/logs`                | GET             | Käyttölokit                                                                                                                                                                                                                                                                                                                            |
+| `/api/usage/request-logs`        | GET             | Pyyntötason lokit                                                                                                                                                                                                                                                                                                                      |
+| `/api/usage/[connectionId]`      | GET             | Yhteyskohtainen käyttö                                                                                                                                                                                                                                                                                                                 |
+| `/api/usage/token-limits`        | GET/POST/DELETE | API-avaimen tunnuksen rajabudjetit                                                                                                                                                                                                                                                                                                     |
+| `/api/usage/model-latency-stats` | GET             | Pyörivä per-provider/model -latenssiaggregaatti (avg/p50/p95/p99, onnistumisprosentti); suodattimet: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                   |
+| `/api/usage/cache-health`        | GET             | Pikavälimuistin kuntoyhteenveto `call_logs` — write/read suhteesta, p50/p90/p99 -kirjoituskoon jakaumasta, raskaan kirjoituskoon keskittymisestä, mallikohtaisesta jaosta ja `healthy`/`degraded`/`thrash`/`no-data` -päätöksestä; kyselyparametrit `range` (`1h`\| `24h`\| `7d`\| `30d`, oletus `24h`) ja valinnainen `model` (#8827) |
 
-### API-avainten käyttöoikeudet
+### API -avainoikeudet
 
-`PATCH /api/keys/{id}` päivittää olemassa olevan avaimen käyttöoikeudet. Kuten kaikki `/api/keys*`-reitit, se edellyttää hallinnan valtuutusta (katso [Hallinnan todentaminen](../guides/MANAGEMENT-AUTH.md)), ei päättelyavainta. Lähetä vain kentät, joita haluat muuttaa; pyyntö, joka ei sisällä yhtäkään niistä, hylätään ilmoituksella `No valid fields to update`. Hyväksytyt kentät määritellään tiedostossa `src/shared/validation/schemas/keys.ts` olevassa skeemassa `updateKeyPermissionsSchema`.
+`PATCH /api/keys/{id}` päivittää olemassa olevan avaimen käyttöoikeudet. Kuten jokainen `/api/keys*` reitti, se tarvitsee hallinnan valtuutuksen (katso [Hallinnan todennus](../guides/MANAGEMENT-AUTH.md) ), ei päättelyavainta. Lähetä vain kentät, joita haluat muuttaa; pyyntö, jossa ei ole yhtään niistä, hylätään komennolla `No valid fields to update`. Hyväksytyt kentät määritellään `updateKeyPermissionsSchema` :llä `src/shared/validation/schemas/keys.ts` ssä.
 
-| Kenttä                                      | Tyyppi                                                                                     | Huomautukset                                                                                                                                                                                                                                                                          |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | merkkijono, 1–200 merkkiä                                                                  |                                                                                                                                                                                                                                                                                       |
-| `isActive`                                  | totuusarvo                                                                                 |                                                                                                                                                                                                                                                                                       |
-| `isBanned`                                  | totuusarvo                                                                                 |                                                                                                                                                                                                                                                                                       |
-| `expiresAt`                                 | ISO 8601 -päivämäärä ja -aika tai `null`                                                   | `null` tyhjentää vanhenemisajan                                                                                                                                                                                                                                                       |
-| `modelAccessMode`                           | `all` \| `restricted`                                                                      | `allowedModels`-taulukon on oltava tyhjä, kun tila on `all`                                                                                                                                                                                                                           |
-| `allowedModels`, `blockedModels`            | merkkijonojen taulukko, enintään 1000                                                      |                                                                                                                                                                                                                                                                                       |
-| `allowedCombos`                             | merkkijono, jopa 500                                                                       | Portit, jotka yhdistävät avain voi kutsua; suoria malleja ohjaa `modelAccessMode` / `allowedModels`. Chat-päätepisteiden ulkopuolella mallista yhdistelmään -kartoitus ei vapauta mallia `allowedModels` stä                                                                          |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                                      | `allowedConnections`-taulukon on oltava epätyhjä, kun tila on `restricted`, ja tyhjä, kun tila on `all`                                                                                                                                                                               |
-| `allowedConnections`                        | UUID-tunnusten taulukko, enintään 100                                                      |                                                                                                                                                                                                                                                                                       |
-| `allowAutoCombos`                           | totuusarvo                                                                                 | `false` hylkää tätä avainta käyttävät `auto/*`-malleja koskevat pyynnöt; avaimet, joissa tätä ei ole koskaan asetettu, ovat sallittuja                                                                                                                                                |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                                              | Mitä `GET /v1/models` luettelee tälle avaimelle (vain yhdistelmät, vain mallit tai molemmat); tämä ei muuta sitä, mitä avain voi kutsua                                                                                                                                               |
-| `forcedModel`                               | enintään 300 merkin merkkijono tai `null`                                                  | Reitittää keskustelupyynnöt tähän malliin/yhdistelmään `X-Route-Model`-otsakkeen ja `body.model`-kentän sijaan; avaimen rajoitukset ovat edelleen voimassa                                                                                                                            |
-| `noLog`, `autoResolve`                      | totuusarvo                                                                                 |                                                                                                                                                                                                                                                                                       |
-| `throttleDelayMs`                           | kokonaisluku, 0–300000                                                                     |                                                                                                                                                                                                                                                                                       |
-| `maxSessions`                               | kokonaisluku, 0–10000                                                                      |                                                                                                                                                                                                                                                                                       |
-| `rateLimits`                                | taulukko arvoista `{ limit, window }` (positiiviset kokonaisluvut, enintään 50) tai `null` | `null` poistaa rajoitukset                                                                                                                                                                                                                                                            |
-| `accessSchedule`                            | aikatauluobjekti tai `null`                                                                | `null` poistaa aikataulun                                                                                                                                                                                                                                                             |
-| `scopes`                                    | merkkijonojen taulukko, enintään 32                                                        |                                                                                                                                                                                                                                                                                       |
-| `allowedEndpoints`                          | merkkijonojen taulukko, enintään 20                                                        |                                                                                                                                                                                                                                                                                       |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                                         |                                                                                                                                                                                                                                                                                       |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                                       | Katso [avainkohtainen välimuistin ohitus](#per-key-cache-bypass)                                                                                                                                                                                                                      |
-| `compressionEnabled`                        | totuusarvo                                                                                 |                                                                                                                                                                                                                                                                                       |
-| `codexServiceMode`                          | jokin Codex-palvelutiloista                                                                |                                                                                                                                                                                                                                                                                       |
-| `disableNonPublicModels`                    | totuusarvo                                                                                 |                                                                                                                                                                                                                                                                                       |
-| `allowUsageCommand`                         | totuusarvo                                                                                 |                                                                                                                                                                                                                                                                                       |
-| `usageLimitEnabled`                         | totuusarvo                                                                                 |                                                                                                                                                                                                                                                                                       |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | luku >= 0 tai `null`                                                                       |                                                                                                                                                                                                                                                                                       |
-| `fiveHourUsageLimitUsd`                     | luku >= 0 tai `null`                                                                       | Liukuva viiden tunnin USD-budjetti, jota valvotaan kuten päivä- ja viikkorajoja (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` ilmaisee ajan, jolloin ikkunan vanhin kulu vanhenee, joten avain voi edelleen ylittää rajan huomattavasti ja olla silti estetty. |
-| `chaosModeEnabled`                          | totuusarvo                                                                                 |                                                                                                                                                                                                                                                                                       |
+| Ala                                         | Tyyppi                                                                          | Huomautuksia                                                                                                                                                                                                                                                               |
+| ------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | merkkijono, 1-200 merkkiä                                                       |                                                                                                                                                                                                                                                                            |
+| `isActive`                                  | boolean                                                                         |                                                                                                                                                                                                                                                                            |
+| `isBanned`                                  | boolean                                                                         |                                                                                                                                                                                                                                                                            |
+| `expiresAt`                                 | ISO 8601 datetime tai `null`                                                    | `null` tyhjentää vanhenemisen                                                                                                                                                                                                                                              |
+| `modelAccessMode`                           | `all` \| `restricted`                                                           | `allowedModels` on oltava tyhjä, kun tila on `all`                                                                                                                                                                                                                         |
+| `allowedModels`, `blockedModels`            | joukko merkkijonoja, jopa 1000                                                  |                                                                                                                                                                                                                                                                            |
+| `allowedCombos`                             | joukko merkkijonoja, jopa 500                                                   | Portit, jotka yhdistävät avain voi kutsua; suoria malleja ohjaa `modelAccessMode` / `allowedModels`. Chat-päätepisteiden ulkopuolella mallista yhdistelmään -kartoitus ei vapauta mallia `allowedModels` stä                                                               |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                           | `allowedConnections` ei saa olla tyhjä, kun `restricted`, ja tyhjä, kun `all`                                                                                                                                                                                              |
+| `allowedConnections`                        | joukko UUIDs, jopa 100                                                          |                                                                                                                                                                                                                                                                            |
+| `allowAutoCombos`                           | boolean                                                                         | `false` hylkää `auto/*` -mallien pyynnöt tällä avaimella; avaimet, jotka eivät koskaan aseta sitä, ovat sallittuja                                                                                                                                                         |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                                   | Mitä `GET /v1/models` näyttää tälle avaimelle (vain yhdistelmät, vain mallit tai molemmat); se ei muuta sitä, mitä avain voi kutsua                                                                                                                                        |
+| `forcedModel`                               | merkkijono enintään 300 merkkiä tai `null`                                      | Reitittää chat-pyynnöt tähän model/combo `X-Route-Model` ja `body.model` kautta; avainten rajoitukset ovat edelleen voimassa                                                                                                                                               |
+| `noLog`, `autoResolve`                      | boolean                                                                         |                                                                                                                                                                                                                                                                            |
+| `throttleDelayMs`                           | kokonaisluku, 0-300 000                                                         |                                                                                                                                                                                                                                                                            |
+| `maxSessions`                               | kokonaisluku, 0-10 000                                                          |                                                                                                                                                                                                                                                                            |
+| `rateLimits`                                | joukko `{ limit, window }` (positiiviset kokonaisluvut, enintään 50) tai `null` | `null` tyhjentää rajat                                                                                                                                                                                                                                                     |
+| `accessSchedule`                            | aikatauluobjekti tai `null`                                                     | `null` tyhjentää aikataulun                                                                                                                                                                                                                                                |
+| `scopes`                                    | merkkijono, jopa 32                                                             |                                                                                                                                                                                                                                                                            |
+| `allowedEndpoints`                          | merkkijono, jopa 20                                                             |                                                                                                                                                                                                                                                                            |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                              |                                                                                                                                                                                                                                                                            |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                            | Katso [Avainkohtaisen välimuistin ohitus](#per-key-cache-bypass)                                                                                                                                                                                                           |
+| `compressionEnabled`                        | boolean                                                                         |                                                                                                                                                                                                                                                                            |
+| `codexServiceMode`                          | yksi Codex -palvelutiloista                                                     |                                                                                                                                                                                                                                                                            |
+| `disableNonPublicModels`                    | boolean                                                                         |                                                                                                                                                                                                                                                                            |
+| `allowUsageCommand`                         | boolean                                                                         |                                                                                                                                                                                                                                                                            |
+| `usageLimitEnabled`                         | boolean                                                                         |                                                                                                                                                                                                                                                                            |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | numero >= 0 tai `null`                                                          |                                                                                                                                                                                                                                                                            |
+| `fiveHourUsageLimitUsd`                     | numero >= 0 tai `null`                                                          | Liukuva 5 tunnin USD -budjetti, jota valvotaan kuten päivittäiset ja viikoittaiset rajat (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` on silloin, kun ikkunan vanhin kulutus vanhenee, mikä voi jättää rajansa ylittävän avaimen edelleen tukkoon. |
+| `chaosModeEnabled`                          | boolean                                                                         |                                                                                                                                                                                                                                                                            |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1590,203 +1466,169 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Asetukset
 
-| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                                                                |
-| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/settings`                       | GET/PUT/PATCH | Yleiset asetukset. Security-policy-avaimet (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) edellyttävät `currentPassword`-arvoa ja operaattorin tunnistetietoa — API-avaimet ja `oma_`-tunnisteet saavat vastaukseksi `403`; jokainen muutos edellyttää `admin`-käyttöoikeustunnisteen käyttöoikeusaluetta |
-| `/api/settings/proxy`                 | GET/PUT       | Verkon välityspalvelimen määritykset                                                                                                                                                                                                                                                                                                       |
-| `/api/settings/proxy/test`            | POST          | Testaa välityspalvelinyhteys                                                                                                                                                                                                                                                                                                               |
-| `/api/settings/ip-filter`             | GET/PUT       | IP-osoitteiden sallittujen ja estettyjen luettelo                                                                                                                                                                                                                                                                                          |
-| `/api/settings/thinking-budget`       | GET/PUT       | Ajattelu-/päättely-**pyynnön** uudelleenkirjoitustila (passthrough / auto-strip / custom / adaptive). Riippumaton pakkauksesta. Katso [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                                                                  |
-| `/api/settings/system-prompt`         | GET/PUT       | Yleinen järjestelmäkehote                                                                                                                                                                                                                                                                                                                  |
-| `/api/settings/compression`           | GET/PUT       | Yleiset pakkausmääritykset                                                                                                                                                                                                                                                                                                                 |
-| `/api/settings/purge-request-history` | POST          | Tyhjennä pyyntölokin rivit ja paikalliset kutsulokin artefaktit                                                                                                                                                                                                                                                                            |
+| Päätepiste                            | Menetelmä     | Kuvaus                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | Yleiset asetukset. Suojauspolitiikan avaimet (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) tarvitsevat `currentPassword` ja operaattorin tunnistetiedot — API avaimet ja `oma_` -tunnukset saavat `403`; jokainen mutaatio tarvitsee `admin` access-tokenin laajuuden |
+| `/api/settings/proxy`                 | GET/PUT       | Verkon välityspalvelimen asetukset                                                                                                                                                                                                                                                                      |
+| `/api/settings/proxy/test`            | POST          | Testaa välityspalvelinyhteyttä                                                                                                                                                                                                                                                                          |
+| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                                                                  |
+| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** pyytää** uudelleenkirjoitustila (läpivienti / automaattinen nauha / mukautettu / mukautuva). Kompressiosta riippumaton. Katso [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                  |
+| `/api/settings/system-prompt`         | GET/PUT       | Globaali järjestelmäkehote                                                                                                                                                                                                                                                                              |
+| `/api/settings/compression`           | GET/PUT       | Globaali pakkausasetus                                                                                                                                                                                                                                                                                  |
+| `/api/settings/purge-request-history` | POST          | Tyhjennä pyyntölokin rivit ja paikalliset puhelulokin artefaktit                                                                                                                                                                                                                                        |
 
 ### Konteksti ja pakkaus
 
-| Endpoint                               | Method         | Description                                                                              |
-| -------------------------------------- | -------------- | ---------------------------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | Esikatsele off/lite/standard/aggressive/ultra/RTK/stacked-pakkausta                      |
-| `/api/compression/language-packs`      | GET            | Luettele käytettävissä olevat Caveman-kielipaketit                                       |
-| `/api/compression/rules`               | GET            | Luettele Caveman-sääntöjen metatiedot                                                    |
-| `/api/context/caveman/config`          | GET/PUT        | Caveman-kohtaisten asetusten alias                                                       |
-| `/api/context/rtk/config`              | GET/PUT        | RTK-kohtaiset asetukset, mukaan lukien mukautetut suodattimet ja raakatulosteen säilytys |
-| `/api/context/rtk/filters`             | GET            | RTK-suodatinluettelo ja mukautettujen suodattimien diagnostiikka                         |
-| `/api/context/rtk/test`                | POST           | Suorita RTK-esikatselu/-testi tekstisisällölle                                           |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Lue säilytetty sensuroitu raakatuloste osoitintunnisteen perusteella                     |
-| `/api/context/combos`                  | GET/POST       | Pakkausyhdistelmien luettelo ja luonti                                                   |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Pakkausyhdistelmän tiedot, päivitys ja poisto                                            |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Määritä pakkausyhdistelmiä reititysyhdistelmille                                         |
-| `/api/context/analytics`               | GET            | Pakkauksen analytiikan alias                                                             |
+| Päätepiste                             | Menetelmä      | Kuvaus                                                                                        |
+| -------------------------------------- | -------------- | --------------------------------------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | Esikatsele off/lite/standard/aggressive/ultra/RTK/stacked pakkaus                             |
+| `/api/compression/language-packs`      | GET            | Listaa saatavilla olevat Caveman-kielipaketit                                                 |
+| `/api/compression/rules`               | GET            | Luettelo Caveman-säännön metatiedot                                                           |
+| `/api/context/caveman/config`          | GET/PUT        | Luolamieskohtaiset asetusalias                                                                |
+| `/api/context/rtk/config`              | GET/PUT        | RTK-kohtaiset asetukset, mukaan lukien mukautetut suodattimet ja raakatulosteen säilyttäminen |
+| `/api/context/rtk/filters`             | GET            | RTK -suodatinluettelo ja mukautettu suodatindiagnostiikka                                     |
+| `/api/context/rtk/test`                | POST           | Suorita RTK preview/test tekstin hyötykuormaa vastaan                                         |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Lue säilytetty redaktoitu raakatulos osoittimen tunnuksella                                   |
+| `/api/context/combos`                  | GET/POST       | Kompressioyhdistelmä list/create                                                              |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Kompressioyhdistelmä detail/update/delete                                                     |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Määritä pakkausyhdistelmät reitityskomboihin                                                  |
+| `/api/context/analytics`               | GET            | Pakkausanalytiikan alias                                                                      |
 
 ### Valvonta
 
-| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Aktiivisten istuntojen seuranta                                                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/rate-limits`                   | GET        | Tilikohtaiset nopeusrajoitukset                                                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/monitoring/health`             | GET        | Kuntotarkistus + palveluntarjoajien yhteenveto (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Hallintanäkymä sisältää `credentialHealth`: probe-välimuistin skalaariarvot, `failedConnections`, kun `failed>0`, sekä `staleDbNonOkCount` (SQLiten pysyvä `test_status`, ei mittari). Katso [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | Välimuistin tilastot / tyhjennys                                                                                                                                                                                                                                                                                                                                                                                        |
-| `/api/modality-bridge/stats`         | GET        | Muistissa olevat `attempts`, onnistumiset/`bridged`, epäonnistumiset, välimuistiosumat, `totalLatencyMs`, `latencySamples`, näytteiden perusteella ilmoitettu `averageLatencyMs` ja viimeisin käyttöaika (nollautuu uudelleenkäynnistyksessä; hallintatodennus)                                                                                                                                                         |
-| `/api/modality-bridge/video/runtime` | GET        | Tiukka luotetun loopback-yhteyden tarkistus ennen hallintatodennusta/koetestiä; puhdistetut FFmpeg/ffprobe-ohjelmien saatavuus- ja versiotiedot (no-store)                                                                                                                                                                                                                                                              |
-| `/api/modality-bridge/video/extract` | POST       | Sisäinen todennettu luotetun loopback-yhteyden tavaravälityspalvelu; 50 MiB:n syöte, rajoitettu jono/32 MiB:n tuloste, `503` kapasiteetin täyttyessä, `499` yhteyden katketessa, `504` määräajan ylityksessä; ei julkinen lataus-API                                                                                                                                                                                    |
+| Päätepiste                           | Menetelmä  | Kuvaus                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/sessions`                      | GET        | Aktiivinen istunnon seuranta                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/rate-limits`                   | GET        | Tilikohtaiset korkorajat                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/monitoring/health`             | GET        | Terveystarkastuksen + palveluntarjoajan yhteenveto (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Hallintanäkymä sisältää `credentialHealth`: probe-cache skalaarit, `failedConnections` kun `failed>0` ja `staleDbNonOkCount` (SQLite tahmea `test_status`, ei mittari). Katso [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | Välimuistitilastot / tyhjennä                                                                                                                                                                                                                                                                                                                                                                                |
+| `/api/modality-bridge/stats`         | GET        | Muistissa oleva `attempts`, onnistumiset/`bridged`, epäonnistumiset, välimuistin osumat, `totalLatencyMs`, `latencySamples`, näytemääräinen `averageLatencyMs` ja viimeinen käyttöaika (nollaus uudelleenkäynnistyksen yhteydessä; hallinnan todennus)                                                                                                                                                       |
+| `/api/modality-bridge/video/runtime` | GET        | Tiukka luotetun silmukan tarkistus ennen hallintaa auth/probe; desinfioidun FFmpeg/ffprobe saatavuus ja versiot (ei myymälää)                                                                                                                                                                                                                                                                                |
+| `/api/modality-bridge/video/extract` | POST       | Sisäinen todennettu luotetun silmukan tavuvälittäjä; 50 MiB -tulo, rajoitettu queue/32 MiB -lähtö, `503` kapasiteetti, `499` -irrotus, `504` -määräaika; ei julkinen lataus API                                                                                                                                                                                                                              |
 
 Johdon terveyteen liittyvä vastaus sisältää `resourcePressure` :n vartijan vakavuuden ja syyn kera, viimeisimmät näytteitetyt muistisuhteet ja PSI `avg10` -arvot, jatkuvan näytemäärän ja tehokkaat kynnykset.
 
-### Videokehysten tarkempi erittely
+### Videokehyksen poraus
 
-`GET /api/v1/video-bridge/drilldown` lukee vuokraajakohtaisen läpinäkymättömän kahvan, joka palautetaan
-otsakkeessa `x-omniroute-video-drilldown` nimenomaisesti suostumuksella tehdyn Video Bridge -pyynnön jälkeen.
-Sekä lukeminen että `DELETE` edellyttävät aina kelvollista API-avainta ja operaattorin erillistä
-`modalityBridgeVideoDrilldownRemoteEnabled`-käyttöoikeutta. Tuotannon säilytys edellyttää lisäksi
-`modalityBridgeVideoDrilldownEnabled`-asetusta ja tiukkaa osakohtaista `drilldown: true` -määritystä.
-Jos avaimella on ei-tyhjä päätepisteluettelo, sen on sisällettävä `video` sekä GET- että DELETE-pyyntöjä varten riippumatta siitä,
-käyttääkö kutsuja `/v1`- vai `/api/v1`-polkua.
+`GET /api/v1/video-bridge/drilldown` lukee vuokralaiseen sidotun läpinäkymättömän kahvan, joka palautettiin `x-omniroute-video-drilldown` ssä nimenomaisesti hyväksytyn Video Bridge -pyynnön jälkeen. Sekä lukeminen että `DELETE` vaativat aina voimassa olevan API avaimen ja operaattorin riippumattoman `modalityBridgeVideoDrilldownRemoteEnabled` luvan. Tuotannon säilyttäminen vaatii lisäksi `modalityBridgeVideoDrilldownEnabled` ja tiukan osakohtaisen `drilldown: true`. Jos avaimella on ei-tyhjä päätepisteiden sallittu luettelo, sen on sisällettävä `video` sekä GET että DELETE riippumatta siitä, käyttääkö soittaja `/v1` tai `/api/v1`.
 
-GET-kysely: pakollinen `handle`; valinnaiset `variant` (`preview`, `standard`, `detail`),
-`limit` (1–8; vanha `frames` hyväksytään, mutta sitä ei voi käyttää yhdessä `limit`-parametrin kanssa),
-nollapohjainen `page` sekä `start`/`end`-sekunnit. Kun molemmat kohdistuksen rajat
-annetaan, `end`-arvon on oltava suurempi kuin `start`. Kaksinkertaiset ja tuntemattomat kyselyavaimet hylätään.
-Onnistuneet vastaukset sisältävät kentät `derivation`, `durationSeconds`, `frames`,
-`hasMore`, `page`, `variant` ja valinnaisen `focusWindow`-kentän; no-store JSON -vastauksen koko on rajoitettu 32 MiB:iin Base64 mukaan lukien.
-Liian suuri tuloste palauttaa 413:n; pyydä vähemmän kehyksiä.
+GET -kysely: vaaditaan `handle`; valinnainen `variant` (`preview`, `standard`, `detail`), `limit` (1–8; vanha `frames` on hyväksytty, mutta sitä ei voi yhdistää `limit`: n kanssa), nollaperusteinen `page` ja `start`/`end` sekuntia. Kun molemmat tarkennusrajat toimitetaan, `end` on oltava suurempi kuin `start`. Duplicate/unknown -kyselyavaimet hylätään. Onnistuneet vastaukset sisältävät `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant` ja valinnaiset `focusWindow`; no-store JSON on rajoitettu 32 MiB iin Base64 mukaan lukien. Ylimitoitettu tulos palautuu 413; pyytää vähemmän kehyksiä.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` palauttaa `{ "removed": 0|1 }`.
-Tuntemattomat, vanhentuneet ja avainten väliset GET-pyynnöt palauttavat toisistaan erottamattoman 404-vastauksen; avainten välinen
-DELETE ei voi poistaa omistajan tietuetta. Käytön ollessa poistettu käytöstä palautetaan 403, puuttuvasta tai virheellisestä
-todennuksesta 401, virheellisistä kyselyistä 400, peruutuksesta 499 ja tilapäisistä virheistä 503.
-Kahvat ovat prosessikohtaisia, vanhenevat kymmenen minuutin kuluttua eivätkä säily uudelleenkäynnistyksen jälkeen.
-Uudet kahvat käyttävät etuliitettä `v1.` ja 32 tavun satunnaista Base64URL-tunnusta; vain tunnusten tiivisteet säilytetään.
-Vanhat 64 heksadesimaalimerkin tunnukset ovat edelleen syntaktisesti luettavissa yhteensopivuuden vuoksi.
-Katso [Video Bridgen suojarajat](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)
-suostumusta, kiintiöitä ja varianttien johtamisen yksityiskohtia varten.
+`DELETE /api/v1/video-bridge/drilldown?handle=...` palauttaa `{ "removed": 0|1 }`. Tuntemattomat, vanhentuneet ja ristiavaimet GETs ovat erottamattomia 404 vastauksia; ristinäppäin DELETE ei voi poistaa omistajan merkintää. Estetty käyttö palauttaa 403, missing/invalid -todennus 401, virheelliset kyselyt 400, peruutus 499 ja väliaikaiset virheet 503. Kahvat ovat prosessikohtaisia, vanhenevat kymmenen minuutin kuluttua eivätkä kestä uudelleenkäynnistystä. Uudet kahvat käyttävät `v1.` sekä 32-tavuista satunnaista Base64URL tunnusta; vain merkkihajautus säilytetään. Vanhat 64-hex-tunnukset pysyvät syntaktisesti luettavissa yhteensopivuuden vuoksi. Katso [Video Bridgen suojakaiteet](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) suostumuksista, kiintiöistä ja muunnelmien johtamisesta.
 
-### Varmuuskopiointi ja vienti/tuonti
+### Varmuuskopiointi ja Export/Import
 
-| Päätepiste                  | Menetelmä | Kuvaus                                                                                        |
-| --------------------------- | --------- | --------------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET       | Luettele käytettävissä olevat varmuuskopiot                                                   |
-| `/api/db-backups`           | PUT       | Luo manuaalinen varmuuskopio                                                                  |
-| `/api/db-backups`           | POST      | Palauta tietystä varmuuskopiosta                                                              |
-| `/api/db-backups`           | PATCH     | Tallenna varmuuskopioiden säilytysasetukset (vain operaattori)                                |
-| `/api/db-backups`           | DELETE    | Poista tallennetut varmuuskopiot säilytysasetusten mukaisesti (vain operaattori)              |
-| `/api/db-backups/export`    | GET       | Lataa tietokanta .sqlite-tiedostona                                                           |
-| `/api/db-backups/import`    | POST      | Lataa .sqlite-tiedosto tietokannan korvaamiseksi (`?dryRun=true` suorittaa vain tarkistuksen) |
-| `/api/db-backups/exportAll` | GET       | Lataa täydellinen varmuuskopio .tar.gz-arkistona                                              |
+| Päätepiste                  | Menetelmä | Kuvaus                                                                          |
+| --------------------------- | --------- | ------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET       | Listaa käytettävissä olevat varmuuskopiot                                       |
+| `/api/db-backups`           | PUT       | Luo manuaalinen varmuuskopio                                                    |
+| `/api/db-backups`           | POST      | Palauta tietystä varmuuskopiosta                                                |
+| `/api/db-backups`           | PATCH     | Tallenna varmuuskopion säilytysasetukset (vain käyttäjälle)                     |
+| `/api/db-backups`           | DELETE    | Leikkaa tallennetut varmuuskopiot säilytysasetuksiin (vain käyttäjälle)         |
+| `/api/db-backups/export`    | GET       | Lataa tietokanta .sqlite-tiedostona                                             |
+| `/api/db-backups/import`    | POST      | Lataa .sqlite-tiedosto korvataksesi tietokannan (vain `?dryRun=true` vahvistaa) |
+| `/api/db-backups/exportAll` | GET       | Lataa koko varmuuskopio .tar.gz-arkistona                                       |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` ja `/api/settings/export-json` luovuttavat
-kaikki tallennetut tunnistetiedot, joten ne edellyttävät hallintapaneelin istuntoa tai paikallista CLI:tä (tai
-kirjautumisen poistamista käytöstä). Minkä tahansa laajuuden API-avaimet ja `oma_`-käyttöoikeustunnukset saavat
-vastaukseksi `403`. Palautuksissa on sama rajoitus: `POST /api/db-backups/import` (`dryRun=true` mukaan lukien),
-`POST /api/db-backups` (palautus tunnisteen perusteella) ja `POST /api/settings/import-json` korvaavat käytössä olevan
-tietokannan tai asetukset, joten myös koneen tunnistetieto saa siellä vastaukseksi `403`; `omniroute sync import`
-lähettää paikallisen CLI:n tunnistetiedon. Sama koskee komentoja `DELETE /api/db-backups` (tallennettujen varmuuskopioiden
-karsiminen) ja `PATCH /api/db-backups` (säilytysasetukset: tallennetut arvot ohjaavat automaattista karsimista jokaisen
-varmuuskopion jälkeen). Luettelointi (`GET`) ja manuaalisen varmuuskopion luominen (`PUT`) käyttävät tavanomaista
-hallinnan todennusta.
+`/api/db-backups/export`, `/api/db-backups/exportAll` ja `/api/settings/export-json` jakavat kaikki tallennetut valtuustiedot, joten ne edellyttävät kojelautaistunnon tai paikallisen CLI (tai sisäänkirjautumisen eston). minkä tahansa laajuuden API avaimet ja `oma_` -käyttötunnukset saavat `403`. Palautuksissa on sama raja: `POST /api/db-backups/import` (sisältää `dryRun=true` ), `POST /api/db-backups` (palautus id:llä) ja `POST /api/settings/import-json` korvaavat elävän tietokannan tai asetukset, joten koneen tunnistetiedot saa myös `403` sinne; `omniroute sync import` lähettää paikallisen CLI -tunnuksen. Samoin `DELETE /api/db-backups` (leikaa tallennetut varmuuskopiot) ja `PATCH /api/db-backups` (säilytysasetukset: pysyvät arvot ohjaavat automaattista karsimista jokaisen varmuuskopioinnin jälkeen). Listaus (`GET`) ja manuaalisen varmuuskopion luominen (`PUT`) säilyttävät tavallisen hallinnan todennuksen.
 
 Palvelin valmistelee yhden tietokannan viennin kerrallaan. Kun kopiota valmistellaan `/api/db-backups/export` tai `/api/db-backups/exportAll`, pyyntö jommallekummalle saa `429` :n ja `Retry-After: 60` ja rungon `{ "error": "Another database export is already running" }`. Raja päättyy, kun tiedosto on valmis lähetettäväksi, ei silloin, kun lataus on valmis. `/api/settings/export-json` llä ei ole tällaista rajaa.
 
-Ainoa poikkeus ”kaikkiin tallennettuihin tunnistetietoihin” on järjestelmän omistaman API-avaimen
-salaisuus (`source = "system"`): kaksi tietokantalatausta korvaavat sen salaisuutta sisältämättömällä merkinnällä,
-ja asetusten JSON-vienti jättää avaimen pois. Ladatun tiedoston palauttaminen jättää järjestelmäavaimet siksi
-käyttökelvottomiksi; palvelimen varmuuskopion palauttaminen tunnisteen perusteella (`POST /api/db-backups`)
-säilyttää ne.
+Ainoa poikkeus "kaikkiin tallennettuihin valtuustietoihin" on järjestelmän omistaman API avaimen (`source = "system"`) salaisuus: kaksi tietokannan latausta korvaavat sen ei-salaisella merkinnällä ja JSON -vienti jättää avaimen pois. Ladatun tiedoston palauttaminen jättää siksi järjestelmäavaimet käyttökelvottomiksi. Palvelimen varmuuskopion palauttaminen tunnuksella (`POST /api/db-backups`) säilyttää ne.
 
-### Pilvisynkronointi
+### Cloud Sync
 
-| Päätepiste             | Menetelmä | Kuvaus                       |
-| ---------------------- | --------- | ---------------------------- |
-| `/api/sync/cloud`      | Various   | Pilvisynkronoinnin toiminnot |
-| `/api/sync/initialize` | POST      | Alusta synkronointi          |
-| `/api/cloud/*`         | Various   | Pilven hallinta              |
+| Päätepiste             | Menetelmä | Kuvaus                     |
+| ---------------------- | --------- | -------------------------- |
+| `/api/sync/cloud`      | Eri       | Pilvisynkronointitoiminnot |
+| `/api/sync/initialize` | POST      | Alusta synkronointi        |
+| `/api/cloud/*`         | Eri       | Pilvihallinta              |
 
 ### Tunnelit
 
 | Päätepiste                 | Menetelmä | Kuvaus                                                                                |
 | -------------------------- | --------- | ------------------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET       | Lue Cloudflare Quick Tunnelin asennuksen ja suorituksen tila hallintapaneelia varten  |
-| `/api/tunnels/cloudflared` | POST      | Ota Cloudflare Quick Tunnel käyttöön tai poista se käytöstä (`action=enable/disable`) |
-| `/api/tunnels/ngrok`       | GET       | Lue ngrok Tunnelin suorituksen tila hallintapaneelia varten                           |
-| `/api/tunnels/ngrok`       | POST      | Ota ngrok Tunnel käyttöön tai poista se käytöstä (`action=enable/disable`)            |
+| `/api/tunnels/cloudflared` | GET       | Lue Cloudflare Quick Tunnel install/runtime -tila                                     |
+| `/api/tunnels/cloudflared` | POST      | Ota Cloudflare Quick Tunnel (`action=enable/disable`) käyttöön tai poista se käytöstä |
+| `/api/tunnels/ngrok`       | GET       | Lue kojelaudan ngrok Tunnelin ajonaikainen tila                                       |
+| `/api/tunnels/ngrok`       | POST      | Ota ngrok tunneli käyttöön tai poista se käytöstä (`action=enable/disable`)           |
 
-### CLI-työkalut
+### CLI työkalut
 
-| Päätepiste                         | Menetelmä | Kuvaus                   |
-| ---------------------------------- | --------- | ------------------------ |
-| `/api/cli-tools/claude-settings`   | GET       | Clauden CLI:n tila       |
-| `/api/cli-tools/codex-settings`    | GET       | Codexin CLI:n tila       |
-| `/api/cli-tools/droid-settings`    | GET       | Droidin CLI:n tila       |
-| `/api/cli-tools/openclaw-settings` | GET       | OpenClawin CLI:n tila    |
-| `/api/cli-tools/runtime/[toolId]`  | GET       | Yleinen CLI-suoritusaika |
+| Päätepiste                         | Menetelmä | Kuvaus              |
+| ---------------------------------- | --------- | ------------------- |
+| `/api/cli-tools/claude-settings`   | GET       | Claude CLI tila     |
+| `/api/cli-tools/codex-settings`    | GET       | Codex CLI tila      |
+| `/api/cli-tools/droid-settings`    | GET       | Droid CLI -tila     |
+| `/api/cli-tools/openclaw-settings` | GET       | OpenClaw CLI tila   |
+| `/api/cli-tools/runtime/[toolId]`  | GET       | Yleinen CLI ajoaika |
 
-CLI-vastaukset sisältävät seuraavat: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
+CLI vastauksia ovat: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
-### ACP-agentit
+### ACP Agentit
 
-| Päätepiste        | Menetelmä | Kuvaus                                                                          |
-| ----------------- | --------- | ------------------------------------------------------------------------------- |
-| `/api/acp/agents` | GET       | Luettele kaikki havaitut agentit (sisäänrakennetut + mukautetut) ja niiden tila |
-| `/api/acp/agents` | POST      | Lisää mukautettu agentti tai päivitä tunnistuksen välimuisti                    |
-| `/api/acp/agents` | DELETE    | Poista mukautettu agentti `id`-kyselyparametrin perusteella                     |
+| Päätepiste        | Menetelmä | Kuvaus                                                             |
+| ----------------- | --------- | ------------------------------------------------------------------ |
+| `/api/acp/agents` | GET       | Listaa kaikki havaitut agentit (sisäänrakennettu + custom) tilalla |
+| `/api/acp/agents` | POST      | Lisää mukautettu agentti tai päivitä tunnistusvälimuisti           |
+| `/api/acp/agents` | DELETE    | Poista mukautettu agentti `id` -kyselyparametrilla                 |
 
-GET-vastaus sisältää `agents[]`-taulukon (id, name, binary, version, installed, protocol, isCustom) ja
-`summary`-yhteenvedon (total, installed, notFound, builtIn, custom).
+GET vastaus sisältää `agents[]` (tunnus, nimi, binaari, versio, asennettu, protokolla, isCustom) ja `summary` (yhteensä, asennettu, notFound, builtIn, mukautettu).
 
-### Resilienssi ja nopeusrajoitukset
+### Kestävyys ja nopeusrajoitukset
 
-| Endpoint                          | Menetelmä | Kuvaus                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Hae/päivitä pyyntöjonon, yhteyden jäähdytysajan, palveluntarjoajan katkaisijan ja odotuksen asetukset                                                                                                                                                                                                                                                                                                                                                                            |
-| `/api/resilience/reset`           | POST      | Nollaa palveluntarjoajien piirikytkimet                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `/api/resilience/model-cooldowns` | GET       | Luettele aktiiviset palveluntarjoaja-, yhteys- ja mallikohtaiset estot, järjestettynä jäljellä olevan ajan mukaan                                                                                                                                                                                                                                                                                                                                                                |
-| `/api/resilience/model-cooldowns` | DELETE    | Tyhjennä mallin esto — runko `{provider, model}` tai `{all: true}` kaiken tyhjentämistä varten                                                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/rate-limits`                | GET/POST  | Tilikohtainen nopeusrajoituksen tila (GET) tai yhteyden nopeusrajoitussuojauksen vaihtaminen (POST `{connectionId, enabled}`). Tuettu kirjoituspolku kohteelle `rateLimitProtection` (ei koskaan muokata kohteen `PUT /api/providers/[id]` kautta). Huomautus: `enabled: false` poistaa nimenomaisen suojauksen käytöstä, mutta ei poista aktiivista API-avainta käyttävää yhteyttä käytöstä globaalista automaattisen käyttöönoton turvaverkosta (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET       | Globaali nopeusrajoituksen määritys (vanhentunut; alias kohteelle `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                                                            |
+| Päätepiste                        | Menetelmä | Kuvaus                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/resilience`                 | GET/PATCH | Get/update -pyyntöjono, yhteyden jäähdytys, palveluntarjoajan katkaisija ja odotusasetukset                                                                                                                                                                                                                                                                                                                                                |
+| `/api/resilience/reset`           | POST      | Nollaa palveluntarjoajan katkaisijat                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/resilience/model-cooldowns` | GET       | Luettelo aktiiviset lukitukset per (toimittaja, yhteys, malli) jäljellä olevan ajan mukaan lajiteltuina                                                                                                                                                                                                                                                                                                                                    |
+| `/api/resilience/model-cooldowns` | DELETE    | Tyhjennä mallin lukitus — body `{provider, model}` tai `{all: true}` pyyhkiäksesi kaiken                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/rate-limits`                | GET/POST  | Tilikohtainen korkorajoitustila (GET) tai vaihda nopeusrajoitussuojaus yhteydelle (POST `{connectionId, enabled}`). Tuettu kirjoituspolku `rateLimitProtection` (ei koskaan muokattu `PUT /api/providers/[id]` kautta). Huomautus: `enabled: false` poistaa eksplisiittisen suojauksen käytöstä, mutta ei valitse aktiivista API-avainyhteyttä maailmanlaajuisesta automaattisen käyttöönoton turvaverkosta (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | Yleisen nopeusrajoituksen määritys (poistettu käytöstä; alias `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                          |
 
-> Kaikki neljä `/api/resilience/*`-reittiä vaativat **hallinnan todennuksen** (`requireManagementAuth`). Katso [Resilience (laajennettu)](#resilience-extended) palveluntarjoajan katkaisijan, yhteyden jäähdytysajan ja mallin eston kattava erittely.
+> Kaikki neljä `/api/resilience/*` -reittiä vaativat** johdon todennus** (`requireManagementAuth`). Katso [Resilience (pidennetty)](#resilience-extended) -kohdasta täydellinen erittely palveluntarjoajan katkaisijasta vs. yhteyden jäähtyminen vs. mallin lukitus.
 
-### Arvioinnit
+### Evals
 
-| Endpoint     | Menetelmä | Kuvaus                                              |
-| ------------ | --------- | --------------------------------------------------- |
-| `/api/evals` | GET/POST  | Luettele arviointikokonaisuudet / suorita arviointi |
+| Päätepiste   | Menetelmä | Kuvaus                                  |
+| ------------ | --------- | --------------------------------------- |
+| `/api/evals` | GET/POST  | Listaa eval-sviitit / suorita arviointi |
 
 ### Käytännöt
 
-| Endpoint        | Menetelmä       | Kuvaus                      |
-| --------------- | --------------- | --------------------------- |
-| `/api/policies` | GET/POST/DELETE | Hallitse reitityskäytäntöjä |
+| Päätepiste      | Menetelmä | Kuvaus                                                                                                                            |
+| --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/policies` | GET/POST  | Luettelo epäonnistuneista yrityksistä (GET) tai lukituksen avaamisesta (POST `{action: "unlock", identifier}`) lukitut tunnisteet |
 
 ### Vaatimustenmukaisuus
 
-| Endpoint                    | Menetelmä | Kuvaus                                                        |
-| --------------------------- | --------- | ------------------------------------------------------------- |
-| `/api/compliance/audit-log` | GET       | Vaatimustenmukaisuuden auditointiloki (viimeiset N tietuetta) |
+| Päätepiste                  | Menetelmä | Kuvaus                                             |
+| --------------------------- | --------- | -------------------------------------------------- |
+| `/api/compliance/audit-log` | GET       | Vaatimustenmukaisuuden tarkastusloki (viimeinen N) |
 
 ### v1beta (Gemini-yhteensopiva)
 
-| Endpoint                   | Menetelmä | Kuvaus                               |
-| -------------------------- | --------- | ------------------------------------ |
-| `/v1beta/models`           | GET       | Luettele mallit Gemini-muodossa      |
-| `/v1beta/models/{...path}` | POST      | Geminin `generateContent`-päätepiste |
+| Päätepiste                 | Menetelmä | Kuvaus                              |
+| -------------------------- | --------- | ----------------------------------- |
+| `/v1beta/models`           | GET       | Listaa mallit Gemini muodossa       |
+| `/v1beta/models/{...path}` | POST      | Gemini `generateContent` päätepiste |
 
-Nämä päätepisteet jäljittelevät Geminin API-muotoa asiakkaille, jotka odottavat natiivin Gemini SDK:n yhteensopivuutta.
+Nämä päätepisteet heijastavat GeminiAPI -muotoa asiakkaille, jotka odottavat natiivia Gemini SDK -yhteensopivuutta.
 
-### Sisäiset / järjestelmän API:t
+### Sisäinen / Järjestelmä APIs
 
-| Endpoint                 | Menetelmä | Kuvaus                                                                 |
-| ------------------------ | --------- | ---------------------------------------------------------------------- |
-| `/api/init`              | GET       | Käynnistä taustalla toimivat synkronointipalvelut (hallinnan todennus) |
-| `/api/tags`              | GET       | Vanha kiinteä Ollama -tunnisteiden luettelo; käytä `/v1/api/tags`      |
-| `/api/restart`           | POST      | Käynnistä palvelin hallitusti uudelleen                                |
-| `/api/shutdown`          | POST      | Sammuta palvelin hallitusti                                            |
-| `/api/system/env/repair` | POST      | Korjaa OAuth-palveluntarjoajan ympäristömuuttujat                      |
-| `/api/system/version`    | GET       | Nykyinen/uusin versio, päivityksen tila, julkaisukanava                |
-| `/api/system/version`    | POST      | Käynnistä käyttöönoton huomioiva päivitys uusimpaan versioon           |
+| Päätepiste               | Menetelmä | Kuvaus                                                            |
+| ------------------------ | --------- | ----------------------------------------------------------------- |
+| `/api/init`              | GET       | Käynnistä taustasynkronointipalvelut (hallinnan todennus)         |
+| `/api/tags`              | GET       | Vanha kiinteä Ollama -tunnisteiden luettelo; käytä `/v1/api/tags` |
+| `/api/restart`           | POST      | Käynnistä siro palvelimen uudelleenkäynnistys                     |
+| `/api/shutdown`          | POST      | Käynnistä siro palvelimen sammutus                                |
+| `/api/system/env/repair` | POST      | Korjaa OAuth toimittajan ympäristömuuttujat                       |
+| `/api/system/version`    | GET       | Current/latest -versio, päivityksen tila, julkaisukanava          |
+| `/api/system/version`    | POST      | Aloita käyttöönottotietoinen päivitys uusimpaan versioon          |
 
-> **Huomautus:** Järjestelmä käyttää näitä päätepisteitä sisäisesti tai Ollama-asiakkaiden yhteensopivuutta varten. Loppukäyttäjät eivät yleensä kutsu niitä.
+> **Huomautus:** Järjestelmä käyttää näitä päätepisteitä sisäisesti tai Ollama -asiakasyhteensopivuutta varten. Loppukäyttäjät eivät yleensä soita niihin.
 
-### OAuth-ympäristön korjaus _(v3.6.1+)_
+### OAuth ympäristön korjaus _(v3.6.1 +)_
 
 ```bash
 POST /api/system/env/repair
@@ -1797,7 +1639,7 @@ Content-Type: application/json
 }
 ```
 
-Korjaa tietyn palveluntarjoajan puuttuvat tai vioittuneet OAuth-ympäristömuuttujat. Palauttaa:
+Korjaa puuttuvat tai vioittuneet OAuth ympäristömuuttujat tietylle toimittajalle. Palautukset:
 
 ```json
 {
@@ -1813,10 +1655,7 @@ Korjaa tietyn palveluntarjoajan puuttuvat tai vioittuneet OAuth-ympäristömuutt
 GET /api/system/version
 ```
 
-Vain loopback-yhteyksistä käytettävä hallintareitti (ylläpitäjän todennus). Palauttaa käytössä olevan version, viimeisimmän
-julkaistun version ja automaattisen päivityksen tilan. `releaseChannel` ja `channels` ovat lisättyjä
-kenttiä (rail 3.8.54); `channel` säilyttää merkityksensä — käyttöönottomoodi, jota hallintapaneelin päivitysohjelma
-käyttää (`npm`, `source` tai `docker-compose`).
+Vain silmukan hallintareitti (admin auth). Palauttaa käynnissä olevan version, viimeisimmän julkaistun version ja automaattisen päivityksen tilan. `releaseChannel` ja `channels` ovat summauskenttiä (raide 3.8.54); `channel` säilyttää merkityksensä — kojelautapäivityksen käyttämä käyttöönottotila (`npm`, `source` tai `docker-compose`).
 
 ```json
 {
@@ -1832,26 +1671,12 @@ käyttää (`npm`, `source` tai `docker-compose`).
 }
 ```
 
-- `releaseChannel` — käytössä olevan koontiversion npm-kanava: `nightly` versioille `-nightly.*`,
-  `next` muille esijulkaisuille (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` vakaalle versiolle, jonka pääversio on
-  vanhempi kuin `channels.latest`, ja muussa tapauksessa `latest`. Samat säännöt kuin tiedostossa
-  `scripts/release/dist-tag.mjs`, joka valitsee npm-jakelutunnisteen julkaisuhetkellä.
-- `channels` — kunkin jakelutunnisteen julkaistu uusin versio komennon `npm view omniroute dist-tags` kautta
-  (rekisterin HTTP-varmistusmenetelmä), välimuistissa samalla 10 minuutin TTL-arvolla kuin `latest`. `latest` on aina mukana
-  (varmistuksena käytetään ensin kenttää `latest` ja sen jälkeen arvoa `"unavailable"`); `next`, `nightly` ja `lts` näkyvät
-  vain, jos kyseinen jakelutunniste on olemassa. `Cache-Control: no-cache` -pyyntö päivittää molemmat haut.
+- Käynnissä olevan koontiversion `releaseChannel` — npm-kanava: `nightly` `-nightly.*` versioille, `next` muille ennakkojulkaisuille (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` vanhemman majorin vakaalle versiolle kuin `channels.latest`, muuten `latest`. Samat säännöt kuin `scripts/release/dist-tag.mjs`, joka poimii npm dist-tagin julkaisuhetkellä.
+- `channels` — julkaisi jokaisen dist-tunnisteen pään `npm view omniroute dist-tags` stä (rekisterin HTTP varaus), joka on välimuistissa samalla 10 minuutin TTL llä kuin `latest`. `latest` on aina läsnä (putoaa takaisin `latest` kenttään, sitten `"unavailable"`); `next`, `nightly` ja `lts` näkyvät vain, kun kyseinen dist-tunniste on olemassa. `Cache-Control: no-cache` -pyyntö päivittää molemmat haut.
 
-Kun `MANAGED_UPDATE_ROLLBACK_ENABLED` on käytössä, `GET /api/system/version?operationId=<uuid>` palauttaa sen sijaan
-hallinnoidun päivityksen pysyvän tuloksen (hallinnan todennus, `Cache-Control: no-store`; virheellinen tunniste palauttaa
-400:n ja tuntematon tunniste 404:n). `status` on jokin arvoista `running`, `updated`, `rolled-back`,
-`manual-recovery` tai `unsupported`, ja vastauksessa ovat `phase`, kaksi versiota, `runningVersion` sekä
-`manual-recovery`-tilassa `snapshotPath` ja `recovery.steps`. Vastaava `POST` palauttaa `202`-vastauksen sekä kyseisen
-`operationId`:n, kun isäntä kuuluu soveltamisalaan (järjestelmänlaajuinen npm-asennus Linuxissa CLI:n hallinnoiman palvelun
-alla); muussa tapauksessa toiminta säilyy ennallaan. Lisätietoja työnkulusta ja sen rajoituksista on tiedostossa
-`docs/guides/CLI-INTEGRATIONS.md`.
+Kun `MANAGED_UPDATE_ROLLBACK_ENABLED` on päällä, `GET /api/system/version?operationId=<uuid>` palauttaa sen sijaan hallitun päivityksen kestävän tuloksen (management auth, `Cache-Control: no-store`; 400 väärin muotoillulle tunnukselle, 404 tuntemattomalle tunnukselle). `status` on `running`, `updated`, `rolled-back`, `manual-recovery` tai `unsupported`, `phase` kanssa kaksi versiota, `runningVersion`, ja `manual-recovery` lle `snapshotPath` ja `recovery.steps`. Vastaava `POST` vastaa `202` tällä `operationId`, kun isäntä on laajuudessa (globaali npm-asennus Linux :lle CLI-hallitun palvelun alla); muuten käyttäytyy kuten ennenkin. Katso `docs/guides/CLI-INTEGRATIONS.md` virtauksesta ja sen rajoista.
 
-Kanavamalli (`latest` = v3 ennen 4.0 GA -julkaisua, `next` = rc, `nightly` = `develop`-koontiversiot,
-`lts` = v3-korjaukset 4.0 GA -julkaisun jälkeen) kuvataan tiedostossa `docs/ops/RELEASE_STRATEGY.md`.
+Kanavamalli (`latest` = v3 kunnes 4.0 GA, `next` = rc, `nightly` = `develop` koontiversiot, `lts` = v3 korjaustiedostot 4.0 GA jälkeen) on kuvattu `docs/ops/RELEASE_STRATEGY.md` ssä.
 
 ---
 
@@ -1863,37 +1688,21 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transkriboi äänitiedostoja millä tahansa määritetyllä STT-palveluntarjoajalla. Polun
-ensimmäinen osa valitsee natiivin palveluntarjoajan (`openai/…`, `deepgram/…`). Gatewayt, jotka
-julkaisevat uudelleen toisen toimittajan mallin, käyttävät määritettyä tunnistetta
-(`openrouter/deepgram/nova-3`).
+Literoi äänitiedostot millä tahansa määritetyllä STT palveluntarjoajalla. Ensimmäinen polkusegmentti valitsee alkuperäisen tarjoajan (`openai/…`, `deepgram/…`). Yhdyskäytävät, jotka vievät uudelleen toisen toimittajan mallin, käyttävät hyväksyttyä tunnusta (`openrouter/deepgram/nova-3`).
 
-Valitse **Codex Transcribe (OAuth)** **Puheesta tekstiksi** -välilehdellä tai lähetä
-`model=cx/transcribe` (`codex/transcribe` toimii myös). OmniRoute käyttää uudelleen
-olemassa olevaa Codex OAuth -yhteyttä ja lähettää tallenteen ChatGPT:n sisäiseen
-transkriptio-endpointiin.
+Valitse**Codex Transcribe (OAuth)** in** Puhe tekstiksi** -välilehti tai lähetä `model=cx/transcribe` (`codex/transcribe` toimii myös). OmniRoute käyttää uudelleen olemassa olevaa Codex OAuth -yhteyttä ja lähettää tallenteen ChatGPT:n sisäiseen transkription päätepisteeseen.
 
-> **Epävirallinen endpoint.** Tämä ei ole dokumentoitu OpenAI API. Ääni lähetetään
-> OpenAI:lle Codex OAuth -tilin kautta (yhteyden määritetyn välityspalvelimen kautta), ja
-> endpoint voi muuttua tai lakata toimimasta ilman erillistä ilmoitusta. Se otetaan käyttöön
-> vain mallin perusteella: `cx/transcribe`-mallia ei koskaan valita automaattisesti. Käytä sitä
-> vain sellaiseen ääneen, jonka lähettämiseen OpenAI:lle sinulla on oikeus.
+> **Epävirallinen päätepiste.** Tämä ei ole dokumentoitu OpenAI API. Ääni lähetetään OpenAI hen Codex OAuth -tilin alla (yhteyden määritetyn välityspalvelimen kautta), ja päätepiste voi muuttua tai lakata toimimasta ilman erillistä ilmoitusta. Se on valittavissa vain mallin mukaan: `cx/transcribe` ei ole koskaan valittu automaattisesti. Käytä sitä vain äänelle, jonka olet valtuutettu lähettämään OpenAI.
 
-Tämä malli hyväksyy enintään 25 MiB:n ja 120 sekunnin pituisen multipart-`file`-tiedoston. Valinnainen
-`response_format` on joko `json` (oletus, sisältää `text`-kentän) tai `text`. Kieltä,
-kehotteita, aikaleimoja ja tekstitysmuotoja ei tueta. FFmpeg muuntaa äänen paikallisesti mono-
-muotoon ja 16 kHz:n PCM16 WAV -muotoon. FFmpeg-ohjelman on oltava `PATH`-muuttujassa: Dockerin
-oletuslevykuva ei sisällä sitä, joten rakenna levykuva komennolla
-`--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Ilman FFmpeg-ohjelmaa pyyntö epäonnistuu
-vastauksella 503.
+Tämä malli hyväksyy moniosaisen `file` jopa 25 MiB ja 120 sekuntia. Valinnainen `response_format` on `json` (oletus, `text` kentällä) tai `text`. Kieltä, kehotteita, aikaleimoja ja tekstitysmuotoja ei tueta. FFmpeg muuntaa äänen paikallisesti monoksi 16 kHz PCM16 WAV. FFmpeg on oltava `PATH`: oletusarvoinen Docker kuva ei sisällä sitä, joten rakenna komennolla `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Ilman FFmpeg ta pyyntö epäonnistuu 503:lla.
 
-**Pyyntö:**
+**Pyytää:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Vastaus:**
@@ -1901,26 +1710,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Esimerkkejä mallitunnisteista:** `openai/whisper-1` (edellyttää OpenAI-avainta),
-`openrouter/deepgram/nova-3` (edellyttää OpenRouter-avainta),
-`deepgram/nova-3` (edellyttää natiivia Deepgram-avainta). Pelkkä
-`deepgram/nova-3`-pyyntö **ei** käytä OpenRouteria.
+**Esimerkki mallin tunnuksista:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Etuliite valitsee palveluntarjoajan. Kun kyseisellä palveluntarjoajalla ei ole avainta, pyyntö menee ensimmäiselle yhdistetylle tarjoajalle, joka listaa saman mallin ja jota API avaimesi ei estä, joten `deepgram/nova-3` kulkee OpenRouter kautta, jos vain OpenRouter on avain. Mukautetun palveluntarjoajan ääni jää kyseiselle palveluntarjoajalle.
 
 **Tuetut muodot:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** tiedostomuotoinen transkriptio Gemini Liven
-WebSocket-yhteyden kautta (edellyttää Gemini API -avainta). Lähetys muunnetaan 16 kHz:n mono-PCM-muotoon
-`ffmpeg`-ohjelmalla (ohjelman on oltava `PATH`-muuttujassa, paitsi jos tiedosto on jo 16 kHz:n mono-PCM-WAV),
-striimataan istuntoon ja viimeistelty teksti palautetaan muodossa `{ "text": "..." }`. Valinnaiset
-`language`- ja `prompt`-lomakekentät välitetään edelleen. Rajat: yli 25 MiB:n lähetykset tai yli 10 minuuttia
-pitkät dekoodatut äänitiedostot palauttavat vastauksen `413`; yli 60 sekuntia kestävä muunnos lopetetaan ja
-palautetaan vastaus `504`. API-avain lähetetään vain `x-goog-api-key`-otsakkeessa, ei koskaan WebSocket-URL-osoitteessa.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** käytä `json` -muotoa `gpt-transcribe` kanssa. Se vaatii toistuvia `languages[]` ja `keywords[]` -muotokenttiä; yksi `language` välitetään edelleen nimellä `languages[]`. Käytä aikaleimoille `verbose_json`, `srt` tai `vtt` `whisper-1`, joka OpenAI sammuu 2027-02-26 yhdessä `/v1/audio/translations` kanssa.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** tiedostomuotoinen transkriptio Gemini Live WebSocket kautta (vaatii Gemini API -näppäimen). Lataus muunnetaan 16 kHz mono PCM ksi `ffmpeg` llä (täytyy olla päällä `PATH`, ellei tiedosto ole jo 16 kHz mono PCM WAV), suoratoistetaan istuntoon ja viimeistelty teksti palautetaan muodossa `{ "text": "..." }`. Valinnaiset `language` ja `prompt` -lomakekentät välitetään edelleen. Rajoitukset: lataukset yli 25 MiB tai dekoodattu ääni yli 10 minuuttia vastaus `413`; yli 60 sekuntia kestävä muunnos lopetetaan ja vastaa `504`. API -näppäin lähetetään vain `x-goog-api-key` otsikossa, ei koskaan WebSocket URL-kentässä.
 
 ---
 
@@ -2003,10 +1803,10 @@ GET /api/telemetry/summary
 ## Budjetti
 
 ```bash
-# Hae kaikkien API-avainten budjettitila
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Aseta budjetti tai päivitä sitä
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -2020,7 +1820,9 @@ Content-Type: application/json
 }
 ```
 
-> **Skeemahuomautukset** (`setBudgetSchema`): `apiKeyId` on pakollinen; vähintään yhden kentistä `dailyLimitUsd`, `weeklyLimitUsd` tai `monthlyLimitUsd` on oltava suurempi kuin nolla. Valinnaiset kentät: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Vanhan muodon `{keyId, limit, period}` käyttö palauttaa virheen `400 Bad Request`.
+> **Kaavion muistiinpanot** (`setBudgetSchema`): `apiKeyId` vaaditaan; vähintään yhden arvoista `dailyLimitUsd`, `weeklyLimitUsd` tai `monthlyLimitUsd` on oltava suurempi kuin nolla. Valinnaiset kentät: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Vanha `{keyId, limit, period}` muoto palauttaa `400 Bad Request`.
+
+<!-- -->
 
 > Jokainen nollan yläpuolella oleva raja on voimassa oman ajanjaksonsa aikana (päivä, maanantaista alkava viikko, kalenterikuukausi; UTC, siirretty `resetTime`:llä). `resetInterval` valitsee ajanjakson, jota yhteenveto ja varoitusraportti koskevat. Päälle pätee edelleen yksi vanhempi sääntö: kun `resetInterval` on `weekly` tai `monthly` ja kyseisen jakson raja on nolla, `dailyLimitUsd` tarkistetaan myös koko jakson kulutukseen. Hylätyn pyynnön `Retry-After` on sen hylkäävän rajan nollaus; kun useat tekevät, uusin.
 
@@ -2146,24 +1948,24 @@ curl -X POST http://localhost:20128/api/v1/agents/tasks \
 
 ---
 
-## Hallinnan välityspalvelimet
+## Hallintovälityspalvelimet
 
-Lähtevät HTTP(S)/SOCKS-välityspalvelimet, jotka voidaan määrittää palveluntarjoajille, tileille tai yleisesti.
+Lähtevät HTTP(S)/SOCKS -välityspalvelimet, jotka voidaan määrittää palveluntarjoajille, tileille tai maailmanlaajuisesti.
 
-| Method | Path                                         | Description                                                                                                                                                                                 |
-| ------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/management/proxies`                 | Luettele välityspalvelimet (parametrilla `?id=` palautetaan yksi; parametreilla `?id=&where_used=1` palautetaan määritysgraafi)                                                             |
-| POST   | `/api/v1/management/proxies`                 | Luo välityspalvelin — runko validoidaan `createProxyRegistrySchema`-skeemalla                                                                                                               |
-| PATCH  | `/api/v1/management/proxies`                 | Päivitä välityspalvelin — runko validoidaan `updateProxyRegistrySchema`-skeemalla (vaatii `id`-parametrin)                                                                                  |
-| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Poista välityspalvelin (käytä `force=1`-parametria määritysten irrottamiseen)                                                                                                               |
-| GET    | `/api/v1/management/proxies/assignments`     | Luettele määritykset — suodatettavissa parametrien `proxy_id`, `scope`, `scope_id` perusteella; välitä `resolve_connection_id=<id>` aktiivisen välityspalvelimen selvittämiseksi yhteydelle |
-| PUT    | `/api/v1/management/proxies/assignments`     | Määritä — runko validoidaan `proxyAssignmentSchema`-skeemalla (`{scope, scopeId?, proxyId?}`). Tyhjentää välittäjän välimuistin                                                             |
-| PUT    | `/api/v1/management/proxies/bulk-assign`     | Määritä joukkona — runko validoidaan `bulkProxyAssignmentSchema`-skeemalla (`{scope, scopeIds[], proxyId?}`)                                                                                |
-| GET    | `/api/v1/management/proxies/health?hours=24` | Välityspalvelinten koontikunto (onnistumis-/virhemäärät, viive) ajanjaksolta                                                                                                                |
+| Menetelmä | Polku                                        | Kuvaus                                                                                                                                                     |
+| --------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET       | `/api/v1/management/proxies`                 | Listaa välityspalvelimet ( `?id=` palauttaa yhden; `?id=&where_used=1` palauttaa määrityskaavion)                                                          |
+| POST      | `/api/v1/management/proxies`                 | Luo välityspalvelimen — -runko, jonka `createProxyRegistrySchema` on vahvistanut                                                                           |
+| PATCH     | `/api/v1/management/proxies`                 | Päivitä `updateProxyRegistrySchema` vahvistama välityspalvelimen — runko (vaatii `id` n)                                                                   |
+| DELETE    | `/api/v1/management/proxies?id=...&force=1`  | Poista välityspalvelin (irrota tehtävät `force=1` )                                                                                                        |
+| GET       | `/api/v1/management/proxies/assignments`     | Lista tehtävät — suodatettavissa `proxy_id`, `scope`, `scope_id`; välitä `resolve_connection_id=<id>` ratkaistaksesi yhteyden aktiivisen välityspalvelimen |
+| PUT       | `/api/v1/management/proxies/assignments`     | Määritä — runko, jonka `proxyAssignmentSchema` vahvistaa (`{scope, scopeId?, proxyId?}`). Tyhjentää lähettäjän välimuistin                                 |
+| PUT       | `/api/v1/management/proxies/bulk-assign`     | Joukkomääritä — -runko `bulkProxyAssignmentSchema` :n vahvistama (`{scope, scopeIds[], proxyId?}`)                                                         |
+| GET       | `/api/v1/management/proxies/health?hours=24` | Välityspalvelimen kunto (success/fail -määrät, latenssi) ikkunan aikana                                                                                    |
 
-**Todennus:** hallintaistunto tai API-avain vaaditaan jokaisella reitillä (`requireManagementAuth`).
+**Todennus:** hallinta session/API -näppäin jokaisella reitillä (`requireManagementAuth`).
 
-> Tehtäväkuvauksessa mainitut `POST /api/v1/management/proxies/[id]/assignments`- ja `POST /api/v1/management/proxies/[id]/health`-reitit tarjotaan yllä näytettyjen litteiden `/assignments`- ja `/health`-reittien kautta — koodikannassa ei ole tunnistekohtaisia alireittejä.
+> Tunnuskohtaisia alireittejä ei ole. Käytä yllä olevia tasaisia `/assignments` ja `/health` -reittejä.
 
 ---
 
@@ -2204,22 +2006,21 @@ Täydellinen käsitteellinen viite ja katkaisimen oletusarvot: katso [`CLAUDE.md
 
 ## Taidot
 
-Taitokehys OmniRouten laajentamiseen mukautetuilla suoritettavilla käsittelijöillä sekä markkinapaikkaintegraatioilla.
+Taitokehys OmniRoute laajentamiseen mukautetuilla suoritettavilla käsittelijöillä sekä markkinapaikkaintegraatioilla.
 
-| Menetelmä | Polku                             | Kuvaus                                                                                                                                 |
-| --------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| GET       | `/api/skills`                     | Luettele asennetut taidot — suodatettavissa parametreilla `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, sivutettu |
-| GET       | `/api/skills/[id]`                | Nouda yksi taito                                                                                                                       |
-| PUT       | `/api/skills/[id]`                | Päivitä taito (nimi, kuvaus, tila, skeema, käsittelijä, tunnisteet)                                                                    |
-| DELETE    | `/api/skills/[id]`                | Poista taito                                                                                                                           |
-| POST      | `/api/skills/install`             | Asenna taito raakamanifestista — runko: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}`                 |
-| GET       | `/api/skills/executions`          | Luettele viimeisimmät taitojen suoritukset (syötteitä, tulosteita ja kestoa sisältävä tarkastuspolku)                                  |
-| GET       | `/api/skills/marketplace?q=...`   | Hae SkillsMP-markkinapaikan haku- ja suosittujen kohteiden luettelosta (edellyttää `skillsmpApiKey`-asetusta)                          |
-| POST      | `/api/skills/marketplace/install` | Asenna taito tunnisteen perusteella SkillsMP:stä                                                                                       |
-| GET       | `/api/skills/skillssh?q=&limit=`  | Hae skills.sh-rekisteristä                                                                                                             |
-| POST      | `/api/skills/skillssh/install`    | Asenna taito tunnisteen perusteella skills.sh:stä                                                                                      |
+| Menetelmä | Polku                             | Kuvaus                                                                                                                |
+| --------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| GET       | `/api/skills`                     | Lista asennetut taidot — suodatettavissa `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, sivutettu |
+| PUT       | `/api/skills/[id]`                | Ota taito käyttöön tai poista se käytöstä tai aseta sen tila (`enabled`, `mode`)                                      |
+| DELETE    | `/api/skills/[id]`                | Poista taito                                                                                                          |
+| POST      | `/api/skills/install`             | Asenna taito raakaluettelosta — : `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}`      |
+| GET       | `/api/skills/executions`          | Listaa viimeaikaiset taitojen suoritukset (kirjausketju inputs/outputs/duration:lla)                                  |
+| GET       | `/api/skills/marketplace?q=...`   | Search/popular lista SkillsMP -markkinapaikalta (vaatii `skillsmpApiKey` asetuksen)                                   |
+| POST      | `/api/skills/marketplace/install` | Asenna taito id:llä SkillsMP                                                                                          |
+| GET       | `/api/skills/skillssh?q=&limit=`  | Etsi skills.sh -rekisteristä                                                                                          |
+| POST      | `/api/skills/skillssh/install`    | Asenna taito id:llä skills.sh                                                                                         |
 
-**Todennus:** hallintaistunto/API-avain. Markkinapaikan hakureitit hyväksyvät joko hallinnan todennuksen tai Bearer API -avaimen (`isAuthenticated`).
+**Todennus:** hallinta session/API avain. Marketplace-hakureitit hyväksyvät joko hallinnan todennuksen tai Bearer API -avaimen (`isAuthenticated`).
 
 ---
 
@@ -2316,22 +2117,22 @@ Palauttaa julkisen A2A-agenttikortin (nimen, kuvauksen, ominaisuudet, taitoluett
 
 ---
 
-## Pilvipalvelu, evaluaatiot ja arviointi
+## Pilvi, Evals & Assess
 
 | Menetelmä | Polku | Kuvaus |
 | ------ | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| POST | `/api/cloud/auth` | Vahvistaa Bearer-avaimen ja palauttaa pilvisynkronointiasiakkaiden käyttöön peitetyt palveluntarjoajayhteydet sekä mallialiaset |
-| POST | `/api/cloud/credentials/update` | Päivittää pilvisynkronoidun palveluntarjoajan salatut tunnistetiedot |
-| POST | `/api/cloud/model/resolve` | Selvittää loogisen mallitunnisteen konkreettiseksi palveluntarjoajaksi ja malliksi paikallisen reititystaulukon avulla |
-| GET | `/api/cloud/models/alias` | Luettelee pilvisynkronoinnissa käytettävät mallialiaset |
-| GET | `/api/assess` | Lukee uusimmat arviointiluokitukset (palveluntarjoajakohtaisesti/mallikohtaisesti) |
-| POST | `/api/assess` | Suorittaa arvioinnin — runko: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
-| GET | `/api/evals` | Luettelee sisäänrakennetut evaluaatiosarjat ja viimeisimmät suoritukset |
-| POST | `/api/evals` | Käynnistää evaluaatiosuorituksen |
-| POST | `/api/evals/suites` | Luo mukautetun evaluaatiosarjan — runko validoidaan kohteella `evalSuiteSaveSchema` |
-| GET | `/api/evals/suites/[id]` | Hakee mukautetun evaluaatiosarjan |
+| POST | `/api/cloud/auth` | Vahvista verkkoavain ja palauta peitetyt palveluntarjoajan yhteydet + mallin aliakset pilvisynkronointiasiakkaille |
+| PUT | `/api/cloud/credentials/update` | Päivitä pilvisynkronoidun palveluntarjoajan salatut tunnistetiedot |
+| POST | `/api/cloud/model/resolve` | Ratkaise loogisen mallin tunnus konkreettiselle provider/model :lle käyttämällä paikallista reititystaulukkoa |
+| GET | `/api/cloud/models/alias` | Listaa mallien aliakset pilvisynkronoinnille alttiiksi |
+| GET | `/api/assess` | Lue viimeisimmät arviointiluokitukset (per-provider/model) |
+| POST | `/api/assess` | Suorita arviointi — body: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
+| GET | `/api/evals` | Listaa sisäänrakennetut eval suites + viimeisimmät ajot |
+| POST | `/api/evals` | Käynnistä eval-ajo |
+| POST | `/api/evals/suites` | Luo mukautettu eval suite — -runko, jonka `evalSuiteSaveSchema` on vahvistanut |
+| GET | `/api/evals/suites/[id]` | Hae mukautettu eval-sarja |
 
-**Todennus:** `/api/cloud/auth` vahvistaa Bearer-avaimen suoraan ja palauttaa kunkin yhteyden peitetyn avaimen sekä `projectId`-tunnisteen vain avaimelle, jolla on `manage`- tai `admin`-laajuus; muut `/api/cloud/*`-, `/api/evals/*`- ja `/api/assess`-reitit edellyttävät hallintaistuntoa tai hallinnan API-avainta. `/api/assess` POST käyttää `validateBody`-funktiota erottelevan unionin scope-skeeman kanssa.
+**Todennus:** `/api/cloud/auth` vahvistaa siirtotieavaimen suoraan ja palauttaa kunkin yhteyden maskatun avaimen ja `projectId` :n vain avaimelle, jonka laajuus on `manage` / `admin` ; muut `/api/cloud/*`, `/api/evals/*` ja `/api/assess` -reitit vaativat hallinta- session/API -avaimen. `/api/assess` POST käyttää `validateBody` ta erotetun liiton laajuuden skeeman kanssa.
 
 ---
 
@@ -2490,41 +2291,39 @@ Vain järjestelmänvalvojille tarkoitetut päätepisteet toiminnan hallintaa var
 
 ---
 
-## CLI-työkalujen hallinta
+## CLI Tools Management
 
-Hallitse CLI-työkaluja, jotka integroituvat OmniRouteen (antigravity, commandCode,
-devin-cli jne.). Katso [palveluntarjoajien viite](./PROVIDER_REFERENCE.md) täydellistä luetteloa varten.
+Hallitse CLI työkaluja, jotka integroituvat OmniRoute (antigravitaatio, commandCode, devin-cli jne.). Katso täydellinen luettelo [palveluntarjoajan viitteestä](./PROVIDER_REFERENCE.md).
 
-| Menetelmä | Polku                                   | Kuvaus                                                                                                                                                                     |
-| --------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET       | `/api/cli-tools/all-statuses`           | Kaikkien CLI-työkalujen tila (asennettu, versio, viimeksi nähty)                                                                                                           |
-| GET       | `/api/cli-tools/status`                 | Yhden CLI-työkalun tilan tiedot (`?tool=`-kysely)                                                                                                                          |
-| POST      | `/api/cli-tools/apply`                  | Kirjoita työkalun luotu määritys (`dryRun` esikatselee; `422` + `containerEphemeralTarget`, kun käytössä on säilö; `migration` ilmoittaa vanhasta Codex YAML -tiedostosta) |
-| GET       | `/api/cli-tools/backups`                | Luettele CLI-työkalujen määritysten varmuuskopiot                                                                                                                          |
-| POST      | `/api/cli-tools/backups`                | Luo varmuuskopio kaikista CLI-työkalujen määrityksistä                                                                                                                     |
-| POST      | `/api/cli-tools/backups`                | Palauta: sama päätepiste palauttaa kyseisen varmuuskopion, kun rungossa on `{tool, backupId}`                                                                              |
-| GET       | `/api/cli-tools/antigravity-mitm`       | Antigravity MITM -välityspalvelimen tila (CLI-työkalu "antigravity-mitm")                                                                                                  |
-| POST      | `/api/cli-tools/antigravity-mitm/alias` | Määritä antigravity-mitm-aliakset                                                                                                                                          |
+| Menetelmä | Polku                                   | Kuvaus                                                                                                                                           |
+| --------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET       | `/api/cli-tools/all-statuses`           | Kaikkien CLI -työkalujen tila (asennettu, versio, viimeksi nähty)                                                                                |
+| GET       | `/api/cli-tools/status`                 | Yhden CLI työkalun tilatiedot (`?tool=` -kysely)                                                                                                 |
+| POST      | `/api/cli-tools/apply`                  | Kirjoita työkalun luoma konfiguraatio (`dryRun` esikatselut; `422` + `containerEphemeralTarget` säiliössä; `migration` toteaa vanhan Codex YAML) |
+| GET       | `/api/cli-tools/backups`                | Luettelo CLI työkalun asetusten varmuuskopiot                                                                                                    |
+| POST      | `/api/cli-tools/backups`                | Luo varmuuskopio kaikista CLI työkalukokoonpanoista                                                                                              |
+| POST      | `/api/cli-tools/backups`                | Palauta: sama päätepiste, jossa rungossa on `{tool, backupId}` palauttaa kyseisen varmuuskopion                                                  |
+| GET       | `/api/cli-tools/antigravity-mitm`       | Antigravity MITM -välityspalvelimen tila ("antigravity-mitm" CLI työkalu)                                                                        |
+| GET       | `/api/cli-tools/antigravity-mitm/alias` | Luettele antigravity-mitm-aliakset (`?tool=` rajoittaa ne yhteen työkaluun)                                                                      |
+| PUT       | `/api/cli-tools/antigravity-mitm/alias` | Määritä antigravity-mitm-aliakset                                                                                                                |
 
-**Todennus:** Edellyttää hallintaistuntoa.
+**Todennus:** Vaatii hallintaistunnon.
 
 ---
 
-## Agenttien taidot
+## Agenttitaidot
 
-Hallitse tekoälyagenttien taitoja (samankaltaisia kuin OpenAI:n mukautetut GPT:t, mutta agenteille tarkoitettuja).
+Luettelo `SKILL.md` - tiedostoista , jotka opettavat ulkoisille agenteille käyttämään OmniRoute: n REST API ja CLI. Luettelo on vain luku -tilassa API n kautta: et voi luoda, muokata tai poistaa taitoa täällä. Katso OmniRoute sisällä käyvät taidot [kohdasta Taidot](#skills). Opas: [Agent Skills Catalog](../frameworks/AGENT-SKILLS.md).
 
-| Menetelmä | Polku                        | Kuvaus                                                                                    |
-| --------- | ---------------------------- | ----------------------------------------------------------------------------------------- |
-| GET       | `/api/agent-skills`          | Luettele kaikki agenttien taidot (sisäänrakennetut + mukautetut)                          |
-| GET       | `/api/agent-skills/[id]`     | Hae tietyn agentin taito                                                                  |
-| POST      | `/api/agent-skills`          | Luo mukautettu agentin taito — runko: `{name, description, prompt, model?, temperature?}` |
-| PUT       | `/api/agent-skills/[id]`     | Päivitä mukautettua agentin taitoa                                                        |
-| DELETE    | `/api/agent-skills/[id]`     | Poista mukautettu agentin taito                                                           |
-| GET       | `/api/agent-skills/[id]/raw` | Hae raaka kehote + metatiedot (ei suoritusta)                                             |
-| POST      | `/api/agent-skills/generate` | Luo uusi taito tekoälyn avulla luonnolliskielisestä kuvauksesta                           |
+| Menetelmä | Polku                        | Kuvaus                                                                                                                                                                                                                                                                           |
+| --------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET       | `/api/agent-skills`          | Listaa luettelo. Suodattimet: `?category=api\|cli\|config`, `?area=`                                                                                                                                                                                                             |
+| GET       | `/api/agent-skills/[id]`     | Yhden taidon metatiedot                                                                                                                                                                                                                                                          |
+| GET       | `/api/agent-skills/[id]/raw` | Taito on `SKILL.md` kuin `text/markdown`                                                                                                                                                                                                                                         |
+| GET       | `/api/agent-skills/coverage` | Kuinka monella katalogitaidolla on `SKILL.md` tiedosto tällä palvelimella                                                                                                                                                                                                        |
+| POST      | `/api/agent-skills/generate` | Luo `SKILL.md` -tiedostot uudelleen. Runko: `{dryRun?, prune?, onlyIds?}`. `dryRun` oletuksena on `true`; `prune: true` ja `dryRun: false` poistaa tuloshakemistosta kaikki kansiot, joiden nimi ei ole luettelo ID, joko `SKILL.md` kanssa tai ilman; `onlyIds` ei rajoita sitä |
 
-**Todennus:** Edellyttää hallintaistuntoa tai hallinnan piiriin kuuluvaa API-avainta.
+**Todennus:** Hallintaistunto, hallinnan laajuinen API -avain tai CLI käyttöoikeustunnus. Kun kojelautaan kirjautuminen on pois päältä, neljä GET -reittiä ovat avoinna. `generate` vaatii sitä aina.
 
 ---
 
@@ -2547,38 +2346,40 @@ Hallitse semanttista välimuistia ja päättelyvälimuistia.
 
 ## Muistijärjestelmä
 
-Hallitse pysyvää muistia (FTS5 + vektoriupotukset).
+Hallitse pysyvää muistia (FTS5 + vektori upotukset).
 
-| Menetelmä | Polku              | Kuvaus                                                                          |
-| --------- | ------------------ | ------------------------------------------------------------------------------- |
-| GET       | `/api/memory`      | Luettele muistimerkinnät (suodata laajuuden, tyypin ja hakukyselyn perusteella) |
-| POST      | `/api/memory`      | Luo uusi muistimerkintä — runko: `{scope, type, content, metadata?}`            |
-| GET       | `/api/memory/[id]` | Hae tietty muistimerkintä                                                       |
-| PUT       | `/api/memory/[id]` | Päivitä muistimerkintä                                                          |
-| DELETE    | `/api/memory/[id]` | Poista muistimerkintä                                                           |
-| GET       | `/api/memory?q=`   | Hae muistista (FTS5 + vektori) — tilastot sisältyvät samaan vastaukseen         |
+| Menetelmä | Polku              | Kuvaus                                                                 |
+| --------- | ------------------ | ---------------------------------------------------------------------- |
+| GET       | `/api/memory`      | Listaa muistimerkinnät (suodata laajuuden, tyypin, hakukyselyn mukaan) |
+| POST      | `/api/memory`      | Luo uusi muistimerkintä — body: `{scope, type, content, metadata?}`    |
+| GET       | `/api/memory/[id]` | Hanki tietty muistipaikka                                              |
+| PUT       | `/api/memory/[id]` | Päivitä muistimerkintä                                                 |
+| DELETE    | `/api/memory/[id]` | Poista muistimerkintä                                                  |
+| GET       | `/api/memory?q=`   | Hakumuistin (FTS5 + vector) — tilastot sisältyvät samaan vastaukseen   |
 
-**Todennus:** Edellyttää hallintaistuntoa tai hallinnan laajuista API-avainta.
+**Todennus:** Edellyttää hallintaistuntoa tai hallintalaajuista API avainta.
 
 ---
 
-## Webhookit
+<a id="webhooks-1"></a>
 
-Hallitse tapahtumien webhook-tilauksia.
+## Webhook-tilaukset ja -toimitukset
 
-| Menetelmä | Polku                           | Kuvaus                                                                       |
-| --------- | ------------------------------- | ---------------------------------------------------------------------------- |
-| GET       | `/api/webhooks`                 | Luettele kaikki webhook-tilaukset                                            |
-| POST      | `/api/webhooks`                 | Luo webhook-tilaus — runko: `{url, events[], secret?, active?}`              |
-| GET       | `/api/webhooks/[id]`            | Hae tietty webhook-tilaus                                                    |
-| PUT       | `/api/webhooks/[id]`            | Päivitä webhook-tilaus                                                       |
-| DELETE    | `/api/webhooks/[id]`            | Poista webhook-tilaus                                                        |
-| GET       | `/api/webhooks/[id]/deliveries` | Luettele webhookin toimitushistoria (onnistumisten ja epäonnistumisten loki) |
-| POST      | `/api/webhooks/[id]/test`       | Lähetä testitapahtuma webhookiin                                             |
+Hallinnoi tapahtumien webhook-tilauksia.
 
-**Todennus:** Edellyttää hallintaistuntoa.
+| Menetelmä | Polku                           | Kuvaus                                                         |
+| --------- | ------------------------------- | -------------------------------------------------------------- |
+| GET       | `/api/webhooks`                 | Luettele kaikki webhook-tilaukset                              |
+| POST      | `/api/webhooks`                 | Luo webhook-tilaus — body: `{url, events[], secret?, active?}` |
+| GET       | `/api/webhooks/[id]`            | Hanki tietty webhook-tilaus                                    |
+| PUT       | `/api/webhooks/[id]`            | Päivitä webhook-tilaus                                         |
+| DELETE    | `/api/webhooks/[id]`            | Webhook-tilauksen poistaminen                                  |
+| GET       | `/api/webhooks/[id]/deliveries` | Luettelo webhookin toimitushistoriasta (success/failure log)   |
+| POST      | `/api/webhooks/[id]/test`       | Lähetä testitapahtuma webhookiin                               |
 
-Katso [Webhook-kehys](../frameworks/WEBHOOKS.md) täydellistä tapahtumatyyppien luetteloa varten.
+**Todennus:** Vaatii hallintaistunnon.
+
+Katso [Webhooks Framework](../frameworks/WEBHOOKS.md) kaikista tapahtumatyypeistä.
 
 ---
 

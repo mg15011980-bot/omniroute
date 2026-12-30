@@ -85,23 +85,25 @@ A generátor újrageneráláskor megőrzi a `<!-- skill:custom-start -->` és `<
 
 ---
 
-## REST API-felderítés
+## REST API Discovery
 
-| Végpont                      | Metódus | Leírás                                                                     | Hitelesítés |
-| :--------------------------- | :------ | :------------------------------------------------------------------------- | :---------- |
-| `/api/agent-skills`          | GET     | Katalógus listázása (opcionális: `?category=api\|cli\|config&area=<area>`) | nincs       |
-| `/api/agent-skills/{id}`     | GET     | Egy készség metaadatainak lekérése                                         | nincs       |
-| `/api/agent-skills/{id}/raw` | GET     | A SKILL.md lekérése `text/markdown` formátumban                            | nincs       |
-| `/api/agent-skills/coverage` | GET     | Lefedettségi statisztikák (hány SKILL.md fájl létezik)                     | nincs       |
-| `/api/agent-skills/generate` | POST    | A generátor elindítása (dryRun/prune/onlyIds)                              | felügyeleti |
+| Végpont                      | Módszer | Leírás                                                               | Auth        |
+| :--------------------------- | :------ | :------------------------------------------------------------------- | :---------- |
+| `/api/agent-skills`          | GET     | Listakatalógus (opcionális `?category=api\|cli\|config&area=<area>`) | menedzsment |
+| `/api/agent-skills/{id}`     | GET     | Szerezzen be egyetlen készség metaadatait                            | menedzsment |
+| `/api/agent-skills/{id}/raw` | GET     | SKILL.md lekérése `text/markdown` ként                               | menedzsment |
+| `/api/agent-skills/coverage` | GET     | Lefedettségi statisztikák (hány SKILL.md fájl létezik)               | menedzsment |
+| `/api/agent-skills/generate` | POST    | Trigger generátor (dryRun/prune/onlyIds)                             | menedzsment |
 
-Példa — az összes API-készség listázása:
+Ha a műszerfali bejelentkezés ki van kapcsolva, a négy GET útvonal nyitva van, és `generate` továbbra is hitelesítést igényel. Ha a bejelentkezés be van kapcsolva, adja hozzá `-H "Authorization: Bearer YOUR_KEY"` az útmutatóban szereplő `GET /api/agent-skills` példákhoz egy API kulccsal, amely `manage` hatókörrel rendelkezik. A GitHub példának nincs szüksége kulcsra.
+
+Példa — felsorolja az összes API készséget:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Példa — egyetlen SKILL.md lekérése:
+Példa — egyetlen SKILL.md lekérésére:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ A protokoll részleteit lásd az [A2A-SERVER.md](./A2A-SERVER.md) dokumentumban.
 
 ### API készségek (23)
 
-| ID                     | Terület           | Belépési pont                            |
-| :--------------------- | :---------------- | :--------------------------------------- |
-| `omni-auth`            | auth              | Auth + munkamenet-kezelés                |
-| `omni-providers`       | szolgáltatók      | Szolgáltatói kapcsolatkezelés            |
-| `omni-models`          | modellek          | Modellkatalógus és képességek            |
-| `omni-combos-routing`  | combos-routing    | Kombinált útválasztási stratégiák        |
-| `omni-api-keys`        | api-kulcsok       | API kulcskezelés                         |
-| `omni-usage-logs`      | használati naplók | Használati és költségnaplók              |
-| `omni-budget`          | költségvetés      | Költségvetési őrök                       |
-| `omni-settings`        | beállításokat     | Globális beállítások                     |
-| `omni-proxies`         | proxyk            | Proxy pool kezelése                      |
-| `omni-cache`           | gyorsítótár       | Szemantikus + prompt gyorsítótár         |
-| `omni-compression`     | tömörítés         | Kontextus-kompressziós motorok           |
-| `omni-context-rtk`     | kontextus-rtk     | RTK tömörítés                            |
-| `omni-resilience`      | rugalmasság       | Megszakítók + cooldowns                  |
-| `omni-cli-tools`       | kli-szerszámok    | CLI tools REST proxy                     |
-| `omni-tunnels`         | alagutak          | Alagútkezelés                            |
-| `omni-sync-cloud`      | szinkronfelhő     | Felhő szinkronizálás                     |
-| `omni-db-backups`      | db-backups        | Adatbázis biztonsági mentések            |
-| `omni-webhooks`        | webhookok         | Webhook esemény diszpécsere              |
-| `omni-mcp`             | mcp               | MCP szerver (110 szerszám, 3 transzport) |
-| `omni-agents-a2a`      | agents-a2a        | A2A ügynöki protokoll                    |
-| `omni-version-manager` | verziókezelő      | Verzió- és frissítéskezelés              |
-| `omni-inference`       | következtetés     | Közvetlen következtetés / befejezések    |
+| ID                     | Terület           | Belépési pont                             |
+| :--------------------- | :---------------- | :---------------------------------------- |
+| `omni-auth`            | auth              | Auth + munkamenet-kezelés                 |
+| `omni-providers`       | szolgáltatók      | Szolgáltatói kapcsolatkezelés             |
+| `omni-models`          | modellek          | Modellkatalógus és képességek             |
+| `omni-combos-routing`  | combos-routing    | Kombinált útválasztási stratégiák         |
+| `omni-api-keys`        | api-kulcsok       | API kulcskezelés                          |
+| `omni-usage-logs`      | használati naplók | Használati és költségnaplók               |
+| `omni-budget`          | költségvetés      | Költségvetési őrök                        |
+| `omni-settings`        | beállításokat     | Globális beállítások                      |
+| `omni-proxies`         | proxyk            | Proxy pool kezelése                       |
+| `omni-cache`           | gyorsítótár       | Szemantikus + prompt gyorsítótár          |
+| `omni-compression`     | tömörítés         | Kontextus-kompressziós motorok            |
+| `omni-context-rtk`     | kontextus-rtk     | RTK tömörítés                             |
+| `omni-resilience`      | rugalmasság       | Megszakítók + cooldowns                   |
+| `omni-cli-tools`       | kli-szerszámok    | CLI tools REST proxy                      |
+| `omni-tunnels`         | alagutak          | Alagútkezelés                             |
+| `omni-sync-cloud`      | szinkronfelhő     | Felhő szinkronizálás                      |
+| `omni-db-backups`      | db-backups        | Adatbázis biztonsági mentések             |
+| `omni-webhooks`        | webhookok         | Webhook esemény diszpécsere               |
+| `omni-mcp`             | mcp               | MCP szerver (stdio, SSE, HTTP adatfolyam) |
+| `omni-agents-a2a`      | agents-a2a        | A2A ügynöki protokoll                     |
+| `omni-version-manager` | verziókezelő      | Verzió- és frissítéskezelés               |
+| `omni-inference`       | következtetés     | Közvetlen következtetés / befejezések     |
 
 ### CLI készségek (21)
 
@@ -212,10 +214,10 @@ A protokoll részleteit lásd az [A2A-SERVER.md](./A2A-SERVER.md) dokumentumban.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Felfedezés MCP segítségével
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

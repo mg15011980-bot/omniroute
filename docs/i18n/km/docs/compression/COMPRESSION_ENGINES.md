@@ -41,33 +41,27 @@
 
 កញ្ចប់នេះដោះស្រាយវិសាលភាពម៉ូដែល និងទម្រង់ផ្ទាល់ខ្លួនរបស់វាពីការកំណត់រចនាសម្ព័ន្ធបរិស្ថានរបស់វា។ OmniRoute មិនដែលផ្ទេរការសម្រេចចិត្តទេ៖ អាដាប់ទ័រភ្ជាប់ច្រកម៉ូដែលទៅនឹងវិសាលភាពដែលតឹងរ៉ឹងបំផុតរបស់កញ្ចប់ ដូច្នេះការកំណត់បរិស្ថានម៉ាស៊ីនអាចត្រឹមតែបង្រួមបញ្ជីអនុញ្ញាតប៉ុណ្ណោះ មិនអាចពង្រីកវាហួសពីបង្កាន់ដៃដែលបានវាស់វែងរបស់ OmniRoute បានទេ។
 
-## បញ្ជីចុះឈ្មោះ Engine
+## ការចុះបញ្ជីម៉ាស៊ីន
 
-បញ្ជីចុះឈ្មោះមានទីតាំងនៅក្នុង `open-sse/services/compression/engines/registry.ts`។ Engine ទាំងឡាយបង្ហាញកិច្ចសន្យារួមមួយ៖
+បញ្ជីឈ្មោះរស់នៅក្នុង `open-sse/services/compression/engines/registry.ts`។ ម៉ាស៊ីនបង្ហាញកិច្ចសន្យារួម៖
 
-- `id`: លេខសម្គាល់ engine ដែលមានស្ថិរភាព ដូចជា `caveman` ឬ `rtk`
-- `apply(text, config)`: ផ្លូវប្រតិបត្តិចាស់ដែលប្រើដោយ pipeline ជាន់គ្នា
+- `id`: លេខសម្គាល់ម៉ាស៊ីនមានស្ថេរភាពដូចជា `caveman` ឬ `rtk`
+- `apply(text, config)`: ផ្លូវប្រតិបត្តិចាស់ដែលប្រើដោយបំពង់បង្ហូរជង់
 - `compress(input, config)`: ផ្លូវប្រតិបត្តិចម្បងដែលត្រឡប់អត្ថបទ + ស្ថិតិ
-- `getConfigSchema()`: ត្រឡប់ទម្រង់ស្រដៀង JSON-Schema នៃ config ដែលត្រឹមត្រូវ
+- `getConfigSchema()`: ត្រឡប់រូបរាងដូច JSON-Schema នៃការកំណត់ត្រឹមត្រូវ។
 - `validateConfig(config)`: ត្រឡប់ `{ valid, errors[] }`
 
-ការចុះឈ្មោះប្រើ `registerCompressionEngine(engine)` (ឬ `registerEngine` សម្រាប់ករណីកម្រិតខ្ពស់)
-ដែលហៅ `assertValidEngine()` និង `validateConfig(defaultConfig)` មុនពេលទទួលយក។
-ប្រើ `unregisterCompressionEngine(id)` ដើម្បីដក engine មួយចេញនៅពេលដំណើរការ។
+ការចុះឈ្មោះប្រើ `registerCompressionEngine(engine)` (ឬ `registerEngine` សម្រាប់ករណីកម្រិតខ្ពស់) ដែលហៅ `assertValidEngine()` និង `validateConfig(defaultConfig)` មុនពេលទទួលយក។ ប្រើ `unregisterCompressionEngine(id)` ដើម្បីលុបម៉ាស៊ីននៅពេលដំណើរការ។
 
-`strategySelector.ts` ចុះឈ្មោះ engine ដែលភ្ជាប់មកជាស្រេច មុនពេលការបង្ហាប់ដំណើរការ។ វាអនុញ្ញាតឱ្យការមើលជាមុន
-ការបង្ហាប់ពេលដំណើរការ របៀបជាន់គ្នា ការធ្វើតេស្ត និង engine នាពេលអនាគត ប្រើផ្លូវប្រតិបត្តិដូចគ្នា។
+`strategySelector.ts` ចុះឈ្មោះម៉ាស៊ីនដែលភ្ជាប់មកជាមួយ មុនពេលការបង្ហាប់ដំណើរការ។ វាអនុញ្ញាតឱ្យការមើលជាមុន ការបង្ហាប់ពេលដំណើរការ របៀបជង់ ការធ្វើតេស្ត និងម៉ាស៊ីននាពេលអនាគតប្រើផ្លូវប្រតិបត្តិដូចគ្នា។
 
-### ការបង្ហាប់សេចក្ដីពិពណ៌នា MCP (ពាក់ព័ន្ធ)
+### ការបង្ហាប់ការពិពណ៌នាMCP (ពាក់ព័ន្ធ)
 
-បញ្ជីចុះឈ្មោះដាច់ដោយឡែកមួយ បង្ហាប់ metadata នៃសេចក្ដីពិពណ៌នា tool របស់ MCP នៅកម្រិតបញ្ជីចុះឈ្មោះ — សូមមើល
-`open-sse/mcp-server/descriptionCompressor.ts` និង [MCP-SERVER.md](../frameworks/MCP-SERVER.md)។ វាប្រើច្បាប់
-Caveman ឡើងវិញ ប៉ុន្តែដំណើរការលើ metadata របស់ tool មិនមែនលើ payload នៃ request ទេ។
+បញ្ជីឈ្មោះដាច់ដោយឡែកមួយបង្ហាប់ទិន្នន័យមេតាការពិពណ៌នាឧបករណ៍ MCP នៅកម្រិតចុះឈ្មោះ — សូមមើល `open-sse/mcp-server/descriptionCompressor.ts` និង [MCP-SERVER.md](../frameworks/MCP-SERVER.md) ។ វាប្រើច្បាប់ Caveman ឡើងវិញ ប៉ុន្តែដំណើរការលើទិន្នន័យមេតារបស់ឧបករណ៍ មិនមែនស្នើសុំការផ្ទុកបន្ទុកទេ។
 
-### Engine ភ្ជាប់មកជាស្រេចបន្ថែម
+### គ្រឿងម៉ាស៊ីនបន្ថែម
 
-ក្រៅពី Caveman, RTK និង LLMLingua-2 បញ្ជីចុះឈ្មោះមានភ្ជាប់មកជាមួយ engine ឯកទេសមិនបាត់បង់ទិន្នន័យ /
-មានរចនាសម្ព័ន្ធជាច្រើន (ប្រើដោយ pipeline ជាន់គ្នា playground និងការធ្វើតេស្ត)៖
+លើសពី Caveman, RTK, និង LLMLingua-2, បញ្ជីឈ្មោះដឹកជញ្ជូនម៉ាស៊ីនដែលបាត់បង់ / រចនាសម្ព័ន្ធឯកទេសជាច្រើន (ប្រើដោយបំពង់បង្ហូរជង់ កន្លែងលេង និងការធ្វើតេស្ត)៖
 
 | ម៉ាស៊ីន      | លេខសម្គាល់         | អ្វីដែលវាធ្វើ                                                                                                                               |
 | --------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -77,19 +71,7 @@ Caveman ឡើងវិញ ប៉ុន្តែដំណើរការលើ m
 | សម័យបញ្ចប់   | `session-dedup`  | ការដកលេខចម្លងឆ្លងវេនដែលទាក់ទងនឹងខ្លឹមសារ (ការបំផុសគំនិត TokenMizer): លុបអត្ថបទដែលបានឃើញរួចហើយនៅក្នុងវេនមុននៃវគ្គដូចគ្នា។                                    |
 | វដ្តជីវិតអាន | `read-lifecycle` | ជ្រើសរើសចូល បិទលំនាំដើម។ បង្រួមលទ្ធផលឧបករណ៍អានទៅចុងខ្លីនៅពេលដែល Read/Write ក្រោយមកប៉ះផ្លូវដដែល។ Lossy និង semantic: វាសរសេរសារឡើងវិញនូវវេនមុនដែលបានផ្ញើរួចហើយ។ |
 
-**សេចក្ដីណែនាំអំពី retrieve-protocol របស់ CCR (#8033)៖** នៅលើកដំបូងដែល CCR ជំនួសប្លុក ≥1 ក្នុង
-request មួយ engine នឹងបន្ថែមពីមុខនូវសារ `system` តែមួយដែលមានលក្ខណៈ idempotent (ចាប់ផ្ដើមដោយ
-sentinel `[CCR protocol]`) ដើម្បីបង្រៀនអ្នកហៅអំពីកិច្ចសន្យា marker → tool៖ អត្ថន័យរបស់ marker
-`[CCR retrieve hash=<24hex> chars=N]` ថា hash ត្រូវតែចម្លងឱ្យដូចទាំងស្រុង
-(តួអក្សរ hex ទាំង 24 — hash ដែលចម្លងខុសទំនងជាមូលហេតុនៃបញ្ហា "រកមិនឃើញប្លុក"
-) និងថា marker `[dedup:ref sha=...]` មានន័យថា "មើលត្រឡប់ទៅក្នុងប្រវត្តិ" មិនមែន "ហៅ
-tool" ទេ។ កំណត់ចំណាំនេះត្រូវបានបញ្ចូល **តែនៅពេលដែល `tools[]` ដែលអ្នកហៅបានប្រកាស បញ្ជាក់ថាវា
-ពិតជាអាចចូលប្រើ `omniroute_ccr_retrieve` បាន** (`callerSupportsCcrRetrieve()` ក្នុង
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — អ្នកហៅដែលឆបគ្នាជាមួយ
-OpenAI ធម្មតា ហើយគ្មាន tool នោះ នឹងមិនទទួលបានសេចក្ដីណែនាំឱ្យហៅអ្វីមួយដែលវាមិនអាចចូលប្រើ
-បានទេ។ លក្ខណៈ idempotent ត្រូវបានអនុវត្តដោយស្កេនប្រវត្តិសារ ដើម្បីស្វែងរក sentinel
-មុនពេលបញ្ចូល ដូច្នេះ request ច្រើនវេន (ដែលចាក់សារមុនៗឡើងវិញ) នឹងមិនបង្គរកំណត់ចំណាំ
-មួយដងក្នុងមួយវេនឡើយ។
+**CCR retrieve-protocol instruction (#8033):** when compression leaves a marker in a request, in a message or inside a Claude `tool_result`, the pipeline adds a single, idempotent system note (leading with the `[CCR protocol]` sentinel). A Claude Messages body gets it at the end of the top-level `system` field; other bodies get a leading `system` message. The first marker in a conversation therefore changes the start of the prompt and costs one prompt-cache miss. The note teaches the caller the marker → tool contract: what a `[CCR retrieve hash=<24hex> chars=N]` marker means, that the hash must be copied verbatim (all 24 hex characters — mis-copied hashes are the likely cause of "block not found" misses), and that a `[dedup:ref sha=...]` marker means "look back in history", not "call the tool". The note is injected **only when the caller's advertised `tools[]` proves it can actually reach `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — a plain OpenAI-compatible caller without that tool never receives an instruction to call something it cannot reach. Idempotency is enforced by scanning the message history for the sentinel before injecting, so multi-turn requests (which replay prior messages) do not stack the note once per turn.
 
 ### ភាពពាក់ព័ន្ធ
 
@@ -152,24 +134,27 @@ Claude Code session រយៈពេល 30 នាទីបានថយចុះ�
 
 ### ម៉ូដែល
 
-គំរូលំនាំដើមគឺ**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, លឿន) ។ ភាពត្រឹមត្រូវខ្ពស់ជាង** BERT-មូលដ្ឋាន** ម៉ូដែល (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) មានតាមរយៈម៉ាស៊ីនកំណត់រចនាសម្ព័ន្ធ `model` ។ `@huggingface/transformers` ទាញយកគំរូដែលបានជ្រើសរើសដោយខ្ជិលពី HuggingFace Hub ទៅជា `${DATA_DIR}/models/llmlingua` នៅលើការហៅលើកដំបូង (`modelStore.ts`); `modelPath` config override ចង្អុលវានៅឯច្បាប់ចម្លងក្នុងស្រុកជំនួសវិញ (ការដំឡើងក្រៅបណ្តាញ / air-gapped) ។
+គំរូលំនាំដើមគឺ**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, លឿន) ។ ភាពត្រឹមត្រូវខ្ពស់ជាង** BERT-មូលដ្ឋាន** ម៉ូដែល (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) អាចរកបានតាមរយៈម៉ាស៊ីនកំណត់រចនាសម្ព័ន្ធ `model` ។ `@huggingface/transformers` ទាញយកគំរូដែលបានជ្រើសរើសដោយខ្ជិលពី HuggingFace Hub ទៅជា `${DATA_DIR}/models/llmlingua` នៅលើការហៅលើកដំបូង (`modelStore.ts`); `modelPath` config override ចង្អុលវានៅឯច្បាប់ចម្លងក្នុងស្រុកជំនួសវិញ (ការដំឡើងក្រៅបណ្តាញ / air-gapped) ។
 
 ### ភាពអាស្រ័យជាជម្រើស & ការដំឡើងតាមតម្រូវការ
 
-LLMLingua runtime peer stack ដែលអាចកាត់ចេញបានគឺ** ស្រេចចិត្ត** . កញ្ចប់ពីរត្រូវបានប្រកាសថាជា `optionalDependencies` ក្នុង `package.json` និងរក្សាទុក** ខាងក្រៅ** ដោយការបង្កើតផលិតកម្ម (`scripts/build/prepublish.ts` មិនបាច់ពួកវាទេ)៖
+ជង់ពេលវេលាដំណើរការ LLMLingua គឺ** ស្រេចចិត្ត** . កញ្ចប់បីត្រូវបានប្រកាសថាជា `optionalDependencies` ក្នុង `package.json` និងរក្សាទុក** ខាងក្រៅ** ដោយការបង្កើតផលិតកម្ម (`scripts/build/prepublish.ts` មិនបាច់ពួកវាទេ)៖
 
-| កញ្ចប់                 | កំណែ (ម្ជុល) | កំណត់ចំណាំ                       |
-| -------------------- | --------- | ---------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`   | កញ្ចប់ចូល; ប្រកាសអ្នកផ្សេងទៀតជាមិត្ត |
-| `js-tiktoken`        | `^1.0.20` | សញ្ញាសម្ងាត់                    |
+| កញ្ចប់                        | កំណែ       | កំណត់ចំណាំ                       |
+| --------------------------- | --------- | ---------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | កញ្ចប់ចូល; ប្រកាសអ្នកផ្សេងទៀតជាមិត្ត |
+| `@huggingface/transformers` | `^4.3.2`  | ផ្ទុក និងដំណើរការគំរូ ONNX         |
+| `js-tiktoken`               | `^1.0.20` | សញ្ញាសម្ងាត់                    |
 
-`@huggingface/transformers` ត្រូវបានខ្ទាស់នៅ `^4.2.0` (ចែករំលែកជាមួយនឹងផ្លូវបង្កប់ក្នុងមូលដ្ឋាន និងក៏បានតាមដានទៅក្នុងបណ្តុំតែឯង); `@atjsh/llmlingua-2@2.0.5` ភ្ជាប់វាជាមួយ `"^3.5.2 || ^4.0.0"` ដូច្នេះទាំង Transformers.js v3 និង v4 ត្រូវបានគាំទ្រ។ ចាប់តាំងពី 2.0.4 `@atjsh/llmlingua-2` លែងត្រូវការ `@tensorflow/tfjs` ទៀតហើយ ដែលដកអ្នករួមចំណែកតែមួយធំបំផុត (TensorFlow.js) ចេញពីជង់ SLM ។ មានតែកញ្ចប់ទាំងពីរខាងលើប៉ុណ្ណោះដែលអាច SLM បាន។ `npm install` ស្តង់ដារ (dev) ដំឡើងជង់ជម្រើសដោយស្វ័យប្រវត្តិ លុះត្រាតែការពឹងផ្អែកជាជម្រើសត្រូវបានលុបចោល។
+`@huggingface/transformers` ត្រូវបានចែករំលែកជាមួយនឹងផ្លូវបង្កប់ក្នុងមូលដ្ឋាន ហើយក៏បានតាមដានទៅក្នុងបណ្តុំតែឯង។ `@atjsh/llmlingua-2@3.0.0` ភ្ជាប់វាជាមួយ `^4.2.0` ដូច្នេះវាលែងគាំទ្រ Transformers.js v3 ទៀតហើយ។ ចាប់តាំងពី 2.0.4 `@atjsh/llmlingua-2` លែងត្រូវការ `@tensorflow/tfjs` ទៀតហើយ ដែលដកអ្នករួមចំណែកតែមួយធំបំផុត (TensorFlow.js) ចេញពីជង់ SLM ។ `npm install` ស្ដង់ដារ (dev) ដំឡើងជង់ជម្រើសដោយស្វ័យប្រវត្តិ លុះត្រាតែការពឹងផ្អែកជាជម្រើសត្រូវបានលុបចោល។
 
-**ហេតុអ្វីបានជាតាមតម្រូវការ៖** កញ្ចប់ដែលបានបោះពុម្ព npm កញ្ចប់ឯកតា និងនាវារូបភាព Docker** ដោយគ្មាន** deps ទាំងនេះដើម្បីរក្សារាងស្លីម។ នៅពេលដែលពួកគេអវត្តមាន ច្រកអាស្រ័យរបស់កម្មករ (ការស៊ើបអង្កេត `@atjsh/llmlingua-2` ក្នុង `worker.ts`) បរាជ័យ ហើយម៉ាស៊ីន** បរាជ័យ - បើកដោយស្ងៀមស្ងាត់** — ជ្រើសរើស LLMLingua ក្លាយជា no-op (អត្ថបទត្រឡប់មិនផ្លាស់ប្តូរ គ្មានកំហុសត្រូវបានកត់ត្រា)។ ដើម្បីដំណើរការវានៅក្នុងបរិយាកាសដែលបានកាត់ចេញ សូមដំឡើងជង់ស្រេចចិត្ត៖
+**តើពួកគេមកពីណា៖** រូបភាព Docker ដែលត្រូវបានបោះពុម្ពរួមមានកញ្ចប់ទាំងនេះ។ កញ្ចប់ npm មិនផ្ទុកពួកវានៅខាងក្នុងទេ៖ npm ដំឡើងពួកវានៅជាប់ OmniRoute លុះត្រាតែភាពអាស្រ័យជាជម្រើសត្រូវបានលុបចោល។ ការស្ថាបនាឯកឯងចម្លងពួកវាចេញពី `node_modules` ជា root នៅពេលដែលពួកគេត្រូវបានដំឡើងនៅទីនោះ។
+
+នៅពេលពួកគេអវត្តមាន ច្រកទ្វារអាស្រ័យរបស់កម្មករ (ការស៊ើបអង្កេត `@atjsh/llmlingua-2` ក្នុង `worker.ts`) បរាជ័យ ហើយម៉ាស៊ីន** បរាជ័យ - បើកដោយស្ងៀមស្ងាត់** — ជ្រើសរើស LLMLingua ក្លាយជា no-op (អត្ថបទត្រឡប់មិនផ្លាស់ប្តូរ គ្មានកំហុសត្រូវបានកត់ត្រា)។ ដើម្បីដំណើរការវានៅក្នុងបរិយាកាសដែលបានកាត់ចេញ សូមដំឡើងជង់ស្រេចចិត្ត៖
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 ការដក `@tensorflow/tfjs` (2.0.4 +) លុបបំបាត់អ្នករួមចំណែក ~ 800 MB លេចធ្លោពីមុន — ស្នាមជើងដែលនៅសល់គឺ transformers.js + onnxruntime-node runtimes បូកនឹងម៉ូដែល TinyBERT (~ 57 MB) ដែលបានទាញយកនៅពេលប្រើលើកដំបូង (មិនមែនតាមរយៈ npm) ។
@@ -178,7 +163,7 @@ npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 
 - **Dev / `npm install`** — បានដំឡើងដោយស្វ័យប្រវត្តិ លុះត្រាតែអ្នកឆ្លងកាត់ `--omit=optional` (ឬ `--no-optional`) ។ មិនត្រូវការសកម្មភាពទេ។
 - **npm សកល (`npm i -g omniroute`) / ឯករាជ្យ** — ដំណើរការពាក្យបញ្ជាដំឡើងខាងលើនៅខាងក្នុងថតកញ្ចប់ដែលបានដំឡើង ឬដំឡើងឡើងវិញដោយមិនលុបចោល deps ស្រេចចិត្ត។
-- **Docker** — បន្ថែមពាក្យបញ្ជាដំឡើងនៅក្នុងស្រទាប់រូបភាពដែលបានមកពី; រូបភាពដែលបានបោះពុម្ពផ្សាយគឺស្ដើងតាមការរចនា។
+- **Docker** — រូបភាពដែលបានបោះពុម្ពរួមមានកញ្ចប់ ដូច្នេះមិនមានអ្វីត្រូវដំឡើងទេ។ គំរូនៅតែត្រូវបានទាញយកពី HuggingFace Hub នៅពេលប្រើលើកដំបូង លុះត្រាតែមានចំណុច `modelPath` នៅច្បាប់ចម្លងក្នុងស្រុក។
 - **VPS (PM2)** — ដំឡើងទៅក្នុង `node_modules` របស់កម្មវិធី បន្ទាប់មកចាប់ផ្តើមដំណើរការឡើងវិញ ដូច្នេះកម្មករធ្វើការស៊ើបអង្កេតច្រកទ្វារឡើងវិញ។
 - **Next.js ឯករាជ្យ (`npm run build` → `.build/next/standalone/server.js`)** . ពាក្យបញ្ជាពិនិត្យមើលភាពអាស្រ័យដើម បង្កើត Next.js បន្ទាប់មកដំណើរការ `scripts/build/colocate-standalone.mjs` បន្ទាប់ពីការសាងសង់បានជោគជ័យ។ ស្គ្រីប colocation bundles កម្មករជាមួយ esbuild ហើយចម្លងភាពអាស្រ័យជាជម្រើសរបស់វាទៅក្នុងមែកធាងឯកត្តជន ព្រោះដាន Next.js លុបពួកវា។ Colocation គឺគ្មានកម្លាំង ហើយម៉ាស៊ីននឹងរលត់នៅពេលដែលអវត្តមានរបស់វា។
 

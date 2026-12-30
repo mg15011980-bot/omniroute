@@ -85,23 +85,25 @@ Generator qayta generatsiya qilish jarayonida `<!-- skill:custom-start -->` va `
 
 ---
 
-## REST API orqali aniqlash
+## REST API Discovery
 
-| Oxirgi nuqta                 | Metod | Tavsif                                                                | Autentifikatsiya |
-| :--------------------------- | :---- | :-------------------------------------------------------------------- | :--------------- |
-| `/api/agent-skills`          | GET   | Katalog roʻyxati (ixtiyoriy `?category=api\|cli\|config&area=<area>`) | yoʻq             |
-| `/api/agent-skills/{id}`     | GET   | Bitta koʻnikma metamaʼlumotlarini olish                               | yoʻq             |
-| `/api/agent-skills/{id}/raw` | GET   | SKILL.md faylini `text/markdown` sifatida olish                       | yoʻq             |
-| `/api/agent-skills/coverage` | GET   | Qamrov statistikasi (qancha SKILL.md fayli mavjudligi)                | yoʻq             |
-| `/api/agent-skills/generate` | POST  | Generatorni ishga tushirish (dryRun/prune/onlyIds)                    | boshqaruv        |
+| Yakuniy nuqta                | Usul | Tavsif                                                                | Avtor     |
+| :--------------------------- | :--- | :-------------------------------------------------------------------- | :-------- |
+| `/api/agent-skills`          | GET  | Roʻyxat katalogi (ixtiyoriy `?category=api\|cli\|config&area=<area>`) | boshqaruv |
+| `/api/agent-skills/{id}`     | GET  | Bitta mahorat metamaʼlumotlarini oling                                | boshqaruv |
+| `/api/agent-skills/{id}/raw` | GET  | SKILL.md `text/markdown` sifatida oling                               | boshqaruv |
+| `/api/agent-skills/coverage` | GET  | Qamrash statistikasi (qancha SKILL.md fayli mavjud)                   | boshqaruv |
+| `/api/agent-skills/generate` | POST | Trigger generatori (dryRun/prune/onlyIds)                             | boshqaruv |
 
-Misol — barcha API koʻnikmalarini roʻyxatlash:
+Boshqaruv paneliga kirish o'chirilgan bo'lsa, to'rtta GET marshruti ochiq va `generate` hali ham autentifikatsiyani talab qiladi. Tizimga kirish yoqilgan boʻlsa, ushbu qoʻllanmadagi `GET /api/agent-skills` misollariga `manage` doirasiga ega boʻlgan API tugmasi bilan `-H "Authorization: Bearer YOUR_KEY"` qoʻshing. GitHub misolida kalit kerak emas.
+
+Misol — ro'yxati barcha API ko'nikmalari:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Misol — bitta SKILL.md faylini olish:
+Bitta SKILL.md olish uchun — misoli:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -167,7 +169,7 @@ Protokol tafsilotlari uchun [A2A-SERVER.md](./A2A-SERVER.md) fayliga qarang.
 | `omni-sync-cloud`      | sinxronlash-bulut      | Bulutli sinxronlash                          |
 | `omni-db-backups`      | db-zaxira nusxalari    | Ma'lumotlar bazasi zaxira nusxalari          |
 | `omni-webhooks`        | vebhuklar              | Webhook voqea dispetcheri                    |
-| `omni-mcp`             | mcp                    | MCP serveri (110 ta asbob, 3 ta transport)   |
+| `omni-mcp`             | mcp                    | MCP serveri (stdio, SSE, HTTP oqimi)         |
 | `omni-agents-a2a`      | agents-a2a             | A2A agent protokoli                          |
 | `omni-version-manager` | versiya menejeri       | Versiya va yangilanishlarni boshqarish       |
 | `omni-inference`       | xulosa chiqarish       | To'g'ridan-to'g'ri xulosalar / to'ldirishlar |
@@ -212,10 +214,10 @@ Protokol tafsilotlari uchun [A2A-SERVER.md](./A2A-SERVER.md) fayliga qarang.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. MCP orqali kashf qilish
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

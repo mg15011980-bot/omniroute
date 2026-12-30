@@ -176,39 +176,59 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 A válasz tartalmazza a hozzárendelt `publicUrl` (pl. `https://abcd-1234.ngrok-free.app`). Az egyéni tartományokat, régiókat és házirendszabályokat a ngrok irányítópulton kell konfigurálni. — OmniRoute maga csak a helyi URL célt továbbítja a SDK nek.
 
-## 3. Tailscale Funnel
+## 3. Tailscale tölcsér
 
-A `src/lib/tailscaleTunnel.ts` a rendszer `tailscale` CLI-jét vezérli, hogy a helyi API-portot a **Funnel** segítségével tegye elérhetővé (a Tailscale nyilvános internetes kimenete a serve számára). A teljes életciklust támogatja: telepítés, bejelentkezés, démonindítás, engedélyezés és letiltás.
+`src/lib/tailscaleTunnel.ts` hangszereli a rendszert `tailscale` CLI, hogy felfedje a helyi API portot** Tölcsér** (Tailscale nyilvános internetes kilépése a kiszolgáláshoz). Támogatja a teljes életciklust: telepítés, bejelentkezés, démon indítás, engedélyezés, letiltás.
 
-A megvalósítás a `tailscale funnel --bg <port>` parancsot hívja meg (háttérmód). A nyilvános URL formátuma: `https://<machine>.<tailnet>.ts.net/`.
+A megvalósítás `tailscale funnel --bg <port>` (háttér mód) hívja meg. A nyilvános URL `https://<machine>.<tailnet>.ts.net/` alakú.
 
 ### Előfeltételek
 
-1. Telepítse a Tailscale-t (vagy bízza ezt az OmniRoute-ra — lásd alább az `install` végpontot).
-2. Jelentkezzen be (`tailscale login`, vagy az OmniRoute `login` végpontján keresztül).
-3. Engedélyezze a Funnelt a tailnethez a Tailscale adminisztrációs konzolján:
+1. Telepítse Tailscale (vagy hagyja, hogy OmniRoute tegye meg — lásd lent `install` végpontot).
+2. Jelentkezzen be (`tailscale login` vagy OmniRoute `login` végpontján keresztül).
+3. Engedélyezze a tölcsért a hátsó hálózathoz a Tailscale felügyeleti konzolban:
    <https://login.tailscale.com/admin/settings/features>.
 
-Linuxon és macOS-en a démon (`tailscaled`) vezérléséhez `sudo` szükséges. A POST-végpontok elfogadnak egy opcionális `sudoPassword` mezőt, amelyet a hívás időtartamára továbbítanak az OmniRoute MITM-jelszógyorsítótárának (`getCachedPassword` / `setCachedPassword`). A Windows az alapértelmezett szolgáltatástelepítést használja a `C:\Program Files\Tailscale\tailscale.exe` útvonalon.
+Linux és macOS a démon (`tailscaled`) `sudo` igényel a vezérléshez. A POST végpontok elfogadnak egy opcionális `sudoPassword` mezőt, amelyet OmniRouteMITM jelszó-gyorsítótárába (`getCachedPassword` / `setCachedPassword`) továbbít a hívás idejére. Windows a `C:\Program Files\Tailscale\tailscale.exe` alapértelmezett szolgáltatástelepítését használja.
 
-### REST-végpontok
+### A változtatás engedélyezése és leállítása
 
-A Tailscale a többi háttérrendszernél gazdagabb felületet kínál, mivel a telepítés, a bejelentkezés, a démon és az alagút különálló funkciók.
+OmniRoute egy bejegyzést kezel Tailscale-ben: `/` a 443-as porton, a saját API portjára mutatva.
 
-| Végpont                               | Metódus | Cél                                                                                           |
-| ------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`   | Összesített alagútállapot (`phase`, `tunnelUrl`, `apiUrl` stb.)                               |
-| `/api/tunnels/tailscale/check`        | `GET`   | Alacsonyabb szintű ellenőrzés: telepítve van? be van jelentkezve? fut a démon?                |
-| `/api/tunnels/tailscale/install`      | `POST`  | A Tailscale telepítése (SSE-n közvetített folyamatesemények) — Linux/macOS                    |
-| `/api/tunnels/tailscale/start-daemon` | `POST`  | A `tailscaled` elindítása Linuxon/macOS-en                                                    |
-| `/api/tunnels/tailscale/login`        | `POST`  | A bejelentkezési folyamat elindítása; egy böngészőben megnyitható `authUrl` értéket ad vissza |
-| `/api/tunnels/tailscale/enable`       | `POST`  | A Funnel elindítása az API-porthoz                                                            |
-| `/api/tunnels/tailscale/disable`      | `POST`  | A Funnel leállítása                                                                           |
+**Engedélyezés** megnyitja azt a bejegyzést. Ha a 443-as portot már használja egy másik Tailscale bejegyzés, vagy ha az aktuális bejegyzések nem olvashatók, akkor `409` válaszol az indoklással, és semmit sem változtat.
 
-Minden Tailscale-végpont kezelési hitelesítést igényel (lásd: `routeUtils.ts ::
-requireTailscaleAuth`).
+**Stop** bezárja a bejegyzést, majd újra elolvassa a bejegyzéseket a megerősítéshez. Ha ezt nem lehet megerősíteni, akkor `500` választ ad, az alagút engedélyezettként marad megjelölve, és `tailscale funnel status` segítségével ellenőrizheti az állapotot. A válasznak még két mezője van:
 
-Példa az engedélyezésre:
+| Mező     | Érték            | Jelentése                                                                          |
+| -------- | ---------------- | ---------------------------------------------------------------------------------- |
+| `funnel` | `closed`         | A tölcsér zárva van                                                                |
+| `funnel` | `closed_port`    | A tölcsér zárva van, és a tölcsér most ki van kapcsolva a teljes 443-as porton     |
+| `funnel` | `open_elsewhere` | OmniRoute bejárata zárva van, de egy másik nyitva tartja a 443-as portot           |
+| `daemon` | `stopped`        | OmniRoute elindította `tailscaled`, és véget is ért                                |
+| `daemon` | `not_ours`       | OmniRoute nem indította el `tailscaled`, így tovább fut                            |
+| `daemon` | `needs_password` | OmniRoute elindította `tailscaled`, de `sudoPassword` van szüksége a leállításához |
+| `daemon` | `unverified`     | Nem biztos, hogy OmniRoute elkezdte `tailscaled`, vagy hogy véget ért              |
+| `daemon` | `kept_in_use`    | OmniRoute elindította `tailscaled`, de ezen keresztül valami mást szolgálnak ki    |
+
+Windows-n Tailscale az egész gép szolgáltatása, és OmniRoute soha nem állítja le.
+
+### REST végpontok
+
+Tailscale gazdagabb felülettel rendelkezik, mint a többi háttérprogram, mivel a telepítés, a bejelentkezés, a démon és az alagút különálló kérdések.
+
+| Végpont                               | Módszer | Cél                                                                                          |
+| ------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`   | Összesített alagútállapot (`phase`, `tunnelUrl`, `apiUrl` stb.)                              |
+| `/api/tunnels/tailscale/check`        | `GET`   | Alsó szintű ellenőrzés: telepítve? bejelentkezve? démon fut?                                 |
+| `/api/tunnels/tailscale/install`      | `POST`  | Telepítse Tailscale (SSE által közvetített folyamatban lévő események) — Linux/macOS         |
+| `/api/tunnels/tailscale/start-daemon` | `POST`  | Indítsa `tailscaled` t Linux/macOS                                                           |
+| `/api/tunnels/tailscale/login`        | `POST`  | Indítsa el a bejelentkezési folyamatot; visszaadja `authUrl` a böngészőben való megnyitáshoz |
+| `/api/tunnels/tailscale/enable`       | `POST`  | Indítsa el a tölcsért a API porthoz                                                          |
+| `/api/tunnels/tailscale/disable`      | `POST`  | Állítsa le a tölcsért                                                                        |
+
+Minden Tailscale végponthoz felügyeleti hitelesítés szükséges (lásd: `routeUtils.ts :: requireTailscaleAuth`).
+
+Példa engedélyezése:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -217,13 +237,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Ha a Funnel nincs engedélyezve az adminisztrációs konzolon, a válasz tartalmazza a `funnelNotEnabled: true` értéket, valamint egy böngészőben megnyitható `enableUrl` értéket.
+Ha a tölcsér nincs engedélyezve a felügyeleti konzolban, a válasz `funnelNotEnabled: true` és a `enableUrl` tartalmazza a böngészőben való megnyitáshoz.
 
-### Opcionális környezeti változók
+### Opcionális env vars
 
-| Változó         | Cél                                             |
-| --------------- | ----------------------------------------------- |
-| `TAILSCALE_BIN` | A `tailscale` bináris útvonalának felülbírálása |
+| Változó         | Cél                                            |
+| --------------- | ---------------------------------------------- |
+| `TAILSCALE_BIN` | A `tailscale` bináris elérési út felülbírálása |
 
 ## Végpont összefoglaló
 
@@ -296,6 +316,10 @@ OmniRoute megkísérli az automatikus telepítést az első használatkor. Ha a 
 ### "tailscale: tölcsér nincs engedélyezve"
 
 Ha az engedélyezési válasz tartalmazza `funnelNotEnabled: true`, a tölcsér le van tiltva a hátsó hálózatnál. Nyissa meg a visszaküldött `enableUrl` (vagy a felügyeleti konzol szolgáltatásoldalát), és kapcsolja be a tölcsért.
+
+### "A 443-as portot már használja egy másik Tailscale bejegyzés"
+
+Futtassa `tailscale serve status`, hogy megtudja, mi használja a 443-as portot. Helyezze át a bejegyzést egy másik portra, vagy kapcsolja ki, majd engedélyezze újra a tölcsért.
 
 ### Alagút URL változások szünet OAuth
 

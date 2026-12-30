@@ -284,21 +284,23 @@ Aktsiyalar sarlavhada `live` talab qiladi va boshqa har qanday qiymat uchun `wro
 
 Tasmaning `GET /health` xabarlari `starGate` bilan `mode` (`off` yoki `enforce`) va `enforceAfter` (vaqt tamg‘asi yoki `null`). Kirish faqat tasma serveri `mode` `enforce` ga o‘rnatganda va istalgan `enforceAfter` vaqt tamg‘asiga erishilganda o‘zgaradi. `enforceAfter` `null` ga o'rnatilgan bo'lsa, majburlash darhol boshlanadi.
 
-Amalga oshirish boshlanganda, jonli katalog yangilanishlari, aksiyalar, takliflar va Intel [OmniRoute GitHub omborida](https://github.com/cheaper-inference/OmniRoute) yulduzni talab qiladi. Ommaviy sahifalar, katalog jami va metodologiyasi, tavsiyanomalari va tasma salomatligi yulduzchasiz ochiq. Chiqarish katalogi ham mavjud bo'lib qoladi. Routing, `/v1/models` va `auto` nashrlar katalogidan foydalanadi.
+Amalga oshirish boshlanganda, jonli katalog yangilanishlari, aksiyalar, takliflar va Intel [OmniRoute GitHub omborida](https://github.com/cheaper-inference/OmniRoute) yulduzni talab qiladi. Ommaviy sahifalar, katalog jami va metodologiyasi, tavsiyanomalari va ozuqa salomatligi yulduzchasiz ochiq. Chiqarish katalogi ham mavjud bo'lib qoladi. Routing, `/v1/models` va `auto` nashrlar katalogidan foydalanadi.
 
 ### Ruxsat bering va tasdiqlang
 
 1. Tanlang** GitHub bilan qulfni oching** qulfni ochish kartasi paydo bo'lganda Radar yoki Free Tiers asboblar panelida. Terminalda `omniroute radar star` ishga tushiring.
 2. Ko'rsatilgan kodni [github.com/login/device](https://github.com/login/device) da kiriting va qurilmaga avtorizatsiya qiling. GitHub qurilma oqimi hech qanday OAuth qamrovini talab qilmaydi.
-3. OmniRoute tokenni Radar tasmasi serveriga yuboradi. Radar sizning yulduzingizni tekshiradi va imzolangan talonni qaytaradi. Tekshirish muvaffaqiyatli bo'lganda va sinxronizatsiya yoqilgan bo'lsa, asboblar paneli sinxronlashni qaytadan urinadi. Agar Radar yulduzni topa olmasa, omborga yulduzcha qo'ying va tanlang** Yana tekshiring** yoki saqlangan tokenni qayta ishlatish uchun `--recheck` foydalaning.
+3. OmniRoute tokenni Radar tasmasi serveriga yuboradi. Radar sizning yulduzingizni tekshiradi va imzolangan talonni qaytaradi. Tekshirish muvaffaqiyatli bo'lganda va sinxronizatsiya yoqilgan bo'lsa, asboblar paneli sinxronlashni qaytadan urinib ko'radi. Agar Radar yulduzni topa olmasa, omborga yulduzcha qo'ying va tanlang** Yana tekshiring** yoki saqlangan tokenni qayta ishlatish uchun `--recheck` foydalaning.
 
-OmniRoute kodni so'rash uchun `POST https://github.com/login/device/code` qo'ng'iroq qiladi va `POST https://github.com/login/oauth/access_token` tokenni so'rash uchun. Radar o'z tasma serverida yulduzcha omborini tekshirish bilan shug'ullanadi. Sinxronlash vaqtida OmniRoute o‘tish muddati tugashiga yaqin yoki tasma muddati tugagani haqida xabar bergandan so‘ng talonni yangilashga harakat qiladi.
+Oxirgi `GET /health` `mode` `off` sifatida bildirganda, yulduzcha kerak emas. `omniroute radar star` va `--recheck` shunday deydi va GitHub loginsiz yoki Radarga so'rovsiz 0 kodi bilan chiqing.
+
+OmniRoute kodni so'rash uchun `POST https://github.com/login/device/code` qo'ng'iroq qiladi va `POST https://github.com/login/oauth/access_token` tokenni so'rash uchun. Radar o'z tasma serverida yulduzli omborni tekshirishni boshqaradi. Sinxronlash vaqtida OmniRoute o‘tish muddati tugashiga yaqin yoki tasma muddati tugagani haqida xabar berganidan keyin talonni yangilashga harakat qiladi.
 
 ### Saqlash va olib tashlash
 
 OmniRoute o'tishni, GitHub tokenini, loginni va o'tish muddatini mahalliy SQLite `radar_settings` jadvalida saqlaydi. U `STORAGE_ENCRYPTION_KEY` sozlanganda o'tish va tokenni shifrlaydi. Ushbu kalit bo'lmasa, u ularni ochiq matn sifatida saqlaydi. Tasma serveri token yoki o'tishni davom ettirmaydi.
 
-Avtorizatsiyani olib tashlash uchun `omniroute radar star --forget` ishga tushiring yoki asboblar paneliga autentifikatsiya qilingan `DELETE /api/radar/star` yuboring. Ikkalasi ham saqlangan o'tish va tokenni, login va o'tish muddatini o'chirib tashlaydi. Radar sinxronlashni o'chirish ularni ham tozalaydi.
+Avtorizatsiyani olib tashlash uchun `omniroute radar star --forget` ishga tushiring yoki asboblar paneliga autentifikatsiya qilingan `DELETE /api/radar/star` yuboring. Ikkalasi ham saqlangan o'tish va tokenni, login va o'tish muddatini o'chirib tashlaydi. Radar sinxronlashni o'chirib qo'yish ularni ham tozalaydi.
 
 ### CLI variantlari
 
@@ -320,7 +322,9 @@ Bu marshrutlar autentifikatsiya va yoqilgan `RADAR_ENABLED` bayrog'ini talab qil
 | `POST`   | `/api/radar/star/start`   | Qurilma avtorizatsiyasini boshlang va foydalanuvchi kodini qaytaring. |
 | `POST`   | `/api/radar/star/poll`    | Avtorizatsiya uchun so'rov o'tkazing va yulduzni tasdiqlang.          |
 | `POST`   | `/api/radar/star/recheck` | Saqlangan token yordamida yulduzchani tasdiqlang.                     |
-| `DELETE` | `/api/radar/star`         | Saqlangan avtorizatsiyani tozalang.                                   |
+| `DELETE` | `/api/radar/star`         | Saqlangan avtorizatsiyani o'chiring.                                  |
+
+`start` va `recheck` oxirgi xabar qilingan `mode` `off` bo'lganda `star_not_required` kodi bilan `409` javob beradi.
 
 ---
 

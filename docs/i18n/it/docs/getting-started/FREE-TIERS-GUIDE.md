@@ -48,12 +48,12 @@ Questi fornitori offrono sovvenzioni per l'iscrizione o crediti promozionali, so
 
 Questi fornitori hanno** livelli gratuiti** con limiti specifici:
 
-| Fornitore                       | Limite gratuito                                                                                        | Modelli                              | Ideale per |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------ | ---------- |
-| **GitHub Modelli**              | Stime verificate del pool condiviso ~ 18 milioni tokens/month                                          | Valutazione del modello ampio        |
-| **Volto che abbraccia**         | Piccolo pool mensile ricorrente                                                                        | Esperimenti e varietà di modelli     |
-| **OpenRouter modelli gratuiti** | Pool condiviso con richieste limitate; la ricarica opzionale una tantum aumenta l'indennità ricorrente | Ampio catalogo di riserva            |
-| **AI Orda**                     | Capacità della comunità senza chiavi; la disponibilità varia                                           | Inferenza distribuita opportunistica |
+| Fornitore                       | Limite gratuito                                                                                         | Ideale per                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| **GitHub Modelli**              | Stime verificate del pool condiviso ~ 18 milioni tokens/month                                           | Valutazione del modello ampio        |
+| **Volto che abbraccia**         | Piccolo pool mensile ricorrente                                                                         | Esperimenti e varietà di modelli     |
+| **OpenRouter modelli gratuiti** | Pool condiviso limitato alle richieste; la ricarica opzionale una tantum aumenta l'indennità ricorrente | Ampio catalogo di riserva            |
+| **AI Orda**                     | Capacità della comunità senza chiavi; la disponibilità varia                                            | Inferenza distribuita opportunistica |
 
 ---
 

@@ -77,11 +77,11 @@ Lil hinn minn Caveman, RTK, u LLMLingua-2, ir-reġistru jibgħat diversi magni s
 | sessjoni-dedup       | `session-dedup`  | Deduplication cross-turn indirizzata mill-kontenut (ispirata minn TokenMizer): test elides li diġà deher f'dawriet preċedenti tal-istess sessjoni.                                                                 |
 | aqra-ċiklu tal-ħajja | `read-lifecycle` | Opt-in, default off. Ikkollassa għodda-riżultat Aqra għal stub qasir ladarba Read/Write strettament aktar tard tmiss l-istess triq. Lossy u semantiku: jikteb mill-ġdid messaġġ dawra aktar kmieni diġà mibgħuta.  |
 
-**CCR retrieve-protocol instruction (#8033):** l-ewwel darba CCR jissostitwixxi ≥ 1 blokk f'talba, il-magna tipprependi messaġġ `system` wieħed, idempotent (li jwassal mas-sentinel `[CCR protocol]` ) li jgħallem lil min iċempel il-markatur → tool contract: xi tfisser markatur `[CCR retrieve hash=<24hex> chars=N]`, li l-hash irid jiġi kkupjat verbatim (l-24 karattru hex- — ma jkunux ikkupjati ) misjuba" miss), u li markatur `[dedup:ref sha=...]` ifisser "ħares lura fl-istorja", mhux "sejħa l-għodda". In-nota hija injettata** biss meta l `tools[]` reklamat ta' min iċempel juri li fil-fatt jista' jilħaq `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — sejjieħ sempliċi kompatibbli ma' OpenAI mingħajr dik l-għodda qatt ma jirċievi struzzjoni biex isejjaħ xi ħaġa li ma jistax jilħaq. L-idempotenza hija infurzata billi tiskennja l-istorja tal-messaġġi għas-sentinella qabel ma tinjetta, għalhekk talbiet b'ħafna dawra (li jerġgħu jirreaġixxu messaġġi minn qabel) ma jġorrux in-nota darba kull dawra.
+**CCR retrieve-protocol instruction (#8033):** meta l-kompressjoni tħalli markatur f'talba, f'messaġġ jew ġewwa `tool_result` Claude, il-pipeline iżid nota tas-sistema waħda, idempotenti (li twassal bis-sentinella `[CCR protocol]` ). Korp ta 'Messaġġi Claude iġibha fl-aħħar tal-qasam `system` tal-ogħla livell; korpi oħra jiksbu messaġġ `system` ewlieni. L-ewwel markatur f'konverżazzjoni għalhekk ibiddel il-bidu tal-pront u jiswa miss wieħed fil-pront-cache. In-nota tgħallem lil min iċempel il-kuntratt tal-għodda → tal-markatur: xi jfisser markatur `[CCR retrieve hash=<24hex> chars=N]`, li l-hash għandu jiġi kkupjat verbatim (l-24 karattru hex — hashes ikkupjati ħażin huma l-kawża probabbli ta '"blokk mhux misjub" miss), u li markatur `[dedup:ref sha=...]` ifisser "ħares lura fl-istorja", mhux "sejħa l-għodda". In-nota hija injettata** biss meta `tools[]` reklamat min iċempel jipprova li fil-fatt jista' jilħaq `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — sejjieħ sempliċi kompatibbli ma' OpenAI mingħajr dik l-għodda qatt ma jirċievi struzzjoni biex isejjaħ xi ħaġa li ma jistax jilħaq. L-idempotenza hija infurzata billi tiskennja l-istorja tal-messaġġi għas-sentinella qabel ma tinjetta, għalhekk talbiet b'ħafna dawra (li jerġgħu jirreaġixxu messaġġi minn qabel) ma jġorrux in-nota darba kull dawra.
 
 ### Rilevanza
 
-L-issettjar tal-pass `compressToolResults` huwa mitfi awtomatikament. Dan l-opt-in lossy jiskorja OpenAI chat biss u għodda Anthropic riżultati ta 'mill-inqas 1,000 karattru kontra l-aħħar utent dawran bit-test. Iżomm ir-riżultati mmarkati bħala żbalji u output li jidher qisu kodiċi tas-sors intatt. Linji vojta, intestaturi Markdown, kodiċi inline, blokki tal-kodiċi magħluqa, u linji b'numri, mogħdijiet, URLs, prefissi ta 'żball, frejms ta' munzell, jew pari `key=value` jinżammu barra l-baġit tal-karattri.
+L-issettjar tal-pass `compressToolResults` huwa mitfi awtomatikament. Dan l-opt-in lossy jiskorja OpenAI chat u għodda Anthropic riżultati ta' mill-inqas 1,000 karattru kontra l-aħħar utent dawran bit-test. Iżomm ir-riżultati mmarkati bħala żbalji u output li jidher qisu kodiċi tas-sors intatt. Linji vojta, intestaturi Markdown, kodiċi inline, blokki ta' kodiċi magħluqa, u linji b'numri, mogħdijiet, URLs, prefissi ta' żball, frejms tal-munzell, jew pari `key=value` jinżammu barra l-baġit tal-karattri.
 
 ## Caveman
 
@@ -123,10 +123,10 @@ LLMLingua-2 mode twettaq** żbir token semantiku** fuq proża bl-użu ta' klassi
 
 - tikkompressa proża f'messaġġi mhux tas-sistema biss; blokki tal-kodiċi magħluqa u kostruzzjonijiet ippreservati oħra qatt ma jinbidlu
 - imexxi l-backend `@atjsh/llmlingua-2` (ONNX permezz `@huggingface/transformers`) f'ħajt tal-ħaddiem, għalhekk l-inferenza tal-mudell qatt ma timblokka l-linja tal-avveniment tat-talba
-- huwa** li jista' jiġi stivat** (`stackPriority` 35): f'pipeline stacked jimxi wara l-magni strutturali (CCR, session-dedup, headroom, Caveman) iżda qabel `ultra`, peress li ż-żbir semantiku huwa l-aktar effettiv fuq test diġà kompressat strutturalment — eż. `rtk -> caveman -> llmlingua`
+- huwa** li jista' jiġi stivat** (`stackPriority` 35): f'pipeline stacked jimxi wara l-magni strutturali (CCR, session-dedup, headroom, Caveman ) iżda qabel `ultra`, peress li ż-żbir semantiku huwa l-aktar effettiv fuq test diġà kompressat strutturalment — eż. `rtk -> caveman -> llmlingua`
 - **fail-fetaħ fuq kwalunkwe żball** (nieqsin deps fakultattivi, spawn tal-ħaddiema, tagħbija tal-mudell, inferenza, jew timeout) → it-test oriġinali jintbagħat mhux mibdul, qatt żball
 
-Post tal-magna: `open-sse/services/compression/engines/llmlingua/`. Il-wiċċ tad-daxxbord huwa `Dashboard -> Context & Cache -> LLMLingua`.
+Post tal-magna: `open-sse/services/compression/engines/llmlingua/`. Il-wiċċ tad-dashboard huwa `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Mudelli
 
@@ -134,20 +134,23 @@ Il-mudell default huwa**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`,
 
 ### Dipendenzi fakultattivi u installazzjoni fuq talba
 
-Il-munzell tal-pari runtime LLMLingua prunable huwa** fakultattiv** . Żewġ pakketti huma ddikjarati bħala `optionalDependencies` `package.json` u miżmuma** esterni** mill-bini tal-produzzjoni (`scripts/build/prepublish.ts` ma jgħaqqadhomx):
+Il-munzell LLMLingua runtime huwa** fakultattiv** . Tliet pakketti huma ddikjarati bħala `optionalDependencies` `package.json` u miżmuma** esterni** mill-bini tal-produzzjoni (`scripts/build/prepublish.ts` ma jgħaqqadhomx):
 
-| Pakkett              | Verżjoni (pin) | Noti                                                   |
-| -------------------- | -------------- | ------------------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`        | Pakkett tad-dħul; jiddikjara lill-oħrajn bħala sħabhom |
-| `js-tiktoken`        | `^1.0.20`      | Tokenizer                                              |
+| Pakkett                     | Verżjoni  | Noti                                                   |
+| --------------------------- | --------- | ------------------------------------------------------ |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Pakkett tad-dħul; jiddikjara lill-oħrajn bħala sħabhom |
+| `@huggingface/transformers` | `^4.3.2`  | Tgħabbi u tħaddem il-mudell ONNX                       |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                              |
 
-`@huggingface/transformers` huwa ippinjat `^4.2.0` (kondiviż mal-mogħdija tal-inkorporazzjonijiet lokali u traċċat ukoll fil-pakkett waħdu); `@atjsh/llmlingua-2@2.0.5` peers fuqha `"^3.5.2 || ^4.0.0"`, għalhekk kemm Transformers.js v3 kif ukoll v4 huma appoġġjati. Minn 2.0.4, `@atjsh/llmlingua-2` m'għadux jeħtieġ `@tensorflow/tfjs`, li neħħa l-akbar kontributur wieħed (TensorFlow.js) mill-munzell SLM. Iż-żewġ pakketti ta' hawn fuq biss huma peers SLM prunable. `npm install` standard (dev) jinstalla l-munzell fakultattiv awtomatikament sakemm ma jitħallewx barra dipendenzi fakultattivi.
+`@huggingface/transformers` hija kondiviża mal-mogħdija tal-inkorporazzjonijiet lokali u tiġi ntraċċata wkoll fil-pakkett waħdu. `@atjsh/llmlingua-2@3.0.0` peers fuqha ma `^4.2.0`, u għalhekk m'għadux jappoġġja Transformers.js v3. Minn 2.0.4, `@atjsh/llmlingua-2` m'għadux jeħtieġ `@tensorflow/tfjs`, li neħħa l-akbar kontributur wieħed (TensorFlow.js) mill-munzell SLM. `npm install` standard (dev) jinstalla l-munzell mhux obbligatorju awtomatikament sakemm id-dipendenzi fakultattivi ma jitħallewx barra.
 
-**Għaliex on-demand:** il-pakkett ippubblikat mill-npm, il-pakkett waħdu, u l-vapur tal-immaġni Docker** mingħajr** dawn deps biex jibqgħu SLIM. Meta jkunu assenti, il-bieb tad-dipendenza tal-ħaddiem (sonda `@atjsh/llmlingua-2` resolve `worker.ts`) ifalli u l-magna** fail-jiftaħ skiet** — li jagħżel LLMLingua isir no-op (it-test lura mhux mibdul, l-ebda żball illoggjat). Biex tattivah f'ambjent imnaddaf, installa l-munzell fakultattiv:
+**Minn fejn ġejjin:** l-immaġni Docker ppubblikata tinkludi dawn il-pakketti. Il-pakkett npm ma jġorrhomx ġewwa: npm jinstallahom ħdejn OmniRoute, sakemm id-dipendenzi fakultattivi ma jitħallewx barra. Binja waħedha tikkopjahom mill-għerq `node_modules` meta jkunu installati hemmhekk.
+
+Meta jkunu assenti, il-bieb tad-dipendenza tal-ħaddiem (sonda `@atjsh/llmlingua-2` resolve `worker.ts`) ifalli u l-magna** fail-jiftaħ skiet** — li jagħżel LLMLingua isir no-op (it-test lura mhux mibdul, l-ebda żball illoggjat). Biex tattivah f'ambjent imnaddaf, installa l-munzell fakultattiv:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 It-tneħħija `@tensorflow/tfjs` (2.0.4 +) telimina l-kontributur ~ 800 MB li qabel kien dominanti — il-footprint li jifdal huwa l-runtimes transformers.js + onnxruntime-node, flimkien mal-mudell TinyBERT (~ 57 MB) imniżżel fl-ewwel użu (not).
@@ -156,11 +159,11 @@ Għal kull ambjent:
 
 - **Dev / `npm install`** — installat awtomatikament sakemm ma tkunx għaddiet `--omit=optional` (jew `--no-optional`). Ebda azzjoni meħtieġa.
 - **Global npm (`npm i -g omniroute`) / standalone** — ħaddem il-kmand tal-installazzjoni hawn fuq ġewwa d-direttorju tal-pakketti installati, jew installa mill-ġdid mingħajr ma tħalli barra d-deps fakultattivi.
-- **Docker** — żid il-kmand tal-installazzjoni f'saff tal-immaġni derivati; l-immaġni ppubblikata vapuri SLIM bid-disinn.
+- **Docker** — l-immaġni ppubblikata tinkludi l-pakketti, għalhekk m'hemm xejn x'jinstalla. Il-mudell għadu jitniżżel mill-Hub HuggingFace mal-ewwel użu, sakemm `modelPath` ma jindikax kopja lokali.
 - **VPS (PM2)** — install fis `node_modules` tal-app, imbagħad erġa ibda l-proċess sabiex il-ħaddiem jerġa 'jisonda l-gate.
 - **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Il-kmand jiċċekkja d-dipendenzi indiġeni, jibni Next.js, imbagħad imexxi `scripts/build/colocate-standalone.mjs` wara li l-bini jirnexxi. L-iskrittura tal-kolokazzjoni jgħaqqad lill-ħaddiem ma 'esbuild u tikkopja d-dipendenzi fakultattivi tiegħu fis-siġra waħedha minħabba li t-traċċa Next.js tħallihom barra. Il-kolokazzjoni hija idempotenti, u l-magna tonqos tiftaħ meta d-dipendenzi tagħha jkunu assenti.
 
-**Ivverifika li hija attiva:** LLMLingua magħżula, proża reali fil-fatt tiċkien (il-magna tieqaf milli tiftaħ), u l-ewwel talba tixpruna t-tniżżil tal-mudell `${DATA_DIR}/models/llmlingua`. Il-bieb intenzjonalment sondi biss `@atjsh/llmlingua-2` — il-pari l-oħra huma ESM-biss u `require.resolve` jitfa fuqhom anke meta preżenti — sabiex il-ħaddiem xorta fail-ftuħ jekk xi peer ikun ġenwinament nieqes fil-ħin `import()`.
+**Ivverifika li hija attiva:** bi LLMLingua magħżula, il-proża reali fil-fatt tiċkien (il-magna tieqaf milli tiftaħ), u l-ewwel talba tixpruna t-tniżżil tal-mudell `${DATA_DIR}/models/llmlingua`. Il-bieb intenzjonalment sondi biss `@atjsh/llmlingua-2` — il-pari l-oħra huma ESM-biss u `require.resolve` jitfa fuqhom anke meta preżenti — sabiex il-ħaddiem xorta fail-ftuħ jekk xi peer ikun ġenwinament nieqes fil-ħin `import()`.
 
 ## Pipelines F’munzell
 

@@ -55,7 +55,7 @@ Nová karta na extrahovanie obsahu z URL cez `POST /v1/web/fetch` (vytvorená v 
 - Odoslať → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` vykreslí náhľad markdown prepínač + raw.
 - Cap: ak telo odpovede >** 256 KB** , UI zobrazuje `(truncated, view raw)` a otvára sa v režime Monaco (D21).
-- Panel metadát: poskytovateľ (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latencia, cena, veľkosť odpovede, počet odkazov.
+- Panel metadát: poskytovateľ (jeden zo `WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`), latencia, cena, veľkosť odozvy, počet odkazov.
 - Používa háčik `useScrapeFetch.ts`.
 
 ### Porovnať Tab
@@ -104,7 +104,7 @@ Spustí rovnakú query/URL naprieč až** 4 poskytovatelia paralelne** (D22):
 
 ### DeepSeek Vyhľadávanie a načítanie
 
-The**DeepSeek Hľadať** karta patrí pod** Poskytovatelia vyhľadávania** na `/dashboard/providers` s funkciami vyhľadávania aj načítania. Používa samostatné nástroje DeepSeek APIs, nezávisle od modelu chatu DeepSeek. Pridajte kľúč DeepSeek API do `deepseek-search` alebo nechajte trasy vyhľadávania a načítania znova použiť aktívne pripojenie chatu `deepseek`. Obmedzenia pripojenia pomocou kľúča API sa na túto zálohu stále vzťahujú.
+The**DeepSeek Hľadať** karta patrí pod** Poskytovatelia vyhľadávania** na `/dashboard/providers` s funkciami vyhľadávania aj načítania. Používa samostatné nástroje DeepSeek APIs, nezávisle od modelu chatu DeepSeek. Pridajte kľúč DeepSeek API do `deepseek-search` alebo nechajte trasy vyhľadávania a načítania znova použiť aktívne pripojenie `deepseek` chatu. Obmedzenia pripojenia pomocou kľúča API sa na túto zálohu stále vzťahujú.
 
 `POST /v1/search` používa vyhľadávanie DeepSeek iba vtedy, keď ho požiadavka pomenuje. Žiadosť bez `provider` si stále vyberá medzi ostatnými poskytovateľmi vyhľadávania, aj keď je aktívne pripojenie DeepSeek.
 
@@ -112,13 +112,13 @@ Použite `provider: "deepseek-search"` so `POST /v1/search` alebo `POST /v1/web/
 
 Krajina, posun stránkovania, hodinové rozsahy a `content_options.max_characters` sú skôr odmietnuté, než v tichosti ignorované. Fetch akceptuje HTTP(S) URLs bez vložených poverení, vráti iba Markdown, obmedzí vrátený obsah na 100 000 znakov a nepodporuje hĺbku prehľadávania ani čakanie na selektory. Oba upstream koncové body sú pevné a presmerovania sú zakázané, aby sa chránil kľúč API.
 
-Každá úspešná neprázdna požiadavka upstream stojí** 0,00075 USD** nezávisle od počtu výsledkov. Prázdne výsledky vyhľadávania a zlyhania stoja nulu; odpovede na vyhľadávanie uložené vo vyrovnávacej pamäti nevykonajú ďalšie volanie proti prúdu. Toto je samostatné oceňovanie API : vyhľadávania, ktoré model spúšťa prostredníctvom nástrojov na strane servera DeepSeek, sa neúčtujú za žiadosť (platí len tokeny modelu). Pozrite si [oficiálneho sprievodcu Search & Fetch](https://api-docs.deepseek.com/guides/search/).
+Každá úspešná neprázdna upstream žiadosť stojí** 0,00075 USD** nezávisle od počtu výsledkov. Prázdne výsledky vyhľadávania a zlyhania stoja nulu; odpovede vyhľadávania uložené vo vyrovnávacej pamäti nevykonávajú ďalšie volanie proti prúdu. Toto je samostatné určovanie cien API : vyhľadávania, ktoré model spúšťa prostredníctvom nástrojov na strane servera DeepSeek, sa neúčtujú za žiadosť (platí len tokeny modelu). Pozrite si [oficiálneho sprievodcu Search & Fetch](https://api-docs.deepseek.com/guides/search/).
 
 ### Katalógová odpoveď
 
 `ProviderCatalog.tsx` odhaľuje úplný zoznam poskytovateľov zo `GET /api/search/providers` (rozšírený v F4 tak, aby zahŕňal poskytovateľov načítania):
 
-| `kind` | `"search"` (24 poskytovateľov) alebo `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, agilné-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` v `open-sse/config/searchRegistry.ts`) alebo `"fetch"` (`WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`) |
 
 Stav je** odvodené v čase vyžiadania** skontrolovaním, či existujú poverenia a či sú všetky kľúče momentálne v režime cooldown.
 
@@ -142,7 +142,7 @@ Pre túto funkciu bola potrebná iba jedna zmena backendu:
 
 `src/app/api/search/providers/route.ts` bola rozšírená na:
 
-- Do poľa zahrňte všetkých poskytovateľov načítania (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- Zahrňte každého poskytovateľa načítania (`WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`) do poľa.
 - Pridajte `kind: "search" | "fetch"` ku každej položke.
 - Pridajte `status: "configured" | "missing" | "rate_limited"` odvodené od aktuálneho stavu poverení.
 - Zachovať spätnú kompatibilitu — existujúcich polí (`id`, `name` atď.) bez zmeny.

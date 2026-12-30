@@ -55,7 +55,7 @@ Taabụ ọhụrụ maka iwepụta ọdịnaya site na URL na `POST /v1/web/fetc
 - Nyefee → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` na-atụgharị ihe nlebanya akara + raw toggle.
 - Okpu: ọ bụrụ ahụ nzaghachi >** 256 KB** , UI na-egosi `(truncated, view raw)` wee mepee raw na modal Monaco (D21).
-- Ogwe metadata: onye na-eweta (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latency, ọnụ ahịa, nha nzaghachi, ọnụọgụ njikọ.
+- Ogwe metadata: onye na-eweta (otu n'ime `WEB_FETCH_PROVIDERS` na `open-sse/config/webFetchProviders.ts`), latency, ọnụ ahịa, nha nzaghachi, ọnụ ọgụgụ njikọ.
 - Na-eji nko `useScrapeFetch.ts`.
 
 ### Tulee Tab
@@ -110,15 +110,15 @@ Nke**DeepSeek Chọọ** kaadị bụ n'okpuru** Chọọ ndị na-eweta** na `/
 
 Jiri `provider: "deepseek-search"` jiri `POST /v1/search` ma ọ bụ `POST /v1/web/fetch` (dịkwa site na ngwa webụ MCP dị adị). Ọchụchọ na-anabatakwa arịrịọ a na-akpọ `deepseek`. Ọchụchọ na-akwado rịzọlt webụ, 1–50, yana ajụjụ nke mkpụrụedemede Unicode 1–128 gụnyere nzacha. `domain_filter`, `language`, na day/week/month/year `time_range` maapụ maka ndị na-arụ ọrụ ajụjụ. A na-echekwa ndị ọrụ ajụjụ dị ugbu a. `provider_options` na-akwado `need_content`, `ori_question`, na IP dabeere `localization`; `content_options.full_page` na-emekwa ka `need_content`.
 
-Mba, nkwụghachi ụgwọ pagination, awa elekere, na `content_options.max_characters` ka a jụrụ ajụ kama ileghara ya anya. Fetch na-anabata HTTP(S) URLs na-enweghị nzere agbakwunyere, na-eweghachi naanị Markdown, okpu weghachitere ọdịnaya na mkpụrụedemede 100,000, na anaghị akwado ịdị omimi iri ma ọ bụ ichere ndị ahọpụtara. Edoziri ebe ngwụcha abụọ a na-atụgharị ma nwee nkwarụ iji chekwa igodo API.
+Mba, nkwụghachi ụgwọ pagination, oke elekere, na `content_options.max_characters` ka a jụrụ ajụ kama ileghara ya anya. Fetch na-anabata HTTP(S) URLs na-enweghị nzere agbakwunyere, na-eweghachi naanị Markdown, okpu weghachitere ọdịnaya na mkpụrụedemede 100,000, na anaghị akwado ịdị omimi iri ma ọ bụ ichere ndị ahọpụtara. Edoziri ebe ngwụcha abụọ a na-atụgharị ma nwee nkwarụ iji chekwa igodo API.
 
-Arịrịọ elu ọ bụla na-aga nke ọma na-efu efu** $0.00075** , n'adabereghị na ọnụọgụ nsonaazụ. Nsonaazụ ọchụchọ efu na ọdịda efu efu; Ọzịza ọchụchọ echekwara anaghị eme oku elu elu ọzọ. Nke a bụ ọnụahịa API kwụ ọtọ: na-enyocha ihe nlereanya a na-aga site na ngwaọrụ akụkụ nkesa nke DeepSeek anaghị akwụ ụgwọ kwa arịrịọ (naanị ihe ngosi ụdị bụ). Hụ [akwụkwọ ntuziaka Chọọ & Weta](https://api-docs.deepseek.com/guides/search/).
+Arịrịọ elu ọ bụla na-aga nke ọma na-efu efu** $0.00075** , n'adabereghị na ọnụọgụ nsonaazụ. Nsonaazụ ọchụchọ efu na ọdịda efu efu; Ọzịza ọchụchọ echekwara anaghị eme oku elu elu ọzọ. Nke a bụ ọnụahịa API kwụ ọtọ: na-enyocha ihe nlereanya a na-aga site na ngwaọrụ akụkụ ihe nkesa nke DeepSeek anaghị akwụ ụgwọ kwa arịrịọ (naanị ihe ngosi ụdị bụ). Hụ [akwụkwọ ntuziaka Chọọ & Weta](https://api-docs.deepseek.com/guides/search/).
 
 ### Nzaghachi katalọgụ
 
-`ProviderCatalog.tsx` na-ekpughere ndepụta ndị na-eweta ihe zuru oke site na `GET /api/search/providers` (gbatịpụrụ na F4 iji tinye ndị na-eweta ihe):
+`ProviderCatalog.tsx` na-ekpughere ndepụta ndị na-eweta ihe zuru oke site na `GET /api/search/providers` (gbatịpụrụ na F4 ka ọ gụnye ndị na-eweta):
 
-| `kind` | `"search"` (ndị na-enye 24) ma ọ bụ `"fetch"` (firecrawl, jina-reader, search tavily-search, tinyfish, nimble-search, any search-search, parallel-search, deepable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` na `open-sse/config/searchRegistry.ts`) ma ọ bụ `"fetch"` (`WEB_FETCH_PROVIDERS` na `open-sse/config/webFetchProviders.ts`) |
 
 Ọnọdụ bụ** ewepụtara n'oge arịrịọ** site na ịlele ma nzere dị yana ma igodo niile adịla jụụ ugbu a.
 
@@ -142,7 +142,7 @@ Naanị otu mgbanwe azụ azụ ka achọrọ maka njirimara a:
 
 agbatịkwuru `src/app/api/search/providers/route.ts` ruo:
 
-- Gụnye onye na-eweta mbute (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) n'usoro.
+- Tinye ndị na-eweta mbute (`WEB_FETCH_PROVIDERS` na `open-sse/config/webFetchProviders.ts`) n'usoro.
 - Tinye `kind: "search" | "fetch"` na ihe ọ bụla.
 - Tinye `status: "configured" | "missing" | "rate_limited"` ewepụtara na steeti nzere dị ndụ.
 - Jikwaa ndakọrịta azụ — mpaghara dị (`id`, `name`, wdg) agbanwebeghị.

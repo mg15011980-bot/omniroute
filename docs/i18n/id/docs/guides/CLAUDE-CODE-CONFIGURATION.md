@@ -38,6 +38,7 @@ Kode Claude berbicara tentang**Anthropic Pesan API** dan diarahkan ke titik akhi
 | `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → pemilih `/model` asli mencantumkan model `claude*`/`anthropic*` dari `/v1/models`        |
 | `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Batasi token keluaran per respons (misalnya `65536`)                                           |
 | `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Ambang batas token untuk pemadatan otomatis                                                    |
+| `CLAUDE_CODE_MAX_CONTEXT_TOKENS`             | Jendela konteks nyata, dalam bentuk token, dari model yang tidak dikenali oleh Kode Claude     |
 
 > Env vars dibaca** sekali saat startup** — restart Kode Claude setelah mengubahnya.
 
@@ -100,15 +101,11 @@ Ekspresi `sed` menghapus kredensial, string kueri, dan fragmen apa pun yang tert
 
 ---
 
-## Alias discovery — menampilkan model non-Claude di pemilih `/model`
+## Discovery alias — permukaan model non-Claude di pemilih `/model`
 
-Discovery model gateway Claude Code hanya mencantumkan id yang diawali dengan `claude`
-atau `anthropic`, sehingga dengan `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` pemilih
-`/model` bawaan biasanya menampilkan **hanya** model Claude/Anthropic milik OmniRoute —
-`kimi/kimi-k2.6` atau `glm/glm-5.2` tidak pernah muncul, meskipun routing-nya berfungsi dengan baik.
+Penemuan model gateway Kode Claude hanya mencantumkan id yang dimulai dengan `claude` atau `anthropic`, jadi dengan `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` pemilih `/model` asli biasanya ditampilkan** hanya** model OmniRouteClaude/Anthropic — `kimi/kimi-k2.6` atau `glm/glm-5.2` tidak pernah muncul, meskipun rutenya baik-baik saja.
 
-OmniRoute dapat mencerminkan (mirror) model apa pun yang diaktifkan (beserta combo) di bawah id `claude/…`
-sehingga lolos filter tersebut dan muncul di pemilih:
+OmniRoute dapat mencerminkan model apa pun yang diaktifkan (dan kombo) di bawah id `claude/…` sehingga melewati filter tersebut dan muncul di pemilih:
 
 ```
 kimi/kimi-k2.6            →  claude/kimi/kimi-k2.6      "Kimi K2.6 (OmniRoute)"
@@ -116,40 +113,21 @@ glm/glm-5.2              →  claude/glm/glm-5.2         "GLM 5.2 (OmniRoute)"
 <combo "custo-otimizado"> →  claude/combo/custo-otimizado
 ```
 
-Saat Anda memilih salah satu dari ini di Claude Code, OmniRoute melepaskan bungkus `claude/`
-kembali ke id aslinya sebelum routing — id `claude/<real-claude-model>` yang asli
-(provider Claude OAuth sebenarnya) selalu dibiarkan utuh.
+Saat Anda memilih salah satu dari ini dalam Kode Claude, OmniRoute menghapus pembungkus `claude/` kembali ke id asli sebelum merutekan — id `claude/<real-claude-model>` asli (penyedia Claude OAuth sebenarnya) selalu tidak tersentuh.
 
-Secara default hanya id dasar yang dicerminkan. Dengan feature flag opt-in
-`CATALOG_MIRROR_REFINEMENTS_ENABLED` yang aktif, varian reasoning-effort yang
-sudah tercantum di katalog (mis. `codex/gpt-6-sol-high`) dicerminkan seperti id
-lainnya, sehingga Claude Code dapat memilih level effort secara eksplisit, dan id `auto/*`
-bawaan yang tidak dapat diwujudkan oleh jalur request tidak dicerminkan. Apakah varian effort
-dicantumkan sama sekali tetap diatur oleh `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` —
-cermin tidak pernah menambahkan varian yang tidak dimiliki katalog dasar.
+Secara default, hanya id dasar yang dicerminkan. Dengan tanda fitur `CATALOG_MIRROR_REFINEMENTS_ENABLED` keikutsertaan diaktifkan, varian upaya penalaran yang sudah dicantumkan dalam katalog (misalnya `codex/gpt-6-sol-high`) dicerminkan seperti id lainnya, sehingga Kode Claude dapat memilih tingkat upaya eksplisit, dan id `auto/*` bawaan yang jalur permintaannya tidak dapat terwujud tidak dicerminkan. Apakah varian upaya dicantumkan masih diatur oleh `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` — mirror tidak pernah menambahkan varian yang tidak dimiliki katalog dasar.
 
-**Fitur ini nonaktif secara default** dan dikendalikan oleh gerbang tiga tingkat (yang paling
-spesifik menang), sehingga OmniRoute biasa tidak pernah menggandakan katalognya untuk klien yang tidak
-menggunakan Claude Code:
+**Ini tidak aktif secara default** dan dikendalikan oleh gerbang tiga tingkat (kemenangan paling spesifik), sehingga OmniRoute biasa tidak pernah menggandakan katalognya untuk klien yang tidak menggunakan Kode Claude :
 
-| Tingkat  | Di mana                                                                     |
-| -------- | --------------------------------------------------------------------------- |
-| Model    | Halaman detail provider → toggle "Expose in Claude Code" per model          |
-| Provider | Halaman detail provider → toggle tingkat provider (mencakup semua modelnya) |
-| Global   | Settings → Feature Flags → `EXPOSE_CC_DISCOVERY_ALIASES` (default nonaktif) |
+| Tingkat  | Di mana                                                                       |
+| -------- | ----------------------------------------------------------------------------- |
+| Model    | Halaman detail penyedia → per model tombol "Paparkan dalam Kode Claude ".     |
+| Penyedia | Halaman detail penyedia → tombol tingkat penyedia (mencakup semua modelnya)   |
+| Global   | Pengaturan → Fitur Bendera → `EXPOSE_CC_DISCOVERY_ALIASES` (default nonaktif) |
 
-Variabel lingkungan `EXPOSE_CC_DISCOVERY_ALIASES` memaksa tingkat global aktif
-dan lebih diutamakan daripada override dashboard (layar Feature Flags menampilkan
-catatan "active via environment variable" saat itu terjadi). Toggle per-provider dan
-per-model menyempurnakan dari sana — mis. global nonaktif + provider Kimi aktif hanya menampilkan
-model milik Kimi.
+Variabel lingkungan `EXPOSE_CC_DISCOVERY_ALIASES` memaksa tingkat global aktif dan lebih diutamakan daripada penggantian dasbor (layar Bendera Fitur menampilkan catatan "aktif melalui variabel lingkungan" ketika hal itu terjadi). Per-penyedia dan per-model matikan penyempurnaan dari sana — misalnya global off + Kimi penyedia on hanya mengekspos model Kimi.
 
-> ⚠️ **Ketidakcocokan window pada model non-Claude.** Claude Code mengasumsikan context
-> window 200K untuk id apa pun yang tidak dikenalinya (ia tidak dapat membaca window asli dari
-> `/v1/models`). Untuk model dengan window lebih besar (mis. 256K milik Kimi K2), atur
-> `CLAUDE_CODE_AUTO_COMPACT_WINDOW` ke nilai di bawah window asli model tersebut agar
-> auto-compaction tidak terpicu sebelum waktunya. Profil yang dihasilkan di atas sudah
-> melakukan ini per model.
+> ⚠️** Ketidakcocokan jendela pada model non-Claude.** Sejak v2.1.323, Kode Claude mengasumsikan jendela konteks 1 juta untuk id apa pun yang tidak dikenali. Versi yang lebih lama mengasumsikan 200K. Jika jendela sebenarnya model lebih kecil, percakapan dapat membesar sebelum pemadatan otomatis dimulai. Setel `CLAUDE_CODE_MAX_CONTEXT_TOKENS` ke jendela sebenarnya (misalnya `128000`) di blok `env` dari `settings.json`: `omniroute launch` menjatuhkan nilai yang diekspor di shell. Ketika OmniRoute mengetahui jendelanya, `/v1/models` mencantumkannya sebagai `context_length`. Untuk id yang dimulai dengan `claude-`, ini memerlukan v2.1.324 atau lebih baru. Untuk id yang berisi `[1m]`, variabel ini saja tidak cukup: lihat [id mana yang menerapkannya](https://code.claude.com/docs/en/model-config#which-ids-claude_code_max_context_tokens-applies-to). Profil yang ditulis `omniroute setup-claude` mengambil jendela dari katalog atau, jika tidak ada daftarnya, dari daftar beberapa model yang ada di dalamnya. Mereka menyetel variabel ini ketika jendelanya di bawah 200K. Dalam kasus lain, mereka memadatkan 190.000 token dan membiarkannya tidak disetel, jadi atur sendiri jika jendela model lebih kecil dari itu. Menghasilkan profil lagi, dengan perintah atau melalui sinkronisasi otomatis, menulis ulang file dan menghilangkan nilai yang Anda tambahkan.
 
 ---
 
@@ -169,7 +147,7 @@ Kartu alat Claude (** Kode → CLI dasbor** ) merender fragmen `settings.json` y
 
 URL dasar adalah yang diselesaikan oleh kartu (termasuk penggantian khusus yang Anda ketik), sudah dinormalisasi — tanpa akhiran `/v1`, tanpa garis miring.** Kuncinya tidak pernah diberikan** : blok mengirimkan placeholder, sehingga tangkapan layar atau cuplikan yang ditempel tidak dapat membocorkannya. Tempelkan kunci Anda di atasnya.
 
-Tambahkan `CLAUDE_CODE_AUTO_COMPACT_WINDOW` di bawah blok `env` yang sama untuk model apa pun yang jendela konteks sebenarnya bukan 200K — Claude Kode mengasumsikan 200K untuk setiap id yang tidak dikenali, sehingga pemadatan otomatis akan terjadi pada titik yang salah (lihat peringatan di bagian sebelumnya). Agar blok menuliskannya untuk Anda, isikan** Jendela pemadatan otomatis (token, opsional)** dengan bilangan bulat di atas 0; cuplikan yang disalin kemudian menyertakan variabel. Bidang mulai kosong dan hanya membutuhkan angka; 0 ditandai dan tidak disertakan dalam cuplikan.
+Jika jendela konteks nyata model lebih kecil dari 1M, tambahkan `CLAUDE_CODE_MAX_CONTEXT_TOKENS` dengan jendela tersebut di bawah blok `env` yang sama. Kode Claude mengasumsikan 1M untuk setiap id yang tidak dikenali (lihat peringatan di bagian sebelumnya). Untuk memilih kapan pemadatan otomatis dimulai, atur `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. Agar blok menuliskannya untuk Anda, isikan** Jendela pemadatan otomatis (token, opsional)** dengan bilangan bulat di atas 0; cuplikan yang disalin kemudian menyertakan variabel. Bidang mulai kosong dan hanya membutuhkan angka; 0 ditandai dan tidak disertakan dalam cuplikan.
 
 Sumber: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (pembangun murni, diuji unit) dirender oleh `ClaudeGatewayOnboardingBlock`.
 
@@ -187,13 +165,9 @@ Salin id dari chip `xxxxxxxx…` pada baris koneksi halaman penyedia. Pin hanya 
 
 ## Profil (`CLAUDE_CONFIG_DIR`)
 
-Claude Code **tidak memiliki file profil bawaan** (tidak seperti `~/.codex/<name>.config.toml` milik Codex).
-Mekanisme idiomatisnya adalah `CLAUDE_CONFIG_DIR` — direktori konfigurasi terpisah untuk setiap
-profil, masing-masing dengan `settings.json`, kredensial, riwayat, dan cache sendiri.
+Kode Claude memiliki** tidak ada file profil asli** (tidak seperti Codex `~/.codex/<name>.config.toml`). Mekanisme idiomatisnya adalah `CLAUDE_CONFIG_DIR` — direktori konfigurasi terpisah per profil, masing-masing dengan `settings.json`, kredensial, riwayat, dan cache sendiri.
 
-`omniroute setup-claude` mengambil katalog `/v1/models` aktif dan menulis satu
-profil per model di `~/.claude/profiles/<name>/settings.json`, menggunakan kembali
-**nama yang sama seperti `setup-codex`** (`glm52`, `kimi-k27`, `deepseek-pro`, …):
+`omniroute setup-claude` mengambil katalog `/v1/models` langsung dan menulis satu profil per model di `~/.claude/profiles/<name>/settings.json`, menggunakan kembali** nama yang sama dengan `setup-codex`** (`glm52`, `kimi-k27`, `deepseek-pro`, …):
 
 ```jsonc
 // ~/.claude/profiles/glm52/settings.json
@@ -210,39 +184,30 @@ profil per model di `~/.claude/profiles/<name>/settings.json`, menggunakan kemba
 }
 ```
 
-> **Token autentikasi tidak pernah ditulis ke profil.** Jalankan dengan
-> `omniroute launch --profile <name>` (perintah ini menyuntikkan `ANTHROPIC_AUTH_TOKEN` dari
-> konteks aktif), atau ekspor sendiri `ANTHROPIC_AUTH_TOKEN` lalu jalankan
-> `CLAUDE_CONFIG_DIR=~/.claude/profiles/<name> claude`.
+> **Token autentikasi tidak pernah ditulis ke profil.** Luncurkan dengan `omniroute launch --profile <name>` (itu memasukkan `ANTHROPIC_AUTH_TOKEN` dari konteks aktif), atau ekspor `ANTHROPIC_AUTH_TOKEN` sendiri dan jalankan `CLAUDE_CONFIG_DIR=~/.claude/profiles/<name> claude`.
 
-**Sinkronisasi otomatis setelah penemuan model (opsional).** OmniRoute dapat membuat ulang file
-`~/.claude/profiles/<name>/settings.json` yang sama secara otomatis setiap kali sinkronisasi model
-penyedia mengubah katalog aktif — sehingga model baru atau yang berganti nama mendapatkan profil tanpa perlu menjalankan ulang
-perintah tersebut. Fitur ini **dinonaktifkan secara default**: aktifkan dari **dasbor CLI Code** ("Sinkronisasi otomatis profil
-CLI" → Claude Code), atau atur `OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES=true` (fitur ini juga mematuhi
-`CLI_ALLOW_CONFIG_WRITES`, yang aktif secara default). Saat diaktifkan, fitur ini hanya menulis file profil; fitur ini tidak pernah
-mengubah konfigurasi Claude aktif/default, autentikasi, atau `~/.claude/settings.json`.
+**Sinkronisasi otomatis setelah penemuan model (ikut serta).** OmniRoute dapat membuat ulang file `~/.claude/profiles/<name>/settings.json` yang sama secara otomatis setiap kali sinkronisasi model penyedia mengubah katalog langsung — sehingga model new/renamed mendapatkan profil tanpa menjalankan kembali perintah. Dia** mati secara default** : alihkan dari** dasbor Kode CLI** ("CLI profile auto-sync" → Claude Code), atau setel `OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES=true` (ini juga menghormati `CLI_ALLOW_CONFIG_WRITES`, diaktifkan secara default). Jika diaktifkan, ia hanya menulis file profil; itu tidak pernah mengubah konfigurasi active/default Claude, auth, atau `~/.claude/settings.json` Anda.
 
-### Membuat + menggunakan profil
+### Menghasilkan + menggunakan profil
 
 ```bash
-# OmniRoute lokal
+# The active context, or this machine when there is none
 omniroute setup-claude
 
-# VPS jarak jauh (menyematkan URL VPS ke setiap profil)
+# Remote VPS (bakes the VPS URL into every profile)
 omniroute setup-claude --remote http://192.168.0.15:20128 --api-key oma_live_xxx
 
-# Hanya beberapa penyedia
+# Only some providers
 omniroute setup-claude --only glm,kimi
 
-# Tulis juga profil untuk penyedia CLI lokal (zcode, auggie, devin-cli-agentic,
-# codex-app-server) yang tidak terdeteksi di host ini (dilewati secara default untuk target lokal)
+# Also write profiles for local-CLI providers (zcode, auggie, devin-cli-agentic,
+# codex-app-server) not detected on this host (skipped by default for a local target)
 omniroute setup-claude --include-local
 
-# Pratinjau tanpa menulis
+# Preview without writing
 omniroute setup-claude --dry-run
 
-# Jalankan profil
+# Launch a profile
 omniroute launch --profile kimi-k27
 ```
 
@@ -283,6 +248,8 @@ Untuk titik akhir pihak ketiga yang kompatibel dengan Anthropic, OmniRoute mener
 **Kode Claude mengabaikan gateway** — konfirmasi `ANTHROPIC_BASE_URL` punya** tidak ada `/v1`** dan restart `claude` (env dibaca sekali saat startup). `omniroute launch` menangani ini untuk Anda.
 
 **`/model` picker model gateway kosong/hilang** — membutuhkan Kode Claude v2.1.219 + dan `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Hanya model `claude*` / `anthropic*` IDs yang muncul di pemilih; paksa model lain dengan `ANTHROPIC_MODEL=<id>` (inilah yang dilakukan profil).
+
+**`⚠ Model "…" isn't recognized · context assumed to be 1m tokens`** — pemberitahuan dari Kode Claude, bukan kesalahan dari OmniRoute. Tampaknya untuk kombo dan id lain yang tidak diketahui Kode Claude, dan permintaan tetap dikirim dengan id tersebut. Jika jendela sebenarnya model lebih kecil dari 1M, setel `CLAUDE_CODE_MAX_CONTEXT_TOKENS` ke jendela tersebut di blok `env` `settings.json`, dan pemberitahuan akan hilang. Id yang dimulai dengan `claude-` atau berisi `[1m]` memiliki ketentuan tambahan: lihat** Ketidakcocokan jendela** peringatan di atas.
 
 **`400 Ambiguous model 'claude-…'`** — Claude Kode selalu terkirim** tanpa awalan** model IDs (misalnya `claude-opus-4-8`), jadi ketika penyedia Kode Claude (`cc/…`) dan Claude (`claude/…`) terhubung, id kosong cocok dengan dua rute dan OmniRoute menolak menebak. Perbaiki dengan cara apa pun: sematkan id awalan dengan `ANTHROPIC_MODEL=cc/claude-opus-4-8`, atau aktifkan**Claude Kode bawaan** — tombol di halaman penyedia Kode Claude, atau `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (tidak aktif secara default; lihat [Lingkungan](../reference/ENVIRONMENT.md) ) — yang merutekan `claude-*` IDs ke Kode Claude sebagai gantinya. Awalan penyedia eksplisit selalu menang. Jika tidak ada yang terhubung, id yang diberi tanda penghubung seperti `claude-sonnet-4-6` juga cocok dengan daftar penyedia lain yang bertitik (`claude-sonnet-4.6`): satu penyedia aktif yang melayaninya akan menerima permintaan tersebut. Ketika beberapa melakukannya, Anthropic mendapatkannya jika itu salah satunya, dan jika tidak, penyedia yang Anda sambungkan pertama kali mendapatkannya, dengan yang lain sebagai target failover ( [bagaimana id model kosong memilih penyedianya](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Koneksi yang dibuat dalam milidetik yang sama menjaga urutan katalog.
 

@@ -47,8 +47,8 @@ Kommandon nedan är minsta fokuserade kontroller, inte behörighet att hoppa öv
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ Testa också alla berörda förfrågningsfamiljer: chatt, svar, bilder, inbäddn
 **Fokuserad slinga**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ Använd deterministiska hånade uppströmstest lokalt. Live combo smokes kräver
 **Fokuserad slinga**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -102,7 +102,7 @@ Kör appen för interaktion eller visuella förändringar och kontrollera både 
 - CLI kataloger lever separat under `bin/cli/locales/`.
 - Bevara ICU platshållare och taggar exakt. Översätt inte product/provider/model namn, protokoll- och rubriknamn, kommandon, code/JSON identifierare, URLs, miljövariabler eller skyddade termer som `OmniRoute`, `OAuth`, `MCP` och `A2A`. Den aktuella källlistan är `scripts/i18n/glossary/protected-terms.json`.
 
-En funktion PR redigerar endast `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); de andra språkinställningarna slutförs en gång per release av releaseuppdateringen eller en översättningsvåg (`docs/guides/I18N.md` → "Funktion PRs touch endast `en.json` "). `npm run check:pr-derived-paths` misslyckas med en funktion PR som redigerar en annan lokalkatalog.
+En funktion PR redigerar endast `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); de andra språkinställningarna slutförs en gång per utgåva av releaseuppdateringen eller en översättningsvåg (`docs/guides/I18N.md` → "Funktion PRs touch endast `en.json` "). `npm run check:pr-derived-paths` misslyckas med en funktion PR som redigerar en annan lokalkatalog.
 
 **Fokuserad slinga**
 
@@ -118,7 +118,7 @@ npm run lint
 
 Utan `--mode=pr` kör dessa grindar i frigöringsläge lokalt och rapporterar varje nyckel som cykeln lagts till eller skrevs om i `en.json`; det är releaseuppdateringens arbete, inte dina PR:s.
 
-Detta är vägledning för det befintliga systemet, inte en inbjudan att utöka dess verktyg eller nyckelmodell. Håll i18n plåster kirurgiska medan ersättningssystemet designas. Kör inte översättningskommandon som anropar externa tjänster om inte uppgiften uttryckligen kräver genererade översättningar och du har granskat den resulterande skillnaden.
+Detta är vägledning för det befintliga systemet, inte en inbjudan att utöka dess verktyg eller nyckelmodell. Håll i18n-plåster kirurgiska medan ersättningssystemet designas. Kör inte översättningskommandon som anropar externa tjänster om inte uppgiften uttryckligen kräver genererade översättningar och du har granskat den resulterande skillnaden.
 
 ### CLI
 
@@ -131,7 +131,7 @@ Detta är vägledning för det befintliga systemet, inte en inbjudan att utöka 
 **Fokuserad slinga**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,12 +153,12 @@ Använd det exakta kommandot i en temporär datakatalog när beteendet beror på
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
-Testa både en ny databas och uppgradering från det tidigare schemat när du lägger till en migrering. Databastester måste stänga handtag och anropa `resetDbInstance()` under sanering. Kör endast `npm run test:bun:db` när den bästa sökvägen Bun adaptern ändras; Noden förblir auktoritativ.
+Testa både en ny databas och uppgradering från det tidigare schemat när du lägger till en migrering. Databastester måste stänga handtag och anropa `resetDbInstance()` under rensningen. Kör endast `npm run test:bun:db` när den bästa sökvägen Bun adaptern ändras; Noden förblir auktoritativ.
 
 ### Bygg / distribuera
 
@@ -166,12 +166,12 @@ Testa både en ny databas och uppgradering från det tidigare schemat när du l�
 
 - Rot- och arbetsyta manifests/lockfile, `scripts/build/`, Next.js fristående sammansättning, `dist/` paketinnehåll, Electron -plattformsmetadata, CI -arbetsflöden och distributionsvakter.
 - Nodområden som stöds och den tillåtna användningen Bun i `CLAUDE.md` måste förbli intakt.
-- Byggartefakter förblir ospårade; beroende, licens, arbetsflöde och paketpolicyer gäller.
+- Byggartefakter förblir ospårade; policyer för beroende, licens, arbetsflöde och paket gäller.
 
 **Fokuserad slinga**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes

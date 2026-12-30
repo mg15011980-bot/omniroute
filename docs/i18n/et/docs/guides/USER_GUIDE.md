@@ -12,22 +12,22 @@ Täielik juhend teenusepakkujate konfigureerimiseks, kombinatsioonide loomiseks,
 
 ## Sisukord
 
-- [Hinnad põgusalt](#-pricing-at-a-glance)
+- [Hinnakujundus lühidalt](#-pricing-at-a-glance)
 - [Kasutusjuhtumid](#-use-cases)
-- [Teenusepakkuja seadistamine](#-provider-setup)
+- [Pakkuja seadistamine](#-provider-setup)
 - [CLI integratsioon](#-cli-integration)
-- [Juurutamine](#-deployment)
+- [Kasutuselevõtt](#-deployment)
 - [Saadaolevad mudelid](#-available-models)
 - [Täiustatud funktsioonid](#-advanced-features)
-- [Automaatne suunamine (seadistusvaba)](#-auto-routing-zero-config)
+- [Automaatne marsruutimine (Zero-config)](#-auto-routing-zero-config)
 - [MCP ja A2A integratsioon](#-mcp--a2a-integration)
 - [Oskuste süsteem](#-skills-system)
 - [Mälusüsteem](#-memory-system)
-- [Veebihaagid (Webhooks)](#-webhooks)
-- [Pilveagendid](#-cloud-agents)
-- [Programmiline haldamine](#-programmatic-management)
-- [Sisemine CLI](#-internal-cli)
-- [Töölauarakendus (Electron)](#-desktop-application-electron)
+- [Veebihaagid](#-webhooks)
+- [Pilveagendid](#️-cloud-agents)
+- [Programmiline juhtimine](#️-programmatic-management)
+- [CLI](#-internal-cli)
+- [Töölauarakendus (Electron)](#️-desktop-application-electron)
 
 ---
 
@@ -248,6 +248,8 @@ Mudelid: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 Kombokaarte saate otse ümber tellida** Armatuurlaud → Combos** lohistades iga kaardi käepidet. Tellimus salvestatakse SQLite -sse ja taastatakse uuesti laadimisel.
 
+Vestluse sihtmärkideta kombinatsiooni korral näitab selle kaart sihtmärkide arvu, mis on konfigureeritud iga mittetühja marsruudi jaoks. Redigeerimine avaneb vestluses, kui sellel on sihtmärgid, või muul juhul esimese konfigureeritud võimaluse korral. Juhendatud režiimis näitab etapp Sammud valitud marsruudi sihtmärke; Stepsi lülitusvõimalused hoiab selle etapi avatuna.
+
 ### Leidke teenusepakkuja, mudel või konto
 
 Kombinatsiooni loomise või muutmise korral sisaldavad samm-sammulised pakkuja, mudeli, konto ja kombineeritud viitevalijad kohalikku otsinguvälja. Otsige kuvatava nime, identifikaatori, pakkuja pseudonüümi või mudeliallika järgi, seejärel klõpsake tulemust või kasutage nooleklahve ja sisestusklahvi. Mitu otsinguterminit peavad kõik ühtima. Otsingu tühjendamine või paoklahvi vajutamine jätab valitud väärtuse muutmata.
@@ -379,7 +381,7 @@ omniroute
 omniroute --port 3000
 ```
 
-CLI laadib `.env` automaatselt `~/.omniroute/.env` või `./.env`. Töökataloogis olev `./.env` võib määrata vaid lühikese lubatud võtmete loendi (`REQUIRE_API_KEY`, lokaat, ajavööndi ja värvi seaded, mitte pordid); pane kõik muu `~/.omniroute/.env` sse. Vaadake [CLI käivituslepinguid](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
+CLI laadib `.env` automaatselt `~/.omniroute/.env` või `./.env`. Töökataloogis olev `./.env` võib määrata vaid lühikese lubatud võtmete loendi (`REQUIRE_API_KEY`, lokaat, ajavööndi ja värviseaded, mitte pordid); pane kõik muu `~/.omniroute/.env` sse. Vaadake [CLI käivituslepinguid](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
 
 ### Salve režiim
 
@@ -393,9 +395,9 @@ Käsk naaseb pärast seda, kui server ja salv on valmis.
 
 Server jätkab ilma terminalita.
 
-Salve režiim toetab macOS, Windows ja graafilisi Linux seansse. Salverežiim ei ava armatuurlauda automaatselt.
+Salve režiim toetab macOS, Windows ja graafilisi Linux seansse. Salve režiim ei ava armatuurlauda automaatselt.
 
-Kasutage salve menüüd järgmiste toimingute tegemiseks.
+Kasutage salve menüüd järgmisteks toiminguteks.
 
 - Avage armatuurlaud.
 - Avage `/dashboard/logs`.
@@ -416,7 +418,7 @@ Luba käivitamine järgmisel masina sisselogimisel:
 omniroute autostart enable
 ```
 
-Automaatkäivitus kasutab macOS, Windows ja graafilise Linux seanssidel salverežiimi. Peata Linux kasutab olemasolevat systemd kasutajateenust.
+Automaatkäivitus kasutab macOS, Windows ja graafilise Linux seansside puhul salverežiimi. Peata Linux kasutab olemasolevat systemd kasutajateenust.
 
 Keela käivitamine sisselogimisel:
 
@@ -532,60 +534,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -593,11 +595,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -616,8 +618,8 @@ post_install() {
 | `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                           | Avalik baas URL ilmus armatuurlauale ja avalikustati serverisse (asendab pärand `BASE_URL`)                                                                            |
 | `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                            | Pilvesünkroonimise lõpp-punkti baas URL (asendab pärand `CLOUD_URL`)                                                                                                   |
 | `API_KEY_SECRET`                               | _(automaatselt genereeritud)_                      | HMAC saladus loodud API võtmete jaoks — genereeriti automaatselt esimesel käivitamisel ja säilis `server.env`-s                                                        |
-| `REQUIRE_API_KEY`                              | `false`                                            | Jõusta kandja API võti `/v1/*`                                                                                                                                         |
-| `ALLOW_API_KEY_REVEAL`                         | `false`                                            | Lubage autentitud armatuurlaua kasutajatel nõudmisel avaldada täielikud salvestatud API võtmeväärtused                                                                 |
+| `REQUIRE_API_KEY`                              | `false`                                            | Jõusta kandja API klahv `/v1/*`                                                                                                                                        |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                            | Lubage autentitud armatuurlaua kasutajatel nõudmisel avaldada kõik salvestatud API võtmeväärtused                                                                      |
 | `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                               | Serveripoolne värskendussagedus vahemällu salvestatud teenusepakkuja piirangute andmete jaoks; UI värskendusnupud käivitavad endiselt käsitsi sünkroonimise            |
 | `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(jälgib `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Vahemällu salvestatud pakkuja serveripoolne värskendussagedus Piirab API-võtme (mitte-OAuth) ühenduste andmeid; unset järgib OAuth intervalli                          |
 | `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                            | Keela automaatsed SQLite hetktõmmised enne writes/import/restore; käsitsi varukoopiad töötavad endiselt                                                                |
@@ -640,7 +642,7 @@ Täieliku keskkonnamuutuja viite saamiseks vaadake [README](../README.md).
 
 > Allolev loend on kureeritud versioonist `open-sse/config/providerRegistry.ts` v3.8.0 jaoks. Pilvekataloogid (Gemini, OpenRouter jne) sünkroonitakse dünaamiliselt — kogu reaalajas kataloogi avamiseks** Armatuurlaud → Pakkujad → [pakkuja] → Saadaolevad mudelid** või helistage `GET /api/models/catalog`.
 >
-> Kui teenusepakkuja sisseehitatud loend on triivinud, kasutage** Import / mudelid** sellel lehel (või lubage** Automaatne sünkroonimine** ), et tõmmata reaalajas ülesvoolu kataloog. Seda kontrolliti versioonis 3.8.50 LLM7.io (`gemini-3.1-flash-lite`) ja UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) jaoks; Tolmeldajate anonüümne juurdepääs jäi sama katsekäigu ajal ülesvoolu piiratuks.
+> Kui teenusepakkuja sisseehitatud loend on triivinud, kasutage** Import /models** sellel lehel (või lubage** Automaatne sünkroonimine** ), et tõmmata reaalajas ülesvoolu kataloog. Seda kontrolliti versioonis 3.8.50 LLM7.io (`gemini-3.1-flash-lite`) ja UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) jaoks; Tolmeldajate anonüümne juurdepääs jäi sama katsekäigu ajal ülesvoolu piiratuks.
 
 **Claude kood (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
@@ -664,7 +666,7 @@ Täieliku keskkonnamuutuja viite saamiseks vaadake [README](../README.md).
 
 **xAI (`xai/`)** — Grok algne: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EL-is hostitud: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (lõpetab pensionile 2027-04-30; kasuta `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral lõpetab Codestrali 31.12.2026; OmniRoute lükkab selle tagasi 410-ga alates sellest kuupäevast)
+**Mistral (`mistral/`)** — EL-i hostitud: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (lõpetab pensionile 2027-04-30; kasuta `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral lõpetab Codestrali 31.12.2026; OmniRoute lükkab selle tagasi 410-ga alates sellest kuupäevast)
 
 **segadus (`pplx/`)** — laiendatud otsing: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -684,7 +686,7 @@ Täieliku keskkonnamuutuja viite saamiseks vaadake [README](../README.md).
 
 **Gemini (Google Cloud `gemini/`)** : reaalajas sünkroonitud API klahviga Google — staatiline loend puudub. Ühendage võti** Armatuurlaud → pakkujad** siis kasuta** Saadaolevad mudelid** aktiivse kataloogi importimiseks (nt `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-#### Vertex AI koos rakenduse vaikemandaatidega
+### Vertex AI koos rakenduse vaikemandaatidega
 
 ADC on vaikimisi välja lülitatud. Määrake esmalt serveris `OMNIROUTE_VERTEX_ADC=true` : see võimaldab võtmeta Vertexi ühendusel kasutada OmniRoute hosti enda Google pilve identiteeti.
 
@@ -695,7 +697,7 @@ gcloud auth application-default login
 export GOOGLE_CLOUD_PROJECT=my-vertex-project
 ```
 
-Alustage OmniRoute selle keskkonnaga. sisse** Armatuurlaud → pakkujad** , lisage a** Tipp AI** või** Vertex AI partnerid** ühendus. Jätke mandaadiväli tühjaks, sisestage Google Cloud project ID kui soovite serveri projekti alistada, ja valige piirkond. Vaikepiirkond on `us-central1`. Kasuta** Kontrollige** kinnitamaks, et server saab enne salvestamist märgi hankida.
+Alustage OmniRoute selle keskkonnaga. sisse** Armatuurlaud → pakkujad** , lisage a** Tipp AI** või** Vertex AI partnerid** ühendus. Jätke mandaadiväli tühjaks, sisestage Google Cloud project ID kui soovite serveri projekti alistada, ja valige piirkond. Vaikepiirkond on `us-central1`. Kasutage** Kontrollige** kinnitamaks, et server saab enne salvestamist märgi hankida.
 
 Tarnitud API -võti või teenusekonto mandaat on ülimuslik. Kui väli on tühi, kontrollib OmniRoute `GOOGLE_APPLICATION_CREDENTIALS` -st teenusekonto või volitatud kasutaja JSON faili, seejärel gcloudi loodud kohalikku ADC faili ja seejärel Google Cloudis manustatud teenusekontot. Käivitage gcloud, kus OmniRoute protsess saab lugeda oma ADC faili. Kaugserveri või -konteineri jaoks esitage selles keskkonnas mandaadid.
 
@@ -729,7 +731,7 @@ Või kasutage juhtpaneeli:** Pakkujad → [Pakkuja] → Kohandatud mudelid** .
 
 Märkused:
 
-- OpenRouter ja OpenAI/Anthropic-compatible pakkujaid hallatakse** Saadaolevad mudelid** ainult. Lisage, importige ja sünkroonige kõik käsitsi samasse saadaolevate mudelite loendisse, nii et nende pakkujate jaoks pole eraldi kohandatud mudelite jaotist.
+- OpenRouter ja OpenAI/Anthropic-compatible pakkujaid hallatakse** Saadaolevad mudelid** ainult. Lisage, importige ja sünkroonige automaatselt kõik samasse saadaolevate mudelite loendisse, seega pole nende pakkujate jaoks eraldi kohandatud mudelite jaotist.
 - The** Kohandatud mudelid** jaotis on mõeldud pakkujatele, kes ei avalda hallatud saadaolevate mudelite importi.
 
 ### Sisseehitatud Anthropic koos kohandatud sõnumite lõpp-punktiga
@@ -767,7 +769,7 @@ Need klahvid lähevad ühenduse `providerSpecificData` (näiteks `PUT /api/provi
 
 - `toolNameMaxLength` (täisarv, 1–1024) — OpenAI vestlusvorminguga ühilduvate ühenduste jaoks, mille lüüs lükkab tagasi pikad tööriistanimed. Pikemad nimed saadetakse lühikeste varjunimedena ja taastatakse vastuses. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go ja Muse Code on juba üle 64 tähemärgi aliasnimed ilma seadistusteta. Ühenduse väärtus asendab Azure OpenAI / Azure AI Foundry vaikeseadet (Azure'i ühendus rangema lüüsi taga) ja määrab kohandatud ühilduva sõlme piirangu; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go ja Muse Code säilitavad oma registripiirangu ja eiravad seda.
 - `quotaEndpoint` — lüüsi quota/credits lõpp-punkt, lugege armatuurlaua kvoodiriba ja kvooditeadlikku marsruutimist. Töötab nii OpenAI- kui ka Anthropic-ühilduvate ühendustega; täiskuju on dokumenteeritud `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: määrake see väärtusele `"openai-format"`, et hoida kliendi `cache_control` markereid OpenAI-vormingus päringutes, neid vastuvõtvates ülesvooludes (nt LiteLLM või Anthropic-ühilduvad puhverserverid). Vaikimisi on see välja lülitatud. OpenAI-ga ühilduvate ühenduste puhul on see ka armatuurlaual, nagu** Vahemälu kontrolli läbimine** ühenduse lisamise ja muutmise dialoogides. Sellest valikust üksi ei piisa. Koos** Kliendi vahemälu juhtimine** automaatsel (vaikeseade) säilitatakse markereid ainult Claude -koodi päringute jaoks ja ainult siis, kui ühendus määrab ka `cache.supportsPromptCaching` väärtuseks `true`, nagu allolevas näites. Kui soovite neid iga kliendi jaoks säilitada, valige** Alati Säilitage** selle asemel. `PUT` asendab kogu `cache` objekti, seega saatke mõlemad võtmed.
+- `cache.cacheControlPassthrough`: määrake see väärtusele `"openai-format"`, et hoida kliendi `cache_control` markereid OpenAI-vormingus päringutes, neid vastuvõtvates ülesvooludes (nt LiteLLM või Anthropic-ühilduvad puhverserverid). Vaikimisi on see välja lülitatud. OpenAI-ga ühilduvate ühenduste puhul on see ka armatuurlaual, nagu** Vahemälu kontrolli läbimine** ühenduse lisamise ja muutmise dialoogides. Sellest valikust üksi ei piisa. Koos** Kliendi vahemälu juhtimine** automaatrežiimis (vaikeseade) säilitatakse markerid ainult siis, kui ühendus määrab ka `cache.supportsPromptCaching` väärtuseks `true`, nagu allolevas näites. Nende hoidmiseks ilma selle võtmeta jätke läbipääs sisse ja seadistage** Kliendi vahemälu juhtimine** juurde** Alati Säilitage** . `PUT` asendab kogu `cache` objekti, seega saatke mõlemad võtmed.
 
 ```json
 {
@@ -817,7 +819,7 @@ POST http://localhost:20128/v1/providers/openai/embeddings
 POST http://localhost:20128/v1/providers/fireworks/images/generations
 ```
 
-Kui pakkuja eesliide puudub, lisatakse see automaatselt. Sobimatud mudelid tagastavad `400`.
+Pakkuja eesliide lisatakse automaatselt, kui see puudub. Sobimatud mudelid tagastavad `400`.
 
 ### Võrgupuhverserveri konfiguratsioon
 
@@ -914,7 +916,7 @@ Seadistamine kaudu** Armatuurlaud → Seaded → Marsruutimine** . Armatuurlaual
 - `p2c` (kahe valiku jõud)
 - `least-used` `cost-optimized`
 - `auto` — kõigi kandidaatide tulemustest sõltuv
-- `lkgp` (viimane tuntud hea teenusepakkuja) — kontaktid viimase eduka pakkuja juurde, seejärel naaseb reeglite juurde
+- `lkgp` (viimane tuntud hea pakkuja) — viivad viimase eduka pakkuja juurde, seejärel naaseb reeglite juurde
 - `context-optimized` — proovib esmalt suurima teadaoleva kontekstiaknaga mudelit
 - `context-relay` — prioriteedi järjekord pluss üleandmise kokkuvõte, kui vestlus liigub teisele kontole
 
@@ -934,7 +936,7 @@ Kui kasutate Nginxi ja saadate alakriipsuvormi päiseid, lubage:
 underscores_in_headers on;
 ```
 
-#### Metamärgimudeli varjunimed
+#### Metamärgi mudeli varjunimed
 
 Looge mudelinimede ümbervastastamiseks metamärgimustrid:
 
@@ -1021,14 +1023,14 @@ Spetsiaalsete nägemismudelite sidumine kiire teksti genereerimisega töövoogud
 
 Seadistamine kaudu** Armatuurlaud → Seaded → Vastupidavus** .
 
-OmniRoute rakendab pakkuja tasemel vastupidavust viie komponendiga:
+OmniRoute rakendab pakkujatasemel vastupidavust viie komponendiga:
 
 1. **Järjekorra ja tempo taotlemine** — Süsteemitaseme päringu kujundamine:
    - **Taotlused minutis (RPM)** — Maksimaalne taotluste arv minutis konto kohta
    - **Minimaalne aeg taotluste vahel** — Minimaalne vahe millisekundites päringute vahel
    - **Maksimaalne samaaegne taotlus** — Maksimaalne samaaegsete päringute arv konto kohta
 
-2. **Ühenduse jahtumine** — Auth-tüüpi konfiguratsioon ühe ühenduse jaoks pärast uuesti proovitavaid tõrkeid:
+2. **Ühenduse jahtumine** — autentimistüüpi konfiguratsioon ühe ühenduse jaoks pärast uuesti proovitavaid tõrkeid:
    - **Baasjahutus** — Vaikimisi jahtumisaken uuesti proovitavate ülesvoolu tõrgete jaoks
    - **Kasutage ülesvoolu uuesti proovimise vihjeid** — austab autoriteetseid `Retry-After` või lähtestamisvihjeid, kui need on olemas
    - **Maksimaalsed tagasilükkamise sammud** — Maksimaalne eksponentsiaalne taganemistase korduvate rikete korral
@@ -1095,13 +1097,13 @@ Seadete leht on korraldatud järgmiselt** 7 vahekaarti** lihtsaks navigeerimisek
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Kindral**       | Süsteemi salvestustööriistad, vaikekäitumine, lõpp-punkti tunneli nähtavus                                                                                                                |
 | **Välimus**       | Teema juhtnupud (light/dark/system), külgriba nähtavus, paneeli lülitid Cloudflare/Tailscale/ngrok tunnelikaartide jaoks                                                                  |
-| **AI**            | Eelarve läbimõtlemine (läbilaskmine / automaatne riba / kohandatud / adaptiivne — vt [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), globaalne süsteemiviip, kiire vahemälu statistika      |
+| **AI**            | Eelarve mõtlemine (läbilaskmine / automaatne riba / kohandatud / kohanduv — vt [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), globaalne süsteemiviip, kiire vahemälu statistika            |
 | **Turvalisus**    | Login/Password seaded, IP juurdepääsukontroll, API autentimine `/models` jaoks, teenusepakkuja blokeerimine, kiire süstimise kaitse                                                       |
 | **Marsruutimine** | Globaalne marsruutimisstrateegia (Fill First / Round Robin / P2C / Juhuslik / Vähim kasutatud / Kulude optimeerimine), metamärgimudelite varjunimed, varuketid, kombineeritud vaikeseaded |
-| **Vastupidavus**  | Järjekorra taotlemine, ühenduse jahtumine, teenusepakkuja kaitselüliti konfiguratsioon ja jahtumise ootamise käitumine                                                                    |
+| **Vastupidavus**  | Järjekorra taotlemine, ühenduse jahtumine, pakkuja kaitselüliti konfiguratsioon ja jahtumise ootamise käitumine                                                                           |
 | **Täpsemalt**     | Ülemaailmne puhverserveri konfiguratsioon (HTTP/SOCKS5), teenusepakkuja puhverserveri alistamine                                                                                          |
 
-Üldine ei dubleeri enam kirjutuskaitstud logimise ja vahemälu märkmeid. Andmebaasi säilitamise ja optimeerimise sätted säilitatakse `/api/settings/database` kaudu; käsitsi vahemälu tühjendamine kasutab `DELETE /api/cache`. Päringu ja puhverserveri logiridade ülemmäärasid juhivad `CALL_LOGS_TABLE_MAX_ROWS` ja `PROXY_LOGS_TABLE_MAX_ROWS`.
+Üldine ei dubleeri enam kirjutuskaitstud logimist ja vahemälu märkmeid. Andmebaasi säilitamise ja optimeerimise sätted säilitatakse `/api/settings/database` kaudu; käsitsi vahemälu tühjendamine kasutab `DELETE /api/cache`. Päringu ja puhverserveri logiridade ülemmäärasid juhivad `CALL_LOGS_TABLE_MAX_ROWS` ja `PROXY_LOGS_TABLE_MAX_ROWS`.
 
 ---
 
@@ -1141,10 +1143,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` on natiivne Deepgrami marsruut ja vajab Deepgrami API -võtit. Kui konfigureeritud on ainult OpenRouter, kasutage `openrouter/deepgram/nova-3`.
+Eesliide valib pakkuja. Kui sellel pakkujal võtit pole, saadetakse päring esimesele ühendatud pakkujale, kes loetleb sama mudeli, nii et `deepgram/nova-3` läbib OpenRouter, kui võti on ainult OpenRouter l.
 
 **Kõne tekstiks (transkriptsioon)** pakkujad:
 
@@ -1155,6 +1157,10 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` (papagoi, Kanaari saar)
 - `huggingface/` (sosina variandid)
 - `qwen/`
+- `lemonfox/` (sosista large-v3)
+- `speechflow/` (loeb heli inglise keeles, kui päring ei nimeta keelt)
+- `voicegain/` (kuni 60 sekundit heli)
+- `google-cloud-speech/` (umbes üks minut heli ja mitte MP3)
 
 **Tekst kõneks (`POST /v1/audio/speech`)** pakkujad:
 
@@ -1166,12 +1172,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` (iga mudel peale `tts-ai/kokoro` vajab taotluses `voice` d)
 
 Transkriptsiooni toetatud helivormingud: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. TTS väljundvormingud sõltuvad pakkujast (mp3, wav, opus, pcm, mulaw).
 
@@ -1190,7 +1198,7 @@ Konfigureerige kombineeritud tasakaalustamine** Armatuurlaud → Combo → Creat
 | **Kõige vähem kasutatud** | Marsruudid mudelini, millel on kõige vähem hiljutisi päringuid (kasutab kombineeritud mõõdikuid) |
 | **Kulud optimeeritud**    | Marsruudid odavaima saadaoleva mudeli juurde (kasutab hinnatabelit)                              |
 
-Globaalseid kombineeritud vaikeseadeid saab määrata** Armatuurlaud → Seaded → Marsruutimine → Kombineeritud vaikesätted** . Kombineeritud sihtmärgi ajalõpud pärivad vaikimisi praeguse päringu ajalõpu. Kasuta** Eesmärgi ajalõpp (sekundites)** kombineeritud vaikeseadetel või individuaalsel kombinatsioonil ainult siis, kui lühem sihtlimiit peaks käivitama kiirema tagasilöögi.
+Globaalseid kombineeritud vaikeseadeid saab määrata** Armatuurlaud → Seaded → Marsruutimine → Kombineeritud vaikesätted** . Kombineeritud sihtmärgi ajalõpud pärivad vaikimisi praeguse päringu ajalõpu. Kasutage** Eesmärgi ajalõpp (sekundites)** kombineeritud vaikeseadetel või individuaalsel kombinatsioonil ainult siis, kui lühem sihtlimiit peaks käivitama kiirema tagasilöögi.
 
 Nulllatentsusega kombineeritud optimeerimised on lubatud. Lahku** Nulllatentsusega optimeerimised** keelatud, et takistada nende latentsusfunktsioonide vahelist tagavarasihtmärkide kasutamist, sihtmärkide vahelejätmist TTFT ajaloo põhjal või varutaotluste tihendamist; selle lubamine võimaldab konfigureeritud riskimaandamise, ennustava TTFT vahelejätmise ja ennetava varutihenduse, et kaubelda routing/request täpsusega madalama saba latentsusajaga.
 
@@ -1246,19 +1254,19 @@ Automaatset ruuterit kirjeldatakse täielikult [AUTO-COMBO.md](../routing/AUTO-C
 
 ---
 
-## 🔌 MCP ja A2A integratsioon
+## 🔌 MCP & A2A integratsioon
 
-OmniRoute on nii **MCP server** (Model Context Protocol) kui ka **A2A server** (Agent-to-Agent JSON-RPC 2.0). Iga MCP-ühilduv IDE või agendipõhine host saab kutsuda OmniRoute'i tööriistu otse — täiendavat ümbrist (wrapper) ei ole vaja.
+OmniRoute on mõlemad an**MCP server** (Model Context Protocol) ja an**A2A server** (Agent-agent JSON-RPC 2.0). Iga MCP-ga ühilduv IDE või agendihost saab OmniRoute tööriistu otse — kutsuda, ilma täiendava ümbriseta.
 
 ### MCP transpordid
 
 - **SSE**: `http://localhost:20128/api/mcp/sse`
-- **Streamable HTTP**: `http://localhost:20128/api/mcp/stream`
-- **stdio**: `omniroute --mcp` (IDE pluginate jaoks, mis eelistavad stdio-t)
+- **Voogedastav HTTP** : `http://localhost:20128/api/mcp/stream`
+- **stdio** : `omniroute --mcp` ( IDE pluginate jaoks, mis eelistavad stdiot)
 
-### Ühenda Claude Desktop
+### Ühendage Claude Desktop
 
-Muuda faili `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) või vastavat faili Windowsis/Linuxis:
+Redigeerige `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) või samaväärset Windows/Linux:
 
 ```json
 {
@@ -1271,13 +1279,13 @@ Muuda faili `~/Library/Application Support/Claude/claude_desktop_config.json` (m
 }
 ```
 
-### Ühenda Cursor / Continue / VS Code MCP
+### Ühendage Cursor / Jätka / VS Kood MCP
 
-Kasuta SSE URL-i `http://localhost:20128/api/mcp/sse` ja **Dashboard → API Keys** all loodud Bearer API-võtit.
+Kasutage SSE URL `http://localhost:20128/api/mcp/sse` ja kandja API võtit, mis on genereeritud** Armatuurlaud → API klahvid** .
 
-### Ulatused (Scopes)
+### Ulatused
 
-MCP defineerib praegu 32 nimelist ulatust (scope). Igat Bearer-võtit saab piirata konkreetsetele ulatustele — vaata autoriteetset ulatuste ja tööriistade loetelu dokumendist [MCP-SERVER.md](../frameworks/MCP-SERVER.md) ning JSON-RPC skeemi dokumendist [A2A-SERVER.md](../frameworks/A2A-SERVER.md).
+MCP määratleb nimega ulatused. Iga kandjavõtit saab piirata konkreetsete ulatustega. — vt autoriteetset ulatust ja tööriistade loendit [MCP-SERVER.md](../frameworks/MCP-SERVER.md) ning JSON-RPC skeemi [A2A-SERVER.md](../frameworks/A2A-SERVER.md).
 
 ---
 

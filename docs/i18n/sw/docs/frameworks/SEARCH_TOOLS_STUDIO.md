@@ -55,7 +55,7 @@ Kichupo kipya cha kutoa maudhui kutoka kwa URL kupitia `POST /v1/web/fetch` (kil
 - Wasilisha → leta → toa `ScrapeResult.tsx`.
 - `ScrapeResult` inatoa onyesho la kukagua alama chini + kigeuzi ghafi.
 - Kofia: ikiwa mwili wa majibu >** 256 KB** , UI inaonyesha `(truncated, view raw)` na kufungua mbichi katika modali ya Monaco (D21).
-- Paneli ya metadata: mtoa huduma (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), muda wa kusubiri, gharama, ukubwa wa majibu, hesabu ya viungo.
+- Paneli ya metadata: mtoaji (moja ya `WEB_FETCH_PROVIDERS` katika `open-sse/config/webFetchProviders.ts`), muda wa kusubiri, gharama, ukubwa wa majibu, hesabu ya viungo.
 - Inatumia ndoano `useScrapeFetch.ts`.
 
 ### Linganisha Tab
@@ -106,11 +106,11 @@ Huendesha query/URL sawa hadi** Watoa huduma 4 sambamba** (D22):
 
 The**DeepSeek Tafuta** kadi iko chini** Watoa Huduma za Utafutaji** kwa `/dashboard/providers`, ikiwa na uwezo wa Kutafuta na Kuleta. Inatumia zana za DeepSeek zinazojitegemea APIs, bila kutegemea muundo wa gumzo wa DeepSeek. Ongeza kitufe cha DeepSeek API kwenye `deepseek-search`, au ruhusu utafutaji na njia za kuleta zitumie tena muunganisho amilifu wa gumzo `deepseek`. Vizuizi vya muunganisho wa ufunguo wa API bado vinatumika kwa njia mbadala hiyo.
 
-`POST /v1/search` hutumia Utafutaji wa DeepSeek pekee wakati ombi linapotaja. Ombi bila `provider` linaendelea kuchagua kati ya watoa huduma wengine wa utafutaji, hata wakati muunganisho DeepSeek unatumika.
+`POST /v1/search` hutumia Utafutaji wa DeepSeek tu wakati ombi linaitaja. Ombi bila `provider` linaendelea kuchagua kati ya watoa huduma wengine wa utafutaji, hata wakati muunganisho DeepSeek unatumika.
 
-Tumia `provider: "deepseek-search"` na `POST /v1/search` au `POST /v1/web/fetch` (inapatikana pia kupitia zana za wavuti MCP zilizopo). Utafutaji pia unakubali ombi alias `deepseek`. Utafutaji unaweza kutumia matokeo ya wavuti, matokeo 1–50, na hoja za herufi 1–128 za Unicode ikijumuisha vichujio. `domain_filter`, `language`, na day/week/month/year `time_range` ramani ili kuwauliza waendeshaji. Waendeshaji swala waliopo wamehifadhiwa. `provider_options` inasaidia `need_content`, `ori_question`, na IP-msingi `localization`; `content_options.full_page` pia huwezesha `need_content`.
+Tumia `provider: "deepseek-search"` na `POST /v1/search` au `POST /v1/web/fetch` (inapatikana pia kupitia zana za wavuti MCP zilizopo). Utafutaji pia unakubali ombi alias `deepseek`. Utafutaji unaweza kutumia matokeo ya wavuti, matokeo 1–50, na hoja za herufi 1–128 za Unicode pamoja na vichujio. `domain_filter`, `language`, na day/week/month/year `time_range` ramani ili kuwauliza waendeshaji. Waendeshaji swala waliopo wamehifadhiwa. `provider_options` inasaidia `need_content`, `ori_question`, na IP-msingi `localization`; `content_options.full_page` pia huwezesha `need_content`.
 
-Nchi, usawazishaji wa kurasa, safu za kila saa, na `content_options.max_characters` hukataliwa badala ya kupuuzwa kimya kimya. Kuchota kunakubali HTTP(S) URLs bila vitambulisho vilivyopachikwa, hurejesha Markdown pekee, herufi kubwa zilizorejeshwa kwa herufi 100,000, na haitumii kina cha kutambaa au kusubiri viteuzi. Miisho yote miwili ya juu ya mkondo imerekebishwa na uelekezaji kwingine umezimwa ili kulinda ufunguo API.
+Nchi, usawazishaji wa kurasa, safu za saa, na `content_options.max_characters` hukataliwa badala ya kupuuzwa kimya kimya. Kuchota kunakubali HTTP(S) URLs bila vitambulisho vilivyopachikwa, hurejesha Markdown pekee, herufi kubwa zilizorejeshwa kwa herufi 100,000, na haitumii kina cha kutambaa au kusubiri viteuzi. Miisho yote miwili ya juu ya mkondo imerekebishwa na uelekezaji kwingine umezimwa ili kulinda ufunguo API.
 
 Gharama ya kila ombi lisilo tupu lililofaulu** $0.00075** , bila kuhesabu matokeo. Matokeo tupu ya utafutaji na kushindwa kugharimu sifuri; majibu ya utafutaji yaliyoakibishwa hayapigi simu nyingine ya juu. Hii ni bei ya API ya pekee: utafutaji wa modeli unapitia zana za upande wa seva za DeepSeek hazitozwi kwa kila ombi (tokeni za mfano pekee ndizo). Tazama [mwongozo rasmi wa Kutafuta na Kuleta](https://api-docs.deepseek.com/guides/search/).
 
@@ -118,7 +118,7 @@ Gharama ya kila ombi lisilo tupu lililofaulu** $0.00075** , bila kuhesabu matoke
 
 `ProviderCatalog.tsx` inafichua orodha kamili ya watoa huduma kutoka `GET /api/search/providers` (iliyopanuliwa katika F4 ili kujumuisha watoa huduma wa kuleta):
 
-| `kind` | `"search"` (watoa huduma 24) au `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` katika `open-sse/config/searchRegistry.ts`) au `"fetch"` (`WEB_FETCH_PROVIDERS` katika `open-sse/config/webFetchProviders.ts`) |
 
 Hali ni** inayotokana na wakati wa ombi** kwa kuangalia kama vitambulisho vipo na ikiwa funguo zote ziko katika hali tulivu kwa sasa.
 
@@ -140,9 +140,9 @@ Mabadiliko moja tu ya nyuma yalihitajika kwa kipengele hiki:
 
 ### Iliyoongezwa `GET /api/search/providers`
 
-`src/app/api/search/providers/route.ts` iliongezwa hadi kuwa:
+`src/app/api/search/providers/route.ts` iliongezwa hadi:
 
-- Jumuisha kila mtoaji huduma (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) katika safu.
+- Jumuisha kila mtoaji huduma (`WEB_FETCH_PROVIDERS` katika `open-sse/config/webFetchProviders.ts`) katika safu.
 - Ongeza `kind: "search" | "fetch"` kwa kila kitu.
 - Ongeza `status: "configured" | "missing" | "rate_limited"` inayotokana na hali ya kitambulisho cha moja kwa moja.
 - Dumisha utangamano wa nyuma — sehemu zilizopo (`id`, `name`, n.k.) bila kubadilika.

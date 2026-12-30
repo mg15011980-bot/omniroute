@@ -148,23 +148,18 @@ A pénztár alapértelmezés szerint blokkolja az életciklus-horogokat. `setup:
 
 ## Gemini Web és Playwright Chromium
 
-Ha egy Gemini Web-kérés `503` választ ad egy olyan üzenettel, amely szerint a Playwright Chromium
-nincs telepítve, akkor az npm-csomag jelen van, de a böngésző bináris fájlja hiányzik.
-A Playwright szándékosan külön kezeli a böngészők letöltését az npm-csomag
-telepítésétől, ezért ez a válasz a böngésző telepítéséig várható.
+`gemini-web` és `gweb` esetén OmniRoute leképezi `xhigh` vagy `max` hatékony érvelési erőfeszítését `high` re a gondolkodási költségvetés és a hasznos terhelési szabályok alkalmazása után. Ha ezek a beállítások csökkentik vagy megszüntetik az erőfeszítést, akkor is ez a választás élvez elsőbbséget. Más nem támogatott vezérlők továbbra is előállíthatják `400 unsupported_control_for_provider`.
 
-Globális npm-telepítés esetén telepítse a Chromiumot az OmniRoute-csomag
-könyvtárából, hogy a böngésző gyorsítótára ugyanahhoz a Playwright-telepítéshez tartozzon:
+Ha egy Gemini webes kérés `503` olyan üzenettel téríti vissza, hogy Playwright Chromium nincs telepítve, akkor az npm csomag jelen van, de a böngésző bináris fájlja hiányzik. Playwright szándékosan elkülöníti a böngésző letöltéseit az npm-csomag telepítésétől, így ez a válasz a böngésző telepítéséig várható.
+
+Globális npm-telepítéshez telepítse a Chromiumot a OmniRoute -csomag könyvtárából, hogy a böngésző gyorsítótára ugyanahhoz Playwright telepítéshez tartozzon:
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-A telepítés után indítsa újra az OmniRoute-ot, majd próbálja meg ismét a Gemini Web-kérést. Ha az
-OmniRoute-ot Docker-lemezképből futtatja, használja a `-web` lemezképet (vagy a `runner-web`
-buildcélt), amely tartalmazza a Chromiumot és annak függőségeit; az alap lemezkép
-nem tartalmazza ezeket.
+A telepítés után indítsa újra OmniRoute, majd próbálkozzon újra a Gemini webes kéréssel. Ha a OmniRoute Docker lemezképről futtatja, használja a `-web` lemezképet (vagy a `runner-web` build targetet), amely a Chromiumot és függőségeit köti össze; az alapkép nem.
 
 ---
 
@@ -221,12 +216,15 @@ Az általa megjelölt fájlok deklarált, nyílt forráskódú függőségek tö
 **Mit kell tenni:**
 
 1. **Először ellenőrizze a letöltést** (kizárja a manipulált fájlt). Minden kiadás közzéteszi `latest.yml`, amelynek `sha512` mezője (base64) lefedi a `OmniRoute.Setup.<version>.exe` telepítőjét. PowerShell ben a telepítőt tartalmazó mappából:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    A kimenetnek meg kell egyeznie `latest.yml` → `sha512`. Ha nem, törölje a fájlt, és csak a [GitHub kiadások oldaláról](https://github.com/cheaper-inference/OmniRoute/releases) töltse le újra.
+
 2. **+ kizárásának visszaállítása** — állítsa vissza a visszavont elemeket a karanténból, és adjon hozzá egy kizárást `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions), majd telepítse újra.
 3. **Jelentse a hamis pozitívat** — <https://opentip.kaspersky.com/>. A felhasználók által benyújtott FP jelentések valóban felgyorsítják az engedélyezési listát.
 
@@ -238,7 +236,7 @@ Az általa megjelölt fájlok deklarált, nyílt forráskódú függőségek tö
 
 ### A bejelentkezési oldal összeomlik, vagy „Modul önregisztráció” hibaüzenet jelenik meg
 
-**Ok:** Ön egy Node.js verziót futtat, amely kívül esik OmniRoute jóváhagyott biztonságos futásidejű padlóján. A leggyakoribb eset egy régebbi 22-es vagy 24-es csomóponti javítási szint futtatása, amely a OmniRoute által megkövetelt javított biztonsági szint alá esik.
+**Ok:** Ön egy Node.js verziót futtat, amely kívül esik OmniRoute jóváhagyott biztonságos futásidejű padlóján. A leggyakoribb eset egy régebbi, 22-es vagy 24-es csomóponti javítási szint futtatása, amely a OmniRoute által megkövetelt javított biztonsági szint alá esik.
 
 **Tünetek:**
 
@@ -249,10 +247,12 @@ Az általa megjelölt fájlok deklarált, nyílt forráskódú függőségek tö
 **Javítás:**
 
 1. Telepítsen egy támogatott Node.js LTS kiadást (ajánlott: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Ellenőrizze a verziót: `node --version` `v24.0.0` vagy újabbat kell mutatnia a 24.x LTS sorban
 3. Telepítse újra OmniRoute: `npm install -g omniroute`
 4. Újraindítás: `omniroute`
@@ -272,7 +272,7 @@ omniroute runtime check
 
 Ha a várt csomag telepítve van, és a natív lekérdezés sikertelen, állítsa le a kiszolgálót, és futtassa `omniroute runtime repair`. Ez lefuttatja az áttekintett forrásfelépítést a telepített SQLite csomagban, és ellenőrzi a kapott összerendelést. A forrásfelépítésnek írási hozzáférésre van szüksége ahhoz a csomaghoz, egy C ++ eszközlánchoz és Node.js fejlécekhez. Termuxon telepítse a helyi összeállítási eszközöket (`pkg install python clang make`), mielőtt javítást kérne.
 
-OmniRoute visszaeshet a többi elérhető SQLite illesztőprogramra. Lásd [SQLite Runtime Resolution részt](../ops/SQLITE_RUNTIME.md) a tartalék sorrendért.
+OmniRoute visszaeshet a többi elérhető SQLite illesztőprogramra. Lásd [SQLite Runtime Resolution című részt](../ops/SQLITE_RUNTIME.md) a tartalék sorrendért.
 
 ### macOS: `dlopen` / "a szelet nem érvényes mach-o fájl"
 
@@ -394,36 +394,38 @@ a [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md) dokumentumban találja.
 
 ---
 
-## Dockerrel kapcsolatos problémák
+## Docker problémák
 
-### Docker IPv6 / kapcsolat-visszaállítás
+### Docker IPv6 / Kapcsolat visszaállítása
 
 <a name="docker-ipv6"></a>
 
-**Tünetek:** A `curl http://localhost:20128/v1/models` parancs a következő hibát adja vissza: `curl: (56) Recv failure: Connection reset by peer`. Az irányítópult és a hitelesítést nem igénylő végpontok működnek, de a hitelesített végpontok nem — ez hitelesítési problémának tűnik, de nem az.
+**Tünetek:** `curl http://localhost:20128/v1/models` `curl: (56) Recv failure: Connection reset by peer` adja vissza. Az irányítópult és a nem hitelesített végpontok működnek, de a hitelesített végpontok nem működnek. — hitelesítési problémának tűnik, de nem az.
 
-**Ok:** A `docker run -p 20128:20128` mind a `0.0.0.0` (IPv4), mind a `::` (IPv6) címen közzéteszi a portot, de a konténeren belüli folyamat csak IPv4-en figyel. Azokon a gazdagépeken, ahol a `localhost` először a `::1` címre oldódik fel, a kapcsolat az IPv6-on közzétett portra érkezik, amely mögött nincs figyelő folyamat → kapcsolat-visszaállítás.
+**Ok:** `docker run -p 20128:20128` `0.0.0.0` (IPv4) és `::` (IPv6) is publikál, de a tárolón belüli folyamat csak IPv4 en figyel. Azokon a gazdagépeken, ahol `localhost` először `::1` ra oldódik fel, a kapcsolat a IPv6 közzétett porton landol, és nincs mögötte figyelő. → kapcsolat alaphelyzetbe áll.
 
 **Javítás:**
 
-1. **Gyors diagnosztika:** Futtassa a `curl -4 http://localhost:20128/v1/models` parancsot. Ha a `-4` kapcsolóval működik, nélküle viszont nem, akkor IPv6-kötési eltérés áll fenn.
-2. **Végleges javítás:** Kösse kifejezetten IPv4-hez a portot úgy, hogy a `docker run` parancsban a `-p 127.0.0.1:20128:20128` beállítást használja:
+1. **Gyors diagnosztika:** Futtassa `curl -4 http://localhost:20128/v1/models`. Ha működik `-4` vel, de nem működik anélkül, akkor a IPv6 kötési eltérése van.
+2. **Állandó javítás:** Kifejezetten kapcsolódjon IPv4 hoz a `-p 127.0.0.1:20128:20128` használatával `docker run` parancsban:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Ez kikényszeríti az IPv4-kötést, és azt is megakadályozza, hogy a proxy a gazdagép összes hálózati interfészén elérhető legyen.
+
+   Ez kényszeríti a IPv4 kötést, és elkerüli a proxy feltárását az összes gazdagép interfészen.
 
 ---
 
-### A CLI-eszköz nincs telepítettként megjelölve
+### CLI eszköz azt mutatja, hogy nincs telepítve
 
-1. Ellenőrizze a futtatókörnyezet mezőit: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Hordozható mód esetén használja a `runner-cli` lemezkép-célpontot (beépített CLI-k)
-3. Gazdagépről csatolt mód esetén állítsa be a `CLI_EXTRA_PATHS` értékét, és csatolja a gazdagép binárisokat tartalmazó könyvtárát csak olvashatóként
-4. Ha `installed=true` és `runnable=false`: a bináris megtalálható, de az állapotellenőrzés sikertelen volt
+1. Ellenőrizze a futásidejű mezőket: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Hordozható módhoz: használja `runner-cli` képcélt (csomagolt CLIs)
+3. Gazda beillesztési módhoz: állítsa be `CLI_EXTRA_PATHS` és a mount host bin könyvtárat csak olvashatóként
+4. Ha `installed=true` és `runnable=false`: binárist találtunk, de az állapotellenőrzés sikertelen
 
-### A futtatókörnyezet gyors ellenőrzése
+### Gyors futásidejű érvényesítés
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -500,18 +502,18 @@ Ha egy szolgáltató ismételten OPEN állapotba kerül:
 
 ---
 
-## Hangátírással kapcsolatos problémák
+## Hangátírási problémák
 
 ### „Nem támogatott modell” hiba
 
-- Olyan modellazonosítót használjon, amelynek első szegmense egy olyan szolgáltató, amelyhez rendelkezik hitelesítő adatokkal (`openai/whisper-1`, `openrouter/deepgram/nova-3`). A szolgáltatói előtag nélküli `deepgram/nova-3` használatához natív Deepgram-kulcs szükséges.
-- Ellenőrizze, hogy a szolgáltató csatlakoztatva van-e a **Vezérlőpult → Szolgáltatók** menüpontban
+- Használjon olyan modellazonosítót, amelynek első szegmense egy olyan szolgáltató, amelyhez rendelkezik hitelesítési adatokkal (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), vagy olyan modellazonosítót, amelyet egy másik csatlakoztatott szolgáltató is felsorol.
+- Ellenőrizze, hogy a szolgáltató csatlakoztatva van-e** Irányítópult → szolgáltatók**
 
-### Az átírás üres eredményt ad vagy sikertelen
+### Az átírás üresen tér vissza, vagy meghiúsul
 
 - Ellenőrizze a támogatott hangformátumokat: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Ellenőrizze, hogy a fájlméret nem haladja-e meg a szolgáltató korlátját (jellemzően < 25MB)
-- Ellenőrizze a szolgáltató API-kulcsának érvényességét a szolgáltatói kártyán
+- Ellenőrizze, hogy a fájl mérete a szolgáltatói korlátokon belül van-e (általában < 25 MB)
+- Ellenőrizze a szolgáltató API kulcsának érvényességét a szolgáltatói kártyán
 
 ---
 

@@ -192,12 +192,14 @@ TTFT/ITL/prekidi teku u `RoutingEvent` (`ttftMs`, `itlMs`) i izvoze se kao GenAI
 
 ## 4. OpenTelemetry / GenAI opservabilnost
 
-Datoteke: `open-sse/services/routing/otel.ts`
+Fajlovi: `open-sse/services/routing/otel.ts`
 
-- OTLP/HTTP JSON izvoznik bez zavisnosti (koristi globalni `fetch`, bez `@opentelemetry/*` SDK).
-- Spanovi prate GenAI semantičke konvencije (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) plus OmniRoute atributi rutiranja (outcome, status, ttft, retries, fallback).
-- `record()` samo stavlja u red u ograničeni bafer (O(1)); pozadinski tajmer vrši flush putem `POST {endpoint}/v1/traces` asinhrono. Pod preopterećenjem, najstariji događaji se odbacuju (`dropped` brojač) — nikada ne vršite povratni pritisak (backpressure) na ravan podataka (data plane).
-- **Onemogućeno osim ako nije konfigurisano.** `OMNIROUTE_OTEL_ENDPOINT` (ili `OTEL_EXPORTER_OTLP_ENDPOINT`) mora biti postavljen; u suprotnom, sink nije registrovan i nula OTel koda se izvršava.
+- OTLP/HTTP JSON izvoznik bez zavisnosti (koristi globalni `fetch`, ne `@opentelemetry/*` SDK).
+- Rasponi slijede GenAI semantičke konvencije (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) plus OmniRoute atribute usmjeravanja (ishod, status, ttft, ponovni pokušaji, rezervni).
+- `gen_ai.usage.cache_read.input_tokens` i `gen_ai.usage.cache_creation.input_tokens` su dio `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` je dio `gen_ai.usage.output_tokens`. A span ih ima samo kada ih provajder prijavi.
+- `gen_ai.request.model` je naziv modela koji je klijent poslao, na primjer kombinirano ime. `gen_ai.response.model` je model koji je OmniRoute nazvao. `omniroute.combo.name` je kombinacija koja je usmjerila zahtjev. Ova imena su ista kao u OTLP eksportu dnevnika poziva (`src/lib/logExport/destinations/otlpHttp.ts`).
+- `record()` samo stoji u redu u ograničenom baferu (O(1)); pozadinski tajmer se asinhrono ispušta preko `POST {endpoint}/v1/traces`. Pod preopterećenjem se odbacuju najstariji događaji (`dropped` brojač) — nikada ne vrši povratni pritisak na ravan podataka.
+- **Onemogućeno osim ako nije konfigurisano.** `OMNIROUTE_OTEL_ENDPOINT` (ili `OTEL_EXPORTER_OTLP_ENDPOINT`) mora biti postavljen; u suprotnom sink nije registrovan i radi nula OTel koda.
 
 ## 5. Objašnjivost
 

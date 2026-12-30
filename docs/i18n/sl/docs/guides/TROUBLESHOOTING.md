@@ -148,23 +148,18 @@ Blagajna privzeto blokira kljuke življenjskega cikla. `setup:dev` pripravi preg
 
 ## Gemini Web in Playwright Chromium
 
-Če zahteva Gemini Web vrne `503` s sporočilom, da Playwright Chromium
-ni nameščen, je paket npm prisoten, vendar manjka binarna datoteka brskalnika.
-Playwright namenoma ločuje prenose brskalnikov od namestitve paketa npm,
-zato je ta odziv pričakovan, dokler brskalnik ni nameščen.
+Za `gemini-web` in `gweb` OmniRoute preslika učinkovito razmišljanje `xhigh` ali `max` v `high` po uporabi proračuna razmišljanja in pravil koristne obremenitve. Če te nastavitve zmanjšajo ali odpravijo napor, ima ta izbira še vedno prednost. Drugi nepodprti kontrolniki lahko še vedno ustvarijo `400 unsupported_control_for_provider`.
 
-Pri globalni namestitvi npm namestite Chromium iz imenika paketa OmniRoute,
-da bo predpomnilnik brskalnika pripadal isti namestitvi Playwright:
+Če spletna zahteva Gemini vrne `503` s sporočilom, da Playwright Chromium ni nameščen, je paket npm prisoten, vendar manjka dvojiška datoteka brskalnika. Playwright namenoma ohranja prenose brskalnika ločene od namestitve paketa npm, zato je ta odziv pričakovan, dokler brskalnik ni nameščen.
+
+Za globalno namestitev npm namestite Chromium iz imenika paketa OmniRoute, tako da predpomnilnik brskalnika pripada isti namestitvi Playwright :
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Po namestitvi znova zaženite OmniRoute in nato ponovite zahtevo Gemini Web. Če
-OmniRoute izvajate iz slike Docker, uporabite sliko `-web` (ali cilj gradnje `runner-web`),
-ki vključuje Chromium in njegove odvisnosti; osnovna slika jih
-ne vključuje.
+Po namestitvi znova zaženite OmniRoute, nato znova poskusite spletno zahtevo Gemini. Če zaženete OmniRoute iz slike Docker, uporabite sliko `-web` (ali cilj gradnje `runner-web` ), ki združuje Chromium in njegove odvisnosti; osnovna slika ne.
 
 ---
 
@@ -209,24 +204,27 @@ Datoteka je inertna dokumentacija z nič izvršljive vsebine. Lahko ga varno obn
 
 ### Kaspersky namizno aplikacijo označi kot `PDM:Trojan.Win32.Generic`
 
-**To je lažno pozitivno iz vedenjske hevristike. Nič ni okuženo.** Kasperskyjeva predpona `PDM:` pomeni, da razsodba prihaja iz njegovega modula za proaktivno obrambo (System Watcher), ki presodi, kaj _počne_ namestitveni program, namesto da ga primerja z znano zlonamerno programsko opremo. Ko se sproži, Kaspersky "povrne" celotno namestitev — in izbriše datoteke, ki jih je že napisal — tako da aplikacija na koncu pokvari ali manjka.
+**To je lažno pozitivno iz vedenjske hevristike. Nič ni okuženo.** Kasperskyjeva predpona `PDM:` pomeni, da razsodba izvira iz njegovega modula proaktivne obrambe (System Watcher), ki presodi, kaj _počne_ namestitveni program, namesto da ga primerja z znano zlonamerno programsko opremo. Ko se sproži, Kaspersky "povrne" celotno namestitev — in izbriše datoteke, ki jih je že napisal — tako da aplikacija na koncu pokvari ali manjka.
 
 Datoteke, ki jih označi, so osnovni deli prijavljenih odprtokodnih odvisnosti, povezanih z namizno aplikacijo, na primer:
 
 - `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` in `workerProcessEntry.js` — [Playwright](https://playwright.dev), knjižnica za avtomatizacijo brskalnika, ki se uporablja za prijavo ponudnika v aplikacijo in klepet v brskalniku.
 - `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — pripeta izvorna vezava `wreq-js` ki se uporablja za HTTP s prstnim odtisom brskalnika pri ponudnikih spletnih piškotkov (`<arch>` je `x64` ali `arm64`).
 
-**Zakaj se sproži:** namestitveni program Windows je** še ni kodirano podpisano** , zato ima nepodpisani namestitveni program NSIS ničelni ugled in vedenjska hevristika deluje z največjo agresijo. V kombinaciji s priloženim izvornim DLL in stotinami datotek `.js`, napisanih pod `%LOCALAPPDATA%\Programs\OmniRoute` (vključno z imeniki paketov s končnico zgoščene vrednosti iz samostojne zgradbe Next.js ), je to dovolj, da izklopi hevristiko. Predviden je podpis kodeksa; dokler ne pristane, lahko nove izdaje to ponovijo.
+**Zakaj se sproži:** namestitveni program Windows je** še ni kodirano podpisano** , zato ima nepodpisan namestitveni program NSIS ničelni ugled in vedenjska hevristika deluje z največjo agresijo. V kombinaciji s priloženim izvornim DLL in stotinami datotek `.js`, napisanih pod `%LOCALAPPDATA%\Programs\OmniRoute` (vključno z imeniki paketov s končnico zgoščene vrednosti iz samostojne zgradbe Next.js ), je to dovolj, da izklopi hevristiko. Predviden je podpis kodeksa; dokler ne pristane, lahko nove izdaje to ponovijo.
 
 **Kaj narediti:**
 
 1. **Najprej preverite prenos** (izključuje spremenjeno datoteko). Vsaka izdaja objavi `latest.yml`, katerega polje `sha512` (base64) pokriva namestitveni program `OmniRoute.Setup.<version>.exe`. V PowerShell iz mape, ki vsebuje namestitveni program:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    Izhod se mora ujemati `latest.yml` → `sha512`. Če se ne, izbrišite datoteko in jo znova prenesite samo s [strani z izdajami GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Obnovi + exclude** — obnovite povrnjene elemente iz karantene in dodajte izključitev za `%LOCALAPPDATA%\Programs\OmniRoute` (Nastavitve Kaspersky → → Grožnje in izključitve), nato znova namestite.
 3. **Prijavite lažno pozitivno** — <https://opentip.kaspersky.com/>. Poročila FP, ki jih predložijo uporabniki, resnično pospešijo uvrstitev na seznam dovoljenih.
 
@@ -249,10 +247,12 @@ Datoteke, ki jih označi, so osnovni deli prijavljenih odprtokodnih odvisnosti, 
 **Popravek:**
 
 1. Namestite podprto izdajo Node.js LTS (priporočeno: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Preverite svojo različico: `node --version` bi morala prikazati `v24.0.0` ali novejši v vrstici 24.x LTS
 3. Ponovno namestite OmniRoute: `npm install -g omniroute`
 4. Ponovni zagon: `omniroute`
@@ -263,7 +263,7 @@ Datoteke, ki jih označi, so osnovni deli prijavljenih odprtokodnih odvisnosti, 
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-Izbirni paket lahko manjka, če so pri namestitvi izpuščene izbirne odvisnosti. Uporabna predgradnja je v paketu `better-sqlite3` za podprto platformo in arhitekturo.
+Izbirni paket lahko manjka, če so pri namestitvi izpuščene izbirne odvisnosti. Uporabna predizdelava je v paketu `better-sqlite3` za podprto platformo in arhitekturo.
 
 ```bash
 npm install -g --ignore-scripts --include=optional omniroute
@@ -394,36 +394,38 @@ glejte [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Težave z Dockerjem
+## Težave Docker
 
 ### Docker IPv6 / Ponastavitev povezave
 
 <a name="docker-ipv6"></a>
 
-**Simptomi:** `curl http://localhost:20128/v1/models` vrne `curl: (56) Recv failure: Connection reset by peer`. Nadzorna plošča in končne točke brez preverjanja pristnosti delujejo, končne točke s preverjanjem pristnosti pa ne — videti je kot težava s preverjanjem pristnosti, vendar ni.
+**Simptomi:** `curl http://localhost:20128/v1/models` vrne `curl: (56) Recv failure: Connection reset by peer`. Nadzorna plošča in nepreverjene končne točke delujejo, vendar preverjene končne točke ne delujejo — Videti je kot težava pri preverjanju pristnosti, vendar ni.
 
-**Vzrok:** `docker run -p 20128:20128` objavi vrata tako na `0.0.0.0` (IPv4) kot na `::` (IPv6), vendar proces v vsebniku posluša samo prek IPv4. Na gostiteljih, kjer se `localhost` najprej razreši v `::1`, povezava prispe na objavljena vrata IPv6, za katerimi ni poslušalca → povezava se ponastavi.
+**vzrok:** `docker run -p 20128:20128` objavlja tako `0.0.0.0` (IPv4) kot `::` (IPv6), vendar proces znotraj vsebnika posluša samo IPv4. Na gostiteljih, kjer se `localhost` najprej razreši na `::1`, povezava pristane na objavljenih vratih IPv6 brez poslušalca za njim. Ponastavitev povezave →.
 
 **Popravek:**
 
-1. **Hitra diagnostika:** Zaženite `curl -4 http://localhost:20128/v1/models`. Če z možnostjo `-4` deluje, brez nje pa ne, imate neujemanje vezave IPv6.
-2. **Trajni popravek:** Izrecno izvedite vezavo na IPv4 tako, da v ukazu `docker run` uporabite `-p 127.0.0.1:20128:20128`:
+1. **Hitra diagnostika:** Zaženi `curl -4 http://localhost:20128/v1/models`. Če deluje z `-4`, brez pa ne uspe, imate neusklajenost povezovanja IPv6.
+2. **Trajni popravek:** Izrecno se povežite z IPv4 z uporabo `-p 127.0.0.1:20128:20128` v ukazu `docker run` :
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   To vsili vezavo IPv4 in hkrati prepreči izpostavitev posredniškega strežnika na vseh vmesnikih gostitelja.
+
+   To prisili povezovanje IPv4 in se tudi izogne izpostavljanju proxyja na vseh gostiteljskih vmesnikih.
 
 ---
 
-### Orodje CLI je prikazano kot nenameščeno
+### Orodje CLI prikazuje Ni nameščeno
 
 1. Preverite polja izvajalnega okolja: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Za prenosni način uporabite cilj slike `runner-cli` (vključena orodja CLI)
-3. Za način priklopa z gostitelja nastavite `CLI_EXTRA_PATHS` in priklopite gostiteljev imenik z izvršljivimi datotekami samo za branje
-4. Če velja `installed=true` in `runnable=false`: izvršljiva datoteka je bila najdena, vendar preverjanje stanja ni uspelo
+2. Za prenosni način: uporabite ciljno sliko `runner-cli` (v paketu CLIs)
+3. Za način vpetja gostitelja: nastavite `CLI_EXTRA_PATHS` in imenik bin gostitelja nastavite kot samo za branje
+4. Če `installed=true` in `runnable=false`: binary je bil najden, vendar ni uspel preveriti stanja
 
-### Hitro preverjanje izvajalnega okolja
+### Hitro preverjanje izvajalnega časa
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -500,18 +502,18 @@ Ko je odklopnik ponudnika v stanju OPEN, so zahteve blokirane, dokler ne poteče
 
 ---
 
-## Težave s prepisovanjem zvoka
+## Težave z zvočnim prepisom
 
-### Napaka »Nepodprt model«
+### Napaka »Nepodprt model«.
 
-- Uporabite ID modela, katerega prvi segment predstavlja ponudnika, za katerega imate poverilnice (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Samostojni `deepgram/nova-3` zahteva izvorni ključ Deepgram.
-- Preverite, ali je ponudnik povezan v razdelku **Nadzorna plošča → Ponudniki**
+- Uporabite ID modela, katerega prvi segment je ponudnik, za katerega imate poverilnice (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), ali tisti, ki ga navede tudi drug povezan ponudnik.
+- Preverite, ali je ponudnik povezan** Ponudniki nadzorne plošče →**
 
-### Prepis je prazen ali spodleti
+### Prepis se vrne prazen ali ne uspe
 
-- Preverite podprte oblike zvočnih datotek: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Preverite podprte zvočne formate: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
 - Preverite, ali je velikost datoteke znotraj omejitev ponudnika (običajno < 25 MB)
-- Na kartici ponudnika preverite veljavnost ključa API
+- Preverite veljavnost ključa API ponudnika na kartici ponudnika
 
 ---
 

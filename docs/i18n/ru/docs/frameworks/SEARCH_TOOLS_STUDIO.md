@@ -55,7 +55,7 @@ Search Tools Studio превращает `/dashboard/search-tools` из прос
 - Отправить → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` отображает предварительный просмотр уценки. Переключатель + raw.
 - Ограничение: если тело ответа >** 256 KB** , UI отображает `(truncated, view raw)` и открывает необработанные данные в модальном окне Монако (D21).
-- Панель метаданных: поставщик (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), задержка, стоимость, размер ответа, количество ссылок.
+- Панель метаданных: поставщик (один из `WEB_FETCH_PROVIDERS` в `open-sse/config/webFetchProviders.ts`), задержка, стоимость, размер ответа, количество ссылок.
 - Использует хук `useScrapeFetch.ts`.
 
 ### Вкладка «Сравнить»
@@ -116,9 +116,9 @@ Search Tools Studio превращает `/dashboard/search-tools` из прос
 
 ### Ответ каталога
 
-`ProviderCatalog.tsx` предоставляет полный список поставщиков из `GET /api/search/providers` (расширенный в F4 для включения поставщиков выборки):
+`ProviderCatalog.tsx` предоставляет полный список поставщиков из `GET /api/search/providers` (расширенный в F4 за счет включения поставщиков выборки):
 
-| `kind` | `"search"` (24 провайдера) или `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, Anysearch-search, параллельный поиск, остроумный поиск) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` в `open-sse/config/searchRegistry.ts`) или `"fetch"` (`WEB_FETCH_PROVIDERS` в `open-sse/config/webFetchProviders.ts`) |
 
 Статус** получено во время запроса** проверяя, существуют ли учетные данные и все ли ключи в настоящее время находятся в режиме восстановления.
 
@@ -142,7 +142,7 @@ Search Tools Studio превращает `/dashboard/search-tools` из прос
 
 `src/app/api/search/providers/route.ts` был расширен до:
 
-- Включите в массив каждого поставщика выборки (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- Включите в массив каждого поставщика выборки (`WEB_FETCH_PROVIDERS` в `open-sse/config/webFetchProviders.ts`).
 - Добавьте `kind: "search" | "fetch"` к каждому элементу.
 - Добавьте `status: "configured" | "missing" | "rate_limited"` полученный на основе действующего состояния учетных данных.
 - Сохранить обратную совместимость существующих полей — (`id`, `name` и т. д.) без изменений.

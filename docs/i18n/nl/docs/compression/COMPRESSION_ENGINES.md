@@ -77,7 +77,7 @@ Naast Caveman, RTK en LLMLingua-2 verzendt het register verschillende gespeciali
 | sessie-dedup     | `session-dedup`  | Op inhoud geadresseerde cross-turn deduplicatie (op TokenMizer geïnspireerd): verwijdert tekst die al in eerdere beurten van dezelfde sessie te zien was.                                                                             |
 | leeslevenscyclus | `read-lifecycle` | Opt-in, standaard uitgeschakeld. Vouwt het resultaat van een Read-tool samen tot een korte stomp zodra een strikt latere Read/Write hetzelfde pad raakt. Lossy en semantisch: het herschrijft een bericht dat al eerder is verzonden. |
 
-**CCR ophaalprotocolinstructie (#8033):** de eerste keer dat CCR ≥ 1-blok in een verzoek vervangt, plaatst de engine een enkel, idempotent `system` -bericht (leidend met de `[CCR protocol]` schildwacht) en leert de beller het marker → toolcontract: wat een `[CCR retrieve hash=<24hex> chars=N]` marker betekent, dat de hash woordelijk moet worden gekopieerd (alle 24 hexadecimale karakters — verkeerd gekopieerde hashes zijn de waarschijnlijke oorzaak van "blok niet gevonden" -missers), en dat een `[dedup:ref sha=...]` marker "terugkijken" betekent in de geschiedenis", en niet "roep de tool". Het briefje wordt geïnjecteerd** alleen wanneer de door de beller geadverteerde `tools[]` bewijst dat hij `omniroute_ccr_retrieve` daadwerkelijk kan bereiken** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — een eenvoudige OpenAI-compatibele aanroeper zonder dat hulpmiddel ontvangt nooit een instructie om iets aan te roepen dat het niet kan bereiken. Idempotentie wordt afgedwongen door de berichtgeschiedenis van de schildwacht te scannen voordat deze wordt geïnjecteerd, zodat verzoeken voor meerdere beurten (die eerdere berichten herhalen) het briefje niet één keer per beurt stapelen.
+**CCR ophaalprotocolinstructie (#8033):** wanneer compressie een markering achterlaat in een verzoek, in een bericht of in een Claude `tool_result`, voegt de pijplijn een enkele, idempotente systeemnotitie toe (leidend met de `[CCR protocol]` schildwacht). Een Claude Messages-tekst krijgt het aan het einde van het `system` -veld op het hoogste niveau; andere instanties krijgen een leidend `system` bericht. De eerste markering in een gesprek verandert daarom het begin van de prompt en kost één prompt-cache-misser. De notitie leert de beller het marker → toolcontract: wat een `[CCR retrieve hash=<24hex> chars=N]` marker betekent, dat de hash woordelijk moet worden gekopieerd (alle 24 hexadecimale tekens — verkeerd gekopieerde hashes zijn de waarschijnlijke oorzaak van "blok niet gevonden" -missers), en dat een `[dedup:ref sha=...]` marker betekent "kijk terug in de geschiedenis", niet "roep de tool". Het briefje wordt geïnjecteerd** alleen wanneer de door de beller geadverteerde `tools[]` bewijst dat hij `omniroute_ccr_retrieve` daadwerkelijk kan bereiken** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — een eenvoudige OpenAI-compatibele aanroeper zonder dat hulpmiddel ontvangt nooit een instructie om iets aan te roepen dat het niet kan bereiken. Idempotentie wordt afgedwongen door de berichtgeschiedenis van de schildwacht te scannen voordat deze wordt geïnjecteerd, zodat verzoeken voor meerdere beurten (die eerdere berichten herhalen) het briefje niet één keer per beurt stapelen.
 
 ### Relevantie
 
@@ -134,20 +134,23 @@ Het standaardmodel is**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, 
 
 ### Optionele afhankelijkheden en installatie op aanvraag
 
-De snoeibare LLMLingua runtime peer-stack is** optioneel** . Twee pakketten worden in `package.json` gedeclareerd als `optionalDependencies` en bewaard** extern** door de productiebuild (`scripts/build/prepublish.ts` bundelt ze niet):
+De LLMLingua runtime-stack is** optioneel** . Drie pakketten worden in `package.json` gedeclareerd als `optionalDependencies` en bewaard** extern** door de productiebuild (`scripts/build/prepublish.ts` bundelt ze niet):
 
-| Pakket               | Versie (pin) | Opmerkingen                                       |
-| -------------------- | ------------ | ------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`      | Toegangspakket; verklaart de anderen als gelijken |
-| `js-tiktoken`        | `^1.0.20`    | Tokenizer                                         |
+| Pakket                      | Versie    | Opmerkingen                                       |
+| --------------------------- | --------- | ------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Toegangspakket; verklaart de anderen als gelijken |
+| `@huggingface/transformers` | `^4.3.2`  | Laadt en voert het ONNX model uit                 |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                         |
 
-`@huggingface/transformers` is vastgezet op `^4.2.0` (gedeeld met het lokale inbeddingspad en ook getraceerd in de zelfstandige bundel); `@atjsh/llmlingua-2@2.0.5` peert erop met `"^3.5.2 || ^4.0.0"`, dus zowel Transformers.js v3 als v4 worden ondersteund. Sinds 2.0.4 heeft `@atjsh/llmlingua-2` niet langer `@tensorflow/tfjs` nodig, waardoor de grootste bijdrager (TensorFlow.js) uit de SLM stack is verwijderd. Alleen de twee bovenstaande pakketten zijn snoeibare SLM peers. Een standaard `npm install` (dev) installeert de optionele stapel automatisch, tenzij optionele afhankelijkheden worden weggelaten.
+`@huggingface/transformers` wordt gedeeld met het lokale inbeddingspad en wordt ook getraceerd naar de zelfstandige bundel. `@atjsh/llmlingua-2@3.0.0` peert erop met `^4.2.0`, dus het ondersteunt niet langer Transformers.js v3. Sinds 2.0.4 heeft `@atjsh/llmlingua-2` niet langer `@tensorflow/tfjs` nodig, waardoor de grootste bijdrager (TensorFlow.js) uit de SLM stack is verwijderd. Een standaard `npm install` (dev) installeert de optionele stapel automatisch, tenzij optionele afhankelijkheden worden weggelaten.
 
-**Waarom op aanvraag:** het door npm gepubliceerde pakket, de zelfstandige bundel en het Docker imageschip** zonder** deze afdelingen om slank te blijven. Als ze afwezig zijn, mislukt de afhankelijkheidspoort van de werknemer (een `@atjsh/llmlingua-2` oplossingssonde in `worker.ts`) en de motor** gaat geruisloos open** — selecteren LLMLingua wordt een no-op (tekst wordt ongewijzigd geretourneerd, geen fout geregistreerd). Om het in een gesnoeide omgeving te activeren, installeert u de optionele stapel:
+**Waar ze vandaan komen:** de gepubliceerde Docker afbeelding bevat deze pakketten. Het npm-pakket bevat ze niet: npm installeert ze naast OmniRoute, tenzij optionele afhankelijkheden worden weggelaten. Een standalone build kopieert ze vanaf de root `node_modules` wanneer ze daar worden geïnstalleerd.
+
+Als ze afwezig zijn, faalt de afhankelijkheidspoort van de werknemer (een `@atjsh/llmlingua-2` oplossingssonde in `worker.ts`) en de motor** gaat geruisloos open** — selecteren LLMLingua wordt een no-op (tekst wordt ongewijzigd geretourneerd, geen fout geregistreerd). Om het in een gesnoeide omgeving te activeren, installeert u de optionele stapel:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 De `@tensorflow/tfjs` verwijdering (2.0.4 +) elimineert de voorheen dominante ~ 800 MB bijdrager — De resterende footprint is de transformers.js + onnxruntime-node runtimes, plus het TinyBERT model (~ 57 MB) gedownload bij het eerste gebruik (niet via npm).
@@ -156,7 +159,7 @@ Per omgeving:
 
 - **Ontwikkelaar / `npm install`** — automatisch geïnstalleerd, tenzij je `--omit=optional` (of `--no-optional`) hebt doorgegeven. Geen actie nodig.
 - **Globaal npm (`npm i -g omniroute`) / standalone** — voer de install-opdracht hierboven uit in de geïnstalleerde pakketmap, of installeer opnieuw zonder optionele deps.
-- **Docker** — voeg de install-opdracht toe aan een afgeleide afbeeldingslaag; de gepubliceerde afbeelding wordt slank van ontwerp geleverd.
+- **Docker** — de gepubliceerde afbeelding bevat de pakketten, dus er hoeft niets te worden geïnstalleerd. Het model wordt bij het eerste gebruik nog steeds gedownload van de HuggingFace Hub, tenzij `modelPath` naar een lokale kopie verwijst.
 - **VPS (PM2)** — installeert u in `node_modules` van de app en start u het proces opnieuw zodat de medewerker de poort opnieuw onderzoekt.
 - **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . De opdracht controleert de eigen afhankelijkheden, bouwt Next.js en voert vervolgens `scripts/build/colocate-standalone.mjs` uit nadat de build is gelukt. Het colocatiescript bundelt de worker met esbuild en kopieert de optionele afhankelijkheden ervan naar de standalone boom, omdat de Next.js trace deze weglaat. Colocatie is idempotent en de engine valt uit als de afhankelijkheden ontbreken.
 

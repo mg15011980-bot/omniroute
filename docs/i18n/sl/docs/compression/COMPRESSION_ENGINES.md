@@ -53,7 +53,7 @@ Register živi v `open-sse/services/compression/engines/registry.ts`. Motorji ra
 
 - `id`: ID stabilnega motorja, kot je `caveman` ali `rtk`
 - `apply(text, config)`: podedovana izvršilna pot, ki jo uporabljajo zloženi cevovodi
-- `compress(input, config)`: primarna izvršilna pot, ki vrne besedilo + stats
+- `compress(input, config)`: primarna pot izvajanja, ki vrne besedilo statistika +
 - `getConfigSchema()`: vrne obliko veljavne konfiguracije, podobno shemi JSON
 - `validateConfig(config)`: vrne `{ valid, errors[] }`
 
@@ -77,11 +77,11 @@ Poleg Cavemana, RTK in LLMLingua-2 register pošilja več specializiranih breziz
 | session-decup            | `session-dedup`  | Navzkrižno podvajanje, naslovljeno na vsebino (po navdihu TokenMizer): odstrani besedilo, ki je bilo že vidno v prejšnjih obratih iste seje.                                                                    |
 | življenjski cikel branja | `read-lifecycle` | Vključeno, privzeto izklopljeno. Strni rezultat orodja za branje na kratko škrbino, ko se striktno poznejši Read/Write dotakne iste poti. Izgubljeno in semantično: prepiše sporočilo, ki je bilo prej poslano. |
 
-**navodilo protokola za pridobivanje CCR (#8033):** prvič, ko CCR zamenja blok ≥ 1 v zahtevi, mehanizem doda eno samo, idempotentno sporočilo `system` (ki ga vodi z `[CCR protocol]` sentinel), ki klicatelja nauči pogodbe o orodju → marker: kaj pomeni marker `[CCR retrieve hash=<24hex> chars=N]`, da je treba zgoščeno vrednost kopirati dobesedno (vseh 24 hex znakov — napačno kopiranih zgoščenih vrednosti je verjeten vzrok zgrešenih "blok ni bil najden") in da oznaka `[dedup:ref sha=...]` pomeni "poglej nazaj v zgodovino", ne "pokliči orodje". Beležka je vbrizgana** šele ko oglaševani `tools[]` klicatelja dokaže, da lahko dejansko doseže `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — navaden klicatelj, združljiv z OpenAI, brez tega orodja nikoli ne prejme navodil za klic nečesa, česar ne more doseči. Idempotenca se uveljavlja s pregledovanjem zgodovine sporočil za stražarja pred vbrizgavanjem, tako da zahteve za večkratno obračanje (ki ponovno predvajajo prejšnja sporočila) ne zložijo beležke enkrat na potezo.
+**navodilo protokola za pridobivanje CCR (#8033):** ko stiskanje pusti oznako v zahtevi, v sporočilu ali znotraj Claude `tool_result`, cevovod doda eno samo idempotentno sistemsko opombo (na čelu z `[CCR protocol]` sentinel). Telo sporočila Claude ga dobi na koncu polja `system` na najvišji ravni; druga telesa dobijo vodilno sporočilo `system`. Prvi marker v pogovoru torej spremeni začetek poziva in stane en zgrešen predpomnilnik poziva. Opomba klicatelja pouči o pogodbi z orodjem marker → : kaj pomeni marker `[CCR retrieve hash=<24hex> chars=N]`, da je treba zgoščeno vrednost dobesedno kopirati (vseh 24 hex znakov — napačno kopiranih zgoščenih vrednosti je verjeten vzrok za zgrešene oznake »blok ni najden«) in da oznaka `[dedup:ref sha=...]` pomeni »pogled nazaj v zgodovino«, ne »poklic orodja«. Beležka je vbrizgana** šele ko oglaševani `tools[]` klicatelja dokaže, da lahko dejansko doseže `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — navaden klicatelj, združljiv z OpenAI, brez tega orodja nikoli ne prejme navodil za klic nečesa, česar ne more doseči. Idempotenca se uveljavlja s pregledovanjem zgodovine sporočil za stražarja pred vbrizgavanjem, tako da zahteve za večkratno obračanje (ki ponovno predvajajo prejšnja sporočila) ne zložijo beležke enkrat na potezo.
 
 ### Ustreznost
 
-Nastavitev koraka `compressToolResults` je privzeto izklopljena. Ta možnost privolitve z izgubo doseže samo besedilne rezultate klepeta OpenAI in orodja Anthropic z najmanj 1000 znaki v primerjavi z zadnjim obračanjem uporabnika z besedilom. Ohranja rezultate, označene kot napake, in izpis, ki je videti kot izvorna koda, nedotaknjen. Prazne vrstice, naslovi Markdown, vgrajena koda, ograjeni kodni bloki in vrstice s številkami, potmi, URLs, predponami napak, okvirji sklada ali pari `key=value` se ohranijo zunaj proračuna znakov.
+Nastavitev koraka `compressToolResults` je privzeto izklopljena. Ta možnost vključitve z izgubo doseže samo besedilne rezultate klepeta OpenAI in orodja Anthropic z najmanj 1000 znaki v primerjavi z zadnjim uporabnikovim obračanjem z besedilom. Ohranja rezultate, označene kot napake, in izpis, ki je videti kot izvorna koda, nedotaknjen. Prazne vrstice, naslovi Markdown, vgrajena koda, ograjeni kodni bloki in vrstice s številkami, potmi, URLs, predponami napak, okvirji sklada ali pari `key=value` se ohranijo zunaj proračuna znakov.
 
 ## Jamski človek
 
@@ -134,20 +134,23 @@ Privzeti model je**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57
 
 ### Izbirne odvisnosti in namestitev na zahtevo
 
-Vrstni sklad izvajalnega okolja LLMLingua ki ga je mogoče obrezati, je** izbirno** . Dva paketa sta deklarirana kot `optionalDependencies` v `package.json` in ohranjena** zunanji** glede na proizvodno zgradbo (`scripts/build/prepublish.ts` jih ne združuje):
+Izvajalni sklad LLMLingua je** izbirno** . Trije paketi so deklarirani kot `optionalDependencies` v `package.json` in ohranjeni** zunanji** glede na proizvodno zgradbo (`scripts/build/prepublish.ts` jih ne združuje):
 
-| Paket                | Različica (pin) | Opombe                                    |
-| -------------------- | --------------- | ----------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`         | Vstopni paket; druge razglasi za vrstnike |
-| `js-tiktoken`        | `^1.0.20`       | Tokenizer                                 |
+| Paket                       | Različica | Opombe                                    |
+| --------------------------- | --------- | ----------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Vstopni paket; druge razglasi za vrstnike |
+| `@huggingface/transformers` | `^4.3.2`  | Naloži in zažene model ONNX               |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                 |
 
-`@huggingface/transformers` je pripet na `^4.2.0` (v skupni rabi z lokalno potjo vdelave in tudi sleden v samostojni sveženj); `@atjsh/llmlingua-2@2.0.5` je enak z `"^3.5.2 || ^4.0.0"`, tako da sta podprta tako Transformers.js v3 kot v4. Od različice 2.0.4 `@atjsh/llmlingua-2` ne potrebuje več `@tensorflow/tfjs`, ki je odstranil največjega posameznega prispevajočega (TensorFlow.js) iz sklada SLM. Samo zgornja dva paketa sta vrstnika SLM ki jih je mogoče obrezati. Standardni `npm install` (dev) samodejno namesti izbirni sklad, razen če so izbirne odvisnosti izpuščene.
+`@huggingface/transformers` je v skupni rabi z lokalno potjo vdelave in se tudi sledi v samostojni sveženj. `@atjsh/llmlingua-2@3.0.0` je enak z `^4.2.0`, tako da ne podpira več Transformers.js v3. Od 2.0.4 `@atjsh/llmlingua-2` ne potrebuje več `@tensorflow/tfjs`, ki je odstranil največjega posameznega prispevajočega (TensorFlow.js) iz sklada SLM. Standardni `npm install` (dev) samodejno namesti izbirni sklad, razen če so izbirne odvisnosti izpuščene.
 
-**Zakaj na zahtevo:** paket, ki ga je objavil npm, samostojni paket in slika Docker** brez** te deps, da ostanejo vitki. Ko so odsotni, delavčeva vrata odvisnosti (sonda razrešitve `@atjsh/llmlingua-2` v `worker.ts`) odpovejo in motor** fail-odpre tiho** — izbira LLMLingua postane brez operacije (besedilo se vrne nespremenjeno, napaka ni zabeležena). Če ga želite aktivirati v skrajšanem okolju, namestite izbirni sklad:
+**Od kod prihajajo:** objavljena slika Docker vključuje te pakete. Paket npm jih ne vsebuje: npm jih namesti poleg OmniRoute, razen če so izbirne odvisnosti izpuščene. Samostojna zgradba jih kopira iz korenskega `node_modules`, ko so tam nameščeni.
+
+Ko so odsotni, delavčeva vrata odvisnosti (sonda razrešitve `@atjsh/llmlingua-2` v `worker.ts`) odpovejo in motor** fail-odpre tiho** — izbira LLMLingua postane brez operacije (besedilo vrnjeno nespremenjeno, napaka ni zabeležena). Če ga želite aktivirati v skrajšanem okolju, namestite izbirni sklad:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Odstranitev `@tensorflow/tfjs` (2.0.4 +) odpravi prej prevladujočega ~ 800 MB prispevka — preostali odtis pa je izvajalni čas vozlišča transformers.js + onnxruntime in model TinyBERT (~ 57 MB), prenesen ob prvi uporabi (ne prek npm).
@@ -156,7 +159,7 @@ Po okolju:
 
 - **Dev / `npm install`** — nameščen samodejno, razen če ste posredovali `--omit=optional` (ali `--no-optional`). Ukrepanje ni potrebno.
 - **Globalni npm (`npm i -g omniroute`) / samostojno** — zaženite zgornji ukaz za namestitev v imeniku nameščenega paketa ali znova namestite, ne da bi izpustili izbirne deps.
-- **Docker** — dodajte ukaz za namestitev v sloj izpeljane slike; objavljena slika je po zasnovi vitka.
+- **Docker** — objavljena slika vključuje pakete, tako da ni ničesar za namestitev. Model se ob prvi uporabi še vedno prenese iz središča HuggingFace, razen če `modelPath` kaže na lokalno kopijo.
 - **VPS (PM2)** — namestite v `node_modules` aplikacije, nato znova zaženite postopek, tako da delavec ponovno preizkusi vrata.
 - **Next.js samostojno (`npm run build` → `.build/next/standalone/server.js`)** . Ukaz preveri izvorne odvisnosti, zgradi Next.js in nato zažene `scripts/build/colocate-standalone.mjs` po uspehu gradnje. Skript kolokacije poveže delavca z esbuild in kopira njegove neobvezne odvisnosti v samostojno drevo, ker jih sled Next.js izpusti. Kolokacija je idempotentna in motor se ne odpre, če ni njegovih odvisnosti.
 

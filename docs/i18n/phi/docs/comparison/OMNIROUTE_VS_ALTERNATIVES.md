@@ -10,7 +10,7 @@ Paghahambing ng tampok na layunin kumpara sa mga sikat na open-source AI router.
 
 | Tampok                                                     |                OmniRoute 3.8                |       LiteLLM 1.x       | OpenRouter (SaaS) |   Portkey    |
 | ---------------------------------------------------------- | :-----------------------------------------: | :---------------------: | :---------------: | :----------: |
-| **Mga tagapagbigay**                                       |                   **329**                   |          ~100           |        ~50        |     ~30      |
+| **Mga provider**                                           |                   **329**                   |          ~100           |        ~50        |     ~30      |
 | **Mga provider na may libreng access**                     |        **78 na may libreng access**         |           n/a           |    passthrough    |     n/a      |
 | **Self-hostable**                                          |                     ✅                      |           ✅            |        ❌         |  nagbayad ⚠  |
 | **OAuth catalog entry**                                    |                   **23**                    |        bahagyang        |        ❌         |      ❌      |
@@ -19,7 +19,7 @@ Paghahambing ng tampok na layunin kumpara sa mga sikat na open-source AI router.
 | **Tier 1/2/3 fallback (libre ang subscription → cheap →)** |                   ✅ + UI                   |         manwal          |        n/a        |    manwal    |
 | **Pag-compress ng token**                                  | 12-engine stack (RTK + Caveman + LLMLingua) |          wala           |       wala        |     wala     |
 | **Multimodal na henerasyon (speech/music/video)**          |                     ✅                      |           ❌            |    passthrough    |      ❌      |
-| **Built-in na MCP server**                                 |           ✅ 110 tool, 33 saklaw            |           ❌            |        ❌         |      ❌      |
+| **Built-in na MCP server**                                 |      ✅ na may mga saklaw ng bawat key      |           ❌            |        ❌         |      ❌      |
 | **A2A protocol**                                           |               ✅ 6 kasanayan                |           ❌            |        ❌         |      ❌      |
 | **Memorya (FTS5 + vector)**                                |                     ✅                      |           ❌            |        ❌         |      ❌      |
 | **Mga guardrail (PII, injection, vision)**                 |                     ✅                      |        bahagyang        |        ❌         | nagbayad ✅  |

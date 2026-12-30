@@ -55,7 +55,7 @@ Nová karta pro extrahování obsahu z URL přes `POST /v1/web/fetch` (vytvořen
 - Odeslat → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` vykreslí náhled markdown přepínač + raw.
 - Cap: pokud tělo odpovědi >** 256 KB** , UI ukazuje `(truncated, view raw)` a otevře se raw v monackém modálu (D21).
-- Panel metadat: poskytovatel (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latence, cena, velikost odpovědi, počet odkazů.
+- Panel metadat: poskytovatel (jeden ze `WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`), latence, cena, velikost odpovědi, počet odkazů.
 - Používá hák `useScrapeFetch.ts`.
 
 ### Porovnat Tab
@@ -108,7 +108,7 @@ The**DeepSeek Hledat** karta patří pod** Poskytovatelé vyhledávání** na `/
 
 `POST /v1/search` používá pouze vyhledávání DeepSeek když jej požadavek pojmenuje. Požadavek bez `provider` si stále vybírá mezi ostatními poskytovateli vyhledávání, i když je aktivní připojení DeepSeek.
 
-Použijte `provider: "deepseek-search"` se `POST /v1/search` nebo `POST /v1/web/fetch` (dostupné také prostřednictvím stávajících webových nástrojů MCP ). Vyhledávání navíc přijímá požadavek alias `deepseek`. Vyhledávání podporuje webové výsledky, 1–50 výsledků a dotazy s 1–128 znaky Unicode včetně filtrů. `domain_filter`, `language` a day/week/month/year `time_range` mapují operátory dotazů. Stávající operátory dotazů jsou zachovány. `provider_options` podporuje `need_content`, `ori_question` a `localization` na bázi IP; `content_options.full_page` také umožňuje `need_content`.
+Použijte `provider: "deepseek-search"` se `POST /v1/search` nebo `POST /v1/web/fetch` (dostupné také prostřednictvím stávajících webových nástrojů MCP ). Vyhledávání navíc přijímá požadavek alias `deepseek`. Vyhledávání podporuje webové výsledky, 1–50 výsledků a dotazy o 1–128 znacích Unicode včetně filtrů. `domain_filter`, `language` a day/week/month/year `time_range` mapují operátory dotazů. Stávající operátory dotazů jsou zachovány. `provider_options` podporuje `need_content`, `ori_question` a `localization` na bázi IP; `content_options.full_page` také umožňuje `need_content`.
 
 Země, posun stránkování, hodinové rozsahy a `content_options.max_characters` jsou spíše odmítnuty než tiše ignorovány. Fetch přijímá HTTP(S) URLs bez vložených přihlašovacích údajů, vrací pouze Markdown, omezuje vrácený obsah na 100 000 znaků a nepodporuje hloubku procházení ani čekání na selektory. Oba upstream koncové body jsou pevné a přesměrování jsou zakázána, aby byl chráněn klíč API.
 
@@ -118,7 +118,7 @@ Každý úspěšný neprázdný upstream požadavek stojí** 0,00075 USD** , nez
 
 `ProviderCatalog.tsx` zpřístupní úplný seznam poskytovatelů ze `GET /api/search/providers` (rozšířený v F4 tak, aby zahrnoval poskytovatele načtení):
 
-| `kind` | `"search"` (24 poskytovatelů) nebo `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, agilní-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` v `open-sse/config/searchRegistry.ts`) nebo `"fetch"` (`WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`) |
 
 Stav je** odvozené v době požadavku** kontrolou, zda existují přihlašovací údaje a zda jsou všechny klíče aktuálně v cooldownu.
 
@@ -142,7 +142,7 @@ Pro tuto funkci byla potřeba pouze jedna změna backendu:
 
 `src/app/api/search/providers/route.ts` byla rozšířena na:
 
-- Zahrňte do pole každého poskytovatele načtení (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- Zahrňte do pole každého poskytovatele načtení (`WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`).
 - Přidejte `kind: "search" | "fetch"` ke každé položce.
 - Přidejte `status: "configured" | "missing" | "rate_limited"` odvozené z aktuálního stavu pověření.
 - Zachovat zpětnou kompatibilitu — stávajících polí (`id`, `name` atd.) beze změny.

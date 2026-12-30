@@ -41,8 +41,8 @@ Search Tools Studio-ն `/dashboard/search-tools`-ը որոնման պարզ փո
 Գոյություն ունեցող `SearchForm` + `ResultsPanel` + `RerankPanel` վերածում է ներդիրի.
 
 - Հարցում → արդյունքները (վերնագիր, URL, հատված, համապատասխանության միավոր):
-- Մատակարարի մետատվյալները Config վահանակում (արժեք, քվոտա, կարգավիճակ):
-- Վերադասավորել բաժինը. ընտրել վերադասավորման մոդել, վերադասավորել արդյունքները, ցույց տալ `positionDelta`:
+- Մատակարարի մետատվյալները Config վահանակում (արժեք, չափաբաժին, կարգավիճակ):
+- Վերադասակարգել բաժինը. ընտրել վերադասավորման մոդել, վերադասավորել արդյունքները, ցույց տալ `positionDelta`:
 - Դատարկ վիճակ CTA հետ, երբ որոնողական պրովայդերներ կազմաձևված չեն:
 - Որոնման պատմությունը `SearchHistory.tsx` միջոցով:
 - Զանգում է `POST /v1/search` (առկա վերջնակետ, փոփոխություններ չկան):
@@ -55,7 +55,7 @@ Search Tools Studio-ն `/dashboard/search-tools`-ը որոնման պարզ փո
 - Ներկայացրեք → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` ցուցադրում է markdown նախադիտումը + հումքի միացում:
 - Գլխարկ՝ եթե պատասխան մարմին >** 256 KB** , UI ցույց է տալիս `(truncated, view raw)` և բացվում է հում Մոնակոյի մոդալով (D21):
-- Մետատվյալների վահանակ՝ մատակարար (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), ուշացում, արժեք, պատասխանի չափ, հղումների քանակը:
+- Մետատվյալների վահանակ. մատակարար ( `WEB_FETCH_PROVIDERS` ից մեկը `open-sse/config/webFetchProviders.ts` ում), ուշացում, արժեքը, պատասխանի չափը, հղումների քանակը:
 - Օգտագործում է `useScrapeFetch.ts` կեռը:
 
 ### Համեմատել ներդիր
@@ -108,7 +108,7 @@ Search Tools Studio-ն `/dashboard/search-tools`-ը որոնման պարզ փո
 
 `POST /v1/search` օգտագործում է DeepSeek Search-ը միայն այն դեպքում, երբ հարցումն այն անվանում է: Առանց `provider` հարցումը շարունակում է ընտրություն կատարել որոնման այլ մատակարարների միջև, նույնիսկ երբ DeepSeek կապն ակտիվ է:
 
-Օգտագործեք `provider: "deepseek-search"` `POST /v1/search` կամ `POST /v1/web/fetch` հետ (նաև հասանելի է գոյություն ունեցող MCP վեբ գործիքների միջոցով): Որոնումը հավելյալ ընդունում է հարցումը, որը կոչվում է `deepseek`: Որոնումն աջակցում է վեբ արդյունքների, 1–50 արդյունքների և 1–128 Յունիկոդ նիշերի հարցումներ, ներառյալ զտիչներ: `domain_filter`, `language` և day/week/month/year `time_range` քարտեզը հարցումների օպերատորներին: Գոյություն ունեցող հարցումների օպերատորները պահպանված են: `provider_options` աջակցում է `need_content`, `ori_question` և IP-ի վրա հիմնված `localization`; `content_options.full_page` նաև հնարավորություն է տալիս `need_content`:
+Օգտագործեք `provider: "deepseek-search"` `POST /v1/search` կամ `POST /v1/web/fetch` հետ (նաև հասանելի է գոյություն ունեցող MCP վեբ գործիքների միջոցով): Որոնումը հավելյալ ընդունում է հարցումը, որը կոչվում է `deepseek`: Որոնումն աջակցում է վեբ արդյունքներին, 1–50 արդյունքներին և 1–128 Յունիկոդ նիշերից բաղկացած հարցումներին՝ ներառյալ զտիչները։ `domain_filter`, `language` և day/week/month/year `time_range` քարտեզը հարցումների օպերատորներին: Գոյություն ունեցող հարցումների օպերատորները պահպանված են: `provider_options` աջակցում է `need_content`, `ori_question` և IP-ի վրա հիմնված `localization`; `content_options.full_page` նաև հնարավորություն է տալիս `need_content`:
 
 Երկիրը, էջադրման օֆսեթը, ժամային միջակայքերը և `content_options.max_characters` ավելի շուտ մերժվում են, քան լուռ անտեսվում: Fetch-ն ընդունում է HTTP(S) URLs առանց ներկառուցված հավատարմագրերի, վերադարձնում է միայն Markdown-ը, վերադարձված բովանդակությունը ծածկում է 100000 նիշով և չի աջակցում սողալու խորությունը կամ ընտրիչների սպասելը: Վերահոսքի վերջնակետերն էլ ֆիքսված են, իսկ վերահղումներն անջատված են՝ API ստեղնը պաշտպանելու համար:
 
@@ -118,7 +118,7 @@ Search Tools Studio-ն `/dashboard/search-tools`-ը որոնման պարզ փո
 
 `ProviderCatalog.tsx` բացահայտում է `GET /api/search/providers` ից մատակարարների ամբողջական ցանկը (ընդլայնված է F4-ում՝ ներառելով առբերման մատակարարներին).
 
-| `kind` | `"search"` (24 մատակարար) կամ `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-որոնում, զուգահեռ որոնում, enable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` in `open-sse/config/searchRegistry.ts`) կամ `"fetch"` (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) |
 
 Կարգավիճակն է** ստացված պահանջի ժամանակ** ստուգելով, թե արդյոք առկա են հավատարմագրեր, և արդյոք բոլոր ստեղները ներկայումս սառեցման փուլում են:
 
@@ -142,7 +142,7 @@ API բանալու տեղապահը միշտ `$OMNIROUTE_API_KEY` է (D11, ըն�
 
 `src/app/api/search/providers/route.ts` տարածվել է հետևյալի վրա.
 
-- Ներառեք յուրաքանչյուր առբերման մատակարար (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) զանգվածում:
+- Ներառեք յուրաքանչյուր առբերման մատակարար (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) զանգվածում:
 - Ավելացնել `kind: "search" | "fetch"` յուրաքանչյուր կետին:
 - Ավելացրեք `status: "configured" | "missing" | "rate_limited"` որը ստացվում է կենդանի հավատարմագրման վիճակից:
 - Պահպանեք հետընթաց համատեղելիությունը — գոյություն ունեցող դաշտերը (`id`, `name` և այլն) անփոփոխ:

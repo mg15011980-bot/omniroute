@@ -231,19 +231,12 @@ OTel išvesties komponento eksportuojami kaip GenAI/OmniRoute intervalų atribut
 
 Failai: `open-sse/services/routing/otel.ts`
 
-- Nuo priklausomybių nepriklausomas OTLP/HTTP JSON eksportavimo komponentas (naudoja visuotinį `fetch`, o ne
-  `@opentelemetry/*` SDK).
-- Intervalai atitinka GenAI semantines konvencijas (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) ir OmniRoute maršruto parinkimo
-  atributus (rezultatas, būsena, ttft, pakartotiniai bandymai, atsarginis variantas).
-- `record()` tik įtraukia į riboto dydžio buferį (O(1)); foninis laikmatis
-  asinchroniškai išsiunčia duomenis per `POST {endpoint}/v1/traces`. Esant perkrovai,
-  seniausi įvykiai pašalinami (`dropped` skaitiklis) — duomenų perdavimo plokštumai niekada nesukuriamas
-  atgalinis spaudimas.
-- **Išjungta, jei nesukonfigūruota.** Turi būti nustatytas `OMNIROUTE_OTEL_ENDPOINT` (arba
-  `OTEL_EXPORTER_OTLP_ENDPOINT`); priešingu atveju išvesties komponentas
-  neregistruojamas ir nevykdomas joks OTel kodas.
+- Be priklausomybės OTLP/HTTP JSON eksportuotojas (naudoja globalų `fetch`, ne `@opentelemetry/*` SDK).
+- Tarpai atitinka GenAI semantines konvencijas (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) ir OmniRoute maršruto parinkimo atributus (rezultatas, būsena, ttft, pakartotiniai bandymai, atsarginė dalis).
+- `gen_ai.usage.cache_read.input_tokens` ir `gen_ai.usage.cache_creation.input_tokens` yra `gen_ai.usage.input_tokens` dalis. `gen_ai.usage.reasoning.output_tokens` yra `gen_ai.usage.output_tokens` dalis. Apimtis juos turi tik tada, kai teikėjas apie juos praneša.
+- `gen_ai.request.model` yra kliento atsiųstas modelio pavadinimas, pavyzdžiui, kombinuotas pavadinimas. `gen_ai.response.model` yra modelis, kurį pavadino OmniRoute. `omniroute.combo.name` yra kombinacija, nukreipusi užklausą. Šie pavadinimai yra tokie patys kaip skambučių žurnale OTLP export (`src/lib/logExport/destinations/otlpHttp.ts`).
+- `record()` tik įeina į ribotą buferį (O(1)); foninis laikmatis išsikrauna per `POST {endpoint}/v1/traces` asinchroniškai. Esant perkrovai, seniausi įvykiai atmetami (`dropped` skaitiklis) — niekada nesudaro priešslėgio duomenų plokštumoje.
+- **Išjungta, nebent sukonfigūruota.** `OMNIROUTE_OTEL_ENDPOINT` (arba `OTEL_EXPORTER_OTLP_ENDPOINT`) turi būti nustatytas; kitu atveju kriauklė nėra užregistruota ir veikia nulinis OTel kodas.
 
 ## 5. Paaiškinamumas
 

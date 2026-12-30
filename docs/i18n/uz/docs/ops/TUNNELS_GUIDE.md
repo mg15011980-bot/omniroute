@@ -175,39 +175,59 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 Javobda tayinlangan `publicUrl` (masalan, `https://abcd-1234.ngrok-free.app`) mavjud. Maxsus domenlar, hududlar va siyosat qoidalari ngrok asboblar panelida sozlanishi kerak — OmniRoute o‘zi faqat mahalliy maqsad URL SDK ga yo‘naltiradi.
 
-## 3. Tailscale Funnel
+## 3. Tailscale Huni
 
-`src/lib/tailscaleTunnel.ts` mahalliy API portini **Funnel** (Tailscale’ning serve uchun ommaviy internetga chiqish vositasi) orqali ochish uchun tizimdagi `tailscale` CLI’ni boshqaradi. U toʻliq hayot siklini qoʻllab-quvvatlaydi: oʻrnatish, tizimga kirish, demonni ishga tushirish, yoqish va oʻchirish.
+`src/lib/tailscaleTunnel.ts` mahalliy API portini ochish uchun `tailscale` CLI tizimini boshqaradi** Huni** (Tailscale ning umumiy internetga xizmat ko'rsatish uchun chiqishi). U to'liq hayot aylanishini qo'llab-quvvatlaydi: o'rnatish, tizimga kirish, demonni ishga tushirish, yoqish, o'chirish.
 
-Amalga oshirish `tailscale funnel --bg <port>` buyrugʻini chaqiradi (fon rejimi). Ommaviy URL `https://<machine>.<tailnet>.ts.net/` shakliga ega.
+Amalga oshirish `tailscale funnel --bg <port>` (fon rejimi) ni chaqiradi. Ommaviy URL `https://<machine>.<tailnet>.ts.net/` shakliga ega.
 
-### Dastlabki talablar
+### Old shartlar
 
-1. Tailscale’ni oʻrnating (yoki buni OmniRoute’ga topshiring — quyidagi `install` endpointiga qarang).
-2. Tizimga kiring (`tailscale login` yoki OmniRoute’ning `login` endpointi orqali).
-3. Tailscale administrator konsolida tailnet’ingiz uchun Funnel’ni yoqing:
+1. Tailscale o'rnating (yoki OmniRoute buni qilsin — quyida `install` so'nggi nuqtasiga qarang).
+2. Tizimga kiring (`tailscale login` yoki OmniRoute ning `login` oxirgi nuqtasi orqali).
+3. Tailscale administrator konsolida tailnet uchun Funnelni yoqing:
    <https://login.tailscale.com/admin/settings/features>.
 
-Linux va macOS’da demonni (`tailscaled`) boshqarish uchun `sudo` talab qilinadi. POST endpointlari ixtiyoriy `sudoPassword` maydonini qabul qiladi; u soʻrov davomida OmniRoute’ning MITM parol keshiga (`getCachedPassword` / `setCachedPassword`) uzatiladi. Windows `C:\Program Files\Tailscale\tailscale.exe` manzilidagi standart xizmat oʻrnatilishidan foydalanadi.
+Linux va macOS daemon (`tailscaled`) boshqarish uchun `sudo` talab qiladi. POST so'nggi nuqtalari qo'ng'iroq davomiyligi uchun OmniRoute ning MITM parol keshiga (`getCachedPassword` / `setCachedPassword`) yo'naltiriladigan ixtiyoriy `sudoPassword` maydonini qabul qiladi. Windows `C:\Program Files\Tailscale\tailscale.exe` da standart xizmatni o'rnatishdan foydalanadi.
 
-### REST endpointlari
+### Nimani yoqish va to'xtatish
 
-Oʻrnatish, tizimga kirish, demon va tunnel alohida masalalar boʻlgani sababli, Tailscale boshqa backend’larga qaraganda kengroq imkoniyatlarga ega.
+OmniRoute Tailscale dagi bitta yozuvni boshqaradi: 443-portdagi `/`, o'zining API portiga ishora qiladi.
 
-| Endpoint                              | Metod  | Maqsad                                                                            |
-| ------------------------------------- | ------ | --------------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | Umumlashtirilgan tunnel holati (`phase`, `tunnelUrl`, `apiUrl` va boshqalar)      |
-| `/api/tunnels/tailscale/check`        | `GET`  | Quyi darajadagi tekshiruv: oʻrnatilganmi? tizimga kirilganmi? demon ishlayaptimi? |
-| `/api/tunnels/tailscale/install`      | `POST` | Tailscale’ni oʻrnatish (SSE orqali uzatiladigan jarayon hodisalari) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Linux/macOS’da `tailscaled` ni ishga tushirish                                    |
-| `/api/tunnels/tailscale/login`        | `POST` | Kirish jarayonini boshlash; brauzerda ochish uchun `authUrl` qaytaradi            |
-| `/api/tunnels/tailscale/enable`       | `POST` | API porti uchun Funnel’ni ishga tushirish                                         |
-| `/api/tunnels/tailscale/disable`      | `POST` | Funnel’ni toʻxtatish                                                              |
+**Yoqish** bu yozuvni ochadi. 443-port boshqa Tailscale yozuvi tomonidan ishlatilayotgan bo'lsa yoki joriy yozuvlarni o'qib bo'lmasa, u `409` sabab bilan javob beradi va hech narsani o'zgartirmaydi.
 
-Barcha Tailscale endpointlari boshqaruv autentifikatsiyasini talab qiladi (`routeUtils.ts ::
-requireTailscaleAuth` ga qarang).
+**STOP** ushbu yozuvni yopadi, keyin uni tasdiqlash uchun yozuvlarni qayta o'qiydi. Agar buni tasdiqlab bo'lmasa, u `500` javob beradi, tunnel yoqilgan deb belgilangan bo'lib qoladi va siz holatni `tailscale funnel status` bilan tekshirishingiz mumkin. Javobda yana ikkita maydon mavjud:
 
-Yoqish misoli:
+| Maydon   | Qiymat           | Ma'nosi                                                                          |
+| -------- | ---------------- | -------------------------------------------------------------------------------- |
+| `funnel` | `closed`         | Huni yopiq                                                                       |
+| `funnel` | `closed_port`    | Huni yopildi va huni endi butun port 443 uchun o'chirilgan                       |
+| `funnel` | `open_elsewhere` | OmniRoute ning kirishi yopiq, lekin boshqasi 443 portni ochiq tutadi             |
+| `daemon` | `stopped`        | OmniRoute `tailscaled` boshlagan edi va u tugadi                                 |
+| `daemon` | `not_ours`       | OmniRoute `tailscaled` boshlamadi, shuning uchun u ishlashda davom etadi         |
+| `daemon` | `needs_password` | OmniRoute `tailscaled` boshladi, lekin uni to'xtatish uchun `sudoPassword` kerak |
+| `daemon` | `unverified`     | OmniRoute `tailscaled` boshlangani yoki u tugagani aniq emas                     |
+| `daemon` | `kept_in_use`    | OmniRoute `tailscaled` boshladi, lekin u orqali boshqa narsa xizmat qiladi       |
+
+Windows da Tailscale butun mashinaning xizmatidir va OmniRoute uni hech qachon to'xtatmaydi.
+
+### REST oxirgi nuqtalari
+
+Tailscale boshqa backendlarga qaraganda boyroq yuzaga ega, chunki o'rnatish, login, demon va tunnel alohida tashvishlardir.
+
+| Yakuniy nuqta                         | Usul   | Maqsad                                                                              |
+| ------------------------------------- | ------ | ----------------------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | Agregatlangan tunnel holati (`phase`, `tunnelUrl`, `apiUrl` va boshqalar)           |
+| `/api/tunnels/tailscale/check`        | `GET`  | Pastki darajadagi tekshirish: o'rnatilganmi? tizimga kirdingizmi? demon ishlaydimi? |
+| `/api/tunnels/tailscale/install`      | `POST` | Tailscale (SSE-streamed progress events) — Linux/macOS ni o‘rnating                 |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `tailscaled` -da Linux/macOS-ni boshlang                                            |
+| `/api/tunnels/tailscale/login`        | `POST` | Kirish oqimini boshlang; brauzerda ochish uchun `authUrl` qaytaradi                 |
+| `/api/tunnels/tailscale/enable`       | `POST` | API porti uchun Hunini ishga tushiring                                              |
+| `/api/tunnels/tailscale/disable`      | `POST` | Hunini to'xtating                                                                   |
+
+Barcha Tailscale so'nggi nuqtalari boshqaruv authini talab qiladi (qarang: `routeUtils.ts :: requireTailscaleAuth`).
+
+Misol yoqish:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -216,13 +236,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Agar Funnel administrator konsolida yoqilmagan boʻlsa, javob brauzerda ochish uchun `enableUrl` bilan birga `funnelNotEnabled: true` ni oʻz ichiga oladi.
+Huni administrator konsolida yoqilmagan bo'lsa, javob `funnelNotEnabled: true` va brauzerda ochish uchun `enableUrl` o'z ichiga oladi.
 
-### Ixtiyoriy muhit oʻzgaruvchilari
+### Ixtiyoriy env vars
 
-| Oʻzgaruvchi     | Maqsad                                         |
-| --------------- | ---------------------------------------------- |
-| `TAILSCALE_BIN` | `tailscale` ikkilik fayli yoʻlini almashtirish |
+| Oʻzgaruvchan    | Maqsad                                   |
+| --------------- | ---------------------------------------- |
+| `TAILSCALE_BIN` | `tailscale` ikkilik yo'lini bekor qiling |
 
 ## Yakuniy nuqta xulosasi
 
@@ -299,6 +319,10 @@ OmniRoute birinchi foydalanishda avtomatik o'rnatishga harakat qiladi. Agar o'rn
 ### "tailscale: huni yoqilmagan"
 
 Yoqish javobi `funnelNotEnabled: true` o'z ichiga olgan bo'lsa, tailnet uchun Huni o'chirib qo'yiladi. Qaytarilgan `enableUrl` (yoki administrator konsolining funksiya sahifasini) oching va Hunini yoqing.
+
+### "Port 443 allaqachon boshqa Tailscale yozuvi tomonidan foydalanilmoqda"
+
+443-portdan nima foydalanishini ko'rish uchun `tailscale serve status` ishga tushiring. Ushbu yozuvni boshqa portga o'tkazing yoki uni o'chiring, keyin Hunini qayta yoqing.
 
 ### Tunnel URL o'zgarishlar OAuth buziladi
 

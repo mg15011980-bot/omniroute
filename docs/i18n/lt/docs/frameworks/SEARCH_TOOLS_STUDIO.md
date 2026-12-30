@@ -55,7 +55,7 @@ Naujas skirtukas, skirtas išgauti turinį iš URL per `POST /v1/web/fetch` (suk
 - Pateikti → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` pateikia žymėjimo peržiūros + neapdorotą jungiklį.
 - Dangtelis: jei atsako korpusas >** 256 KB** , UI rodo `(truncated, view raw)` ir atidaromas neapdorotas Monako modale (D21).
-- Metaduomenų skydelis: teikėjas (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), delsa, kaina, atsakymo dydis, nuorodų skaičius.
+- Metaduomenų skydelis: teikėjas (vienas iš `WEB_FETCH_PROVIDERS` `open-sse/config/webFetchProviders.ts`), delsa, kaina, atsakymo dydis, nuorodų skaičius.
 - Naudojamas `useScrapeFetch.ts` kabliukas.
 
 ### Palyginti skirtuką
@@ -102,21 +102,21 @@ Eina ta pati query/URL skersai iki** 4 tiekėjai lygiagrečiai** (D22):
 
 ### DeepSeek Search and Fetch
 
-The**DeepSeek Paieška** kortelė priklauso** Paieškos teikėjai** `/dashboard/providers`, su paieškos ir gavimo galimybėmis. Jis naudoja atskirus DeepSeek įrankius APIs, nepriklausomai nuo DeepSeek pokalbių modelio. Pridėkite DeepSeek API klavišą prie `deepseek-search` arba leiskite paieškai ir maršrutų gavimui pakartotinai naudoti aktyvų `deepseek` pokalbių ryšį. API rakto ryšio apribojimai vis tiek taikomi tam atsarginiam variantui.
+The**DeepSeek Search** kortelė priklauso** Paieškos teikėjai** `/dashboard/providers`, su paieškos ir gavimo galimybėmis. Jis naudoja atskirus DeepSeek įrankius APIs, nepriklausomai nuo DeepSeek pokalbių modelio. Pridėkite DeepSeek API klavišą prie `deepseek-search` arba leiskite paieškai ir maršrutų gavimui pakartotinai naudoti aktyvų `deepseek` pokalbių ryšį. API rakto ryšio apribojimai vis tiek taikomi tam atsarginiam variantui.
 
 `POST /v1/search` naudoja DeepSeek Search tik tada, kai užklausa ją pavadina. Užklausa be `provider` vis renkasi iš kitų paieškos teikėjų, net kai DeepSeek ryšys yra aktyvus.
 
 Naudokite `provider: "deepseek-search"` su `POST /v1/search` arba `POST /v1/web/fetch` (taip pat galima naudojant esamus MCP žiniatinklio įrankius). Search papildomai priima užklausą slapyvardžiu `deepseek`. Paieška palaiko žiniatinklio rezultatus, 1–50 rezultatų ir 1–128 unikodo simbolių užklausas, įskaitant filtrus. `domain_filter`, `language` ir day/week/month/year `time_range` žemėlapis su užklausos operatoriais. Esami užklausų operatoriai išsaugomi. `provider_options` palaiko `need_content`, `ori_question` ir IP pagrindu sukurtus `localization`; `content_options.full_page` taip pat įgalina `need_content`.
 
-Šalis, puslapių poslinkis, valandiniai intervalai ir `content_options.max_characters` atmetami, o ne tyliai ignoruojami. „Ftch“ priima HTTP(S) URLs be įterptųjų kredencialų, grąžina tik žymėjimą, grąžinamą turinį apriboja iki 100 000 simbolių ir nepalaiko tikrinimo gylio ar parinkiklio laukimo. Abu galutiniai taškai yra fiksuoti, o peradresavimai išjungti, kad būtų apsaugotas API raktas.
+Šalis, puslapių skaičiaus poslinkis, valandiniai intervalai ir `content_options.max_characters` atmetami, o ne tyliai ignoruojami. „Ftch“ priima HTTP(S) URLs be įterptųjų kredencialų, grąžina tik žymėjimą, grąžinamą turinį apriboja iki 100 000 simbolių ir nepalaiko tikrinimo gylio ar parinkiklio laukimo. Abu galutiniai taškai yra fiksuoti, o peradresavimai išjungti, kad būtų apsaugotas API raktas.
 
-Kiekviena sėkminga netuščia išankstinė užklausa kainuoja** 0,00075 USD** , nepriklauso nuo rezultatų skaičiaus. Tušti paieškos rezultatai ir gedimai kainuoja nulį; talpyklos paieškos atsakymai nesukelia kito skambučio prieš srovę. Tai yra atskira API kainodara: modelio vykdomos paieškos per DeepSeek serverio įrankius neapmokestinamos už užklausą (tik modelio prieigos raktai). Žr. [oficialų paieškos ir gavimo vadovą](https://api-docs.deepseek.com/guides/search/).
+Kiekviena sėkminga netuščia išankstinė užklausa kainuoja** 0,00075 USD** , nepriklauso nuo rezultatų skaičiaus. Tušti paieškos rezultatai ir gedimai kainuoja nulį; talpyklos paieškos atsakymai nesukelia kito skambučio prieš srovę. Tai yra atskira API kainodara: modelio vykdomos paieškos naudojant DeepSeek serverio įrankius neapmokestinamos už užklausą (tik modelio prieigos raktai). Žr. [oficialų paieškos ir gavimo vadovą](https://api-docs.deepseek.com/guides/search/).
 
 ### Katalogo atsakymas
 
 `ProviderCatalog.tsx` atskleidžia visą teikėjų sąrašą iš `GET /api/search/providers` (išplėstas F4, kad būtų įtraukti tiekėjai):
 
-| `kind` | `"search"` (24 teikėjai) arba `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, vikrus paieška, anysearch-search, lygiagreti paieška, tinkama paieška) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` `open-sse/config/searchRegistry.ts`) arba `"fetch"` (`WEB_FETCH_PROVIDERS` `open-sse/config/webFetchProviders.ts`) |
 
 Statusas yra** gauta pagal užklausą** patikrinkite, ar yra kredencialai ir ar visi raktai šiuo metu yra atvėsę.
 
@@ -140,10 +140,10 @@ API rakto vietos rezervavimo ženklas visada yra `$OMNIROUTE_API_KEY` (D11, bend
 
 `src/app/api/search/providers/route.ts` buvo išplėstas iki:
 
-- Į masyvą įtraukite kiekvieną gavimo teikėją (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- Į masyvą įtraukite kiekvieną gavimo teikėją (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`).
 - Pridėkite `kind: "search" | "fetch"` prie kiekvieno elemento.
 - Pridėkite `status: "configured" | "missing" | "rate_limited"` gautą iš tiesioginio prisijungimo būsenos.
-- Palaikyti atgalinį suderinamumą — esamus laukus (`id`, `name` ir tt) nepakeistus.
+- Išlaikyti atgalinį suderinamumą — esamus laukus (`id`, `name` ir tt) nepakeistus.
 
 ---
 

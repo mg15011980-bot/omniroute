@@ -185,18 +185,18 @@ Med Stacked:       10K-2.5K tokener sendt     (78-95% kvalifisert RTK+Caveman-in
 
 ## Konfigurasjon
 
-### Kontrollpanel
+### Dashbord
 
-Gå til `Dashboard → Context & Cache`:
+Naviger til `Dashboard → Context & Cache`:
 
-- **Caveman** — modusvalg, språkpakker, forhåndsvisning og globale standardinnstillinger
-- **RTK** — forhåndsvisning av kommandofiltre, RTK-sikkerhetsinnstillinger og filterkatalog
-- **Compression Combos** — navngitte motorpipelineer tilordnet rutingskombinasjoner
-- **Auto-Trigger Threshold** — aktiver komprimering automatisk når antallet tokens overskrider terskelen
+- **Hulemann** — -modusvalg, språkpakker, forhåndsvisning og globale standardinnstillinger
+- **RTK** — kommando-filter forhåndsvisning, RTK sikkerhetsinnstillinger og filterkatalog
+- **Komprimeringskombinasjoner** — navngitte motorrørledninger tilordnet til rutekombinasjoner
+- **Auto-trigger-terskel** — aktiverer automatisk komprimering når tokenantall overstiger terskelen
 
-### Overstyring per kombinasjon
+### Per-kombo overstyring
 
-I `Dashboard → Context & Cache → Compression Combos` tilordner du en komprimeringskombinasjon til en rutingskombinasjon:
+I `Dashboard → Context & Cache → Compression Combos` tilordner du en kompresjonskombinasjon til en rutingkombinasjon:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -207,49 +207,49 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-Dette lar deg bruke stablet komprimering på gratis-/kodeleverandører, samtidig som lite-modus beholdes på betalte abonnementer.
+Dette lar deg bruke stablet komprimering på free/coding leverandører mens du holder lite-modus på betalte abonnementer.
 
-Denne tilordningen av **Per-Combo Override** er en annen kontroll enn overstyringen av **routing-combo compression mode** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — feltets skjema godtar også `rtk`, `stacked` og `omniglyph`) — denne overstyringen velger ikke en navngitt pipeline for komprimeringskombinasjonen; den angir bare feltet `compressionMode` som brukes av `resolveCompressionPlan`. Den kan angis enten på kombinasjonskortet (`Dashboard → Combos`) eller, siden #6760, per rutingskombinasjon i listen «Assign to routing» på `Dashboard → Context & Cache → Compression Combos`, rett ved siden av avmerkingsboksen for pipeline-tilordning som er dokumentert ovenfor. Begge grensesnittene lagrer via det samme endepunktet `PUT /api/combos/{id}`.
+Denne "Per-Combo Override"-tildelingen er en annen kontroll enn** routing-combo komprimeringsmodus** overstyre (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — feltets skjema godtar også `rtk`, `stacked` og `omniglyph`) — den overstyringen velger ikke en navngitt kompresjonskombinasjonsrørledning; den setter bare `compressionMode` feltet konsultert av `resolveCompressionPlan`. Det kan settes enten på kombinasjonskortet (`Dashboard → Combos`) eller, siden #6760, per rutingkombinasjon i "Tilordne til ruting"-listen på `Dashboard → Context & Cache → Compression Combos`, rett ved siden av pipeline-tildelingsboksen som er dokumentert ovenfor. Begge overflatene vedvarer gjennom det samme `PUT /api/combos/{id}` endepunktet.
 
 ### Overstyring per forespørsel
 
-Send forespørselshodet `x-omniroute-compression` for å overstyre komprimeringsplanen for én enkelt forespørsel. Det har høyest prioritet — det overstyrer overstyringen for rutingskombinasjonen, den aktive profilen, automatisk utløsning og standardinnstillingen i panelet. Ukjente verdier ignoreres (forespørselen avvises aldri), og den globale hovedbryteren gjelder fortsatt for alt: når komprimering er globalt deaktivert, kan ikke headeren aktivere den. Verdier:
+Send `x-omniroute-compression` -forespørselsoverskriften for å overstyre komprimeringsplanen for en enkelt forespørsel. Den har den høyeste prioritet — den slår overstyringen av routing-kombinasjonen, den aktive profilen, auto-triggeren og panelets standard. Ukjente verdier ignoreres (forespørselen blir aldri avvist) og den globale hovedbryteren porterer fortsatt alt: når komprimering er av globalt, kan ikke overskriften slå den på. Verdier:
 
-| Value         | Effect                                                                                                                           |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `off`         | Ingen komprimering for denne forespørselen.                                                                                      |
-| `default`     | Den panelavledede Default-profilen (ignorerer den aktive profilen). Tapsbaserte motorer forblir deaktivert.                      |
-| `safe`        | Det samme som å utelate headeren.                                                                                                |
-| `allow-lossy` | Behold operatørplanen for denne forespørselen, inkludert sammendrag, relevansfiltre og stilomskrivinger.                         |
-| `engine:<id>` | Én enkelt motor når den er aktivert, for eksempel `engine:rtk`. Dette er eksplisitt aktivering av denne motoren per forespørsel. |
-| `<combo>`     | En navngitt kombinasjon, først matchet etter navn (uavhengig av store og små bokstaver), deretter etter id.                      |
+| Verdi         | Effekt                                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `off`         | Ingen komprimering for denne forespørselen.                                                                |
+| `default`     | Den panelavledede standardprofilen (ignorerer den aktive profilen). Motorer med tap er utelatt.            |
+| `safe`        | Samme som å utelate overskriften.                                                                          |
+| `allow-lossy` | Behold denne forespørselens operatørplan, inkludert sammendrag, relevansfiltre og stilomskrivinger.        |
+| `engine:<id>` | En enkelt motor når den er aktivert, f.eks. `engine:rtk`. Dette er opt-in per forespørsel for den motoren. |
+| `<combo>`     | En navngitt kombinasjon, matchet etter navn (uavhengig av store og små bokstaver) først, deretter med id.  |
 
-Uten `allow-lossy`, `engine:<id>` eller en navngitt kombinasjon brukes ikke tapsbaserte motorer. Når en tapsbasert Default-, automatisk utløsings- eller rutingsoverstyring nedgraderes, beholder OmniRoute de gjenkjente tapsfrie trinnene fra den konfigurerte stablede pipelinen i konfigurert rekkefølge. Den faller bare tilbake til `session-dedup → lite` når ingen konfigurert tapsfri trinn overlever.
+Uten `allow-lossy`, `engine:<id>` eller en navngitt kombinasjon brukes ikke motorer med tap. Når en standard, automatisk utløser eller rutingoverstyring med tap blir nedgradert, beholder OmniRoute de gjenkjente tapsfrie trinnene fra den konfigurerte stablede rørledningen i konfigurert rekkefølge. Den faller tilbake til `session-dedup → lite` bare når ingen konfigurert tapsfri trinn overlever.
 
-Forhåndsvisningen **Effective pipeline** i Innstillinger-panelet viser den ordinære planen som er lagret. Når en automatisk utløsning kan kjøres, viser den samme forhåndsvisningen også den betingede effektive pipelinen, slik at panelet og kjøretidsoppløsningen uten header forblir samkjørte.
+Innstillinger-panelet** Effektiv rørledning** forhåndsvisning viser den ordinære hvileplanen. Når en automatisk utløser kan kjøre, viser den samme forhåndsvisningen også dens betingede effektive pipeline, slik at panelet og den headerløse kjøretidsoppløsningen forblir på linje.
 
-Den anvendte planen returneres i svarheaderen `X-OmniRoute-Compression: <mode>; source=<source>`, der `<source>` er én av `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` eller `off`.
+Den anvendte planen gjentas tilbake i `X-OmniRoute-Compression: <mode>; source=<source>` -responsoverskriften, der `<source>` er en av `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` eller `off`.
 
 ### API
 
 ```bash
-# Hent komprimeringsinnstillinger
+# Get compression settings
 curl http://localhost:20128/api/settings/compression
 
-# Oppdater komprimeringsinnstillinger
+# Update compression settings
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Forhåndsvis en spesifikk RTK/stacked-nyttelast
+# Preview a specific RTK/stacked payload
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# List RTK-filterpakker
+# List RTK filter packs
 curl http://localhost:20128/api/context/rtk/filters
 
-# Test RTK direkte med valgfrie kommandometadata
+# Test RTK directly with optional command metadata
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -358,13 +358,13 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 Cache-bevisst komprimering er** alltid på** — ingen konfigurasjon nødvendig. Den starter når komprimering er på og målleverandøren støtter hurtigbufring (Anthropic, OpenAI, etc.); eksplisitte `cache_control` markører er ikke nødvendig — en caching-leverandør alene utløser nedgraderingen, og markører alene gjør det aldri (markørdeteksjon mater cache-telemetri, ikke strategibeslutningen).
 
-OpenRouter teller som en hurtigbufferleverandør bare for `anthropic/*` modeller: Claude -kodeforespørsler beholder sine `cache_control` bruddpunkter (maks. 4) og guarden beskytter prefikset, mens annenhver OpenRouter familie (`openai/`, `google/`, `qwen/`, ...) forblir strippet og ubevoktet.
+OpenRouter teller som en hurtigbufferleverandør bare for `anthropic/*` modeller: forespørsler beholder `cache_control` bruddpunktene klienten sendte (maks. 4) og guarden beskytter prefikset, mens annenhver OpenRouter familie (`openai/`, `google/`, `qwen/`, …) forblir strippet og ubevoktet.
 
 #### Prefiksstabilitet (rullende bruddpunkter)
 
 En leverandør matcher et bufret prefiks etter innhold, ikke etter hvor bruddpunktet sitter —, men bruddpunktet bestemmer hvilket prefiks som er bufret** i det hele tatt** . Når en klient flytter bruddpunktet hver tur (Claude koden markerer den nest siste meldingen), produserer en transformasjon som oppfører seg annerledes på en markert blokk en kropp hvis tidlige meldinger endres etter hvert som markøren beveger seg. Tilbyderen matcher da bare opp til det siste bruddpunktet som fortsatt samsvarer — vanligvis blir systemet bedt om — og fakturerer alt etter det på nytt.
 
-Kompresjonen må derfor forbli en** ren funksjon av innholdet** : `cache_control` er metadata som føres gjennom urørt, aldri en grunn til å hoppe over en blokkering. Den regelen binder motorene per melding; `session-dedup` (innhold som allerede er sendt denne økten), `read-lifecycle` (bare etter at en senere read/write berører samme bane) og progressiv aldring (svingdistanse) er ikke funksjoner for meldingen alene, og det er derfor disse ID-ene er utenfor den deterministiske notathvitelisten (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` komprimerer en markert `tool_result` nøyaktig som en umerket av denne grunn (regresjon: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), og live-sonen (`liveZone.ts`) håndhever den samme regelen ett nivå opp ved å gjenbruke et frosset, byte-stabilt prefiks og overlegge kun gjeldende forespørsels markører.
+Kompresjonen må derfor forbli en** ren funksjon av innholdet** : `cache_control` er metadata som føres gjennom urørt, aldri en grunn til å hoppe over en blokkering. Den regelen binder motorene per melding; `session-dedup` (innhold som allerede er sendt denne økten), `read-lifecycle` (bare etter at en senere read/write berører samme bane) og progressiv aldring (svingdistanse) er ikke funksjoner for meldingen alene, og det er derfor disse ID-ene er utenfor den deterministiske notathvitelisten (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` komprimerer en markert `tool_result` nøyaktig som en umerket av denne grunn (regresjon: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), og live-sonen (`liveZone.ts`) håndhever den samme regelen ett nivå opp ved å gjenbruke et frosset, bytestabilt prefiks og overlegge kun gjeldende forespørsels markører.
 
 ### Progressiv aldring
 
@@ -372,7 +372,7 @@ Lange samtaler samler mange meldingsvendinger, men eldre svinger blir mindre rel
 
 - **Siste 2 svinger (avstand ≤ 2)** : Holdes ordrett
 - **Avstand 3** : Caveman-komprimering (fjerning av fyllstoff)
-- **Avstand 4 +** : Assistentmeldinger oppsummert; brukermeldinger redusert til første linje, begrenset til 120 tegn; andre roller uberørt. Systemmeldinger, allerede gamle meldinger og den siste brukermeldingen holdes alltid ordrett uavhengig av avstand. Ingenting blir droppet direkte, og `light` båndet er utilgjengelig med standardinnstillingene (`light` er lik `verbatim`).
+- **Avstand 4 +** : Assistentmeldinger oppsummert; brukermeldinger redusert til første linje, begrenset til 120 tegn; andre roller urørt. Systemmeldinger, meldinger som allerede er eldre og siste brukermelding holdes alltid ordrett uavhengig av avstand. Ingenting blir droppet direkte, og `light` båndet er utilgjengelig med de leverte standardinnstillingene (`light` er lik `verbatim`).
 
 #### Kode eksempel
 
@@ -495,11 +495,11 @@ Stilen × språkmatrisen er festet av `tests/unit/compression/output-styles-i18n
 
 `compressToolResult()` i `open-sse/services/compression/toolResultCompressor.ts` komprimerer verktøyresultattekst med** 5 strategier** . Den prøver dem i denne rekkefølgen, og den første aktiverte strategien hvis sjekk samsvarer med innholdet avgjør resultatet:
 
-1. **`fileContent`** : innhold av 3 eller flere linjer der minst én linje, ignorerer innledende innrykk, starter med `import `, `export `, `function `, `class `, `const `, `let `, `var ` eller `return ` (nøkkelordet pluss et mellomrom), eller med `if`, `for` eller `while` etterfulgt av `(` ` (` dens siste 5e 20, behold lokket med 5 første linjer. midt merket.
+1. **`fileContent`**: content of 3 or more lines in which at least one line, ignoring leading indentation, starts with `import`, `export`, `function`, `class`, `const`, `let`, `var` or `return` (the keyword plus a space), or with `if`, `for` or `while` followed by `(` or a space followed by `(`, keeps its first 20 and last 5 lines, with the elided middle marked.
 2. **`grepSearch`** : innhold med minst én linje av formen `<path>:<digits>:`, der teksten før det første kolonet ikke har mellomrom, beholder bare disse linjene, maksimalt 30, etterfulgt av en telling av eventuelle ytterligere treff og listen over samsvarende filer; annenhver linje droppes. En slik linje er nok til å trigge strategien, så en logglinje som starter med et tidsstempel som `12:30:45` teller også.
 3. **`shellOutput`** : utdata som inneholder en ANSI CSI sekvens (`ESC[` deretter sifre eller semikolon og deretter en bokstav, som i fargekoder) eller en `$` etterfulgt av mellomrom hvor som helst i teksten mister disse sekvensene (andre escapes, som `ESC[?25l` eller en OSC -vindustittelsekvens, beholdes) og beholder sine siste 50 kollapslinjer gjentatt, med consecutive linjer. Fordi denne sjekken kjører før `json` og `errorMessage`, JSON eller feilutgang som inneholder en slik `$` aldri når dem mens `shellOutput` er på.
 4. **`json`** : en JSON nyttelast på over 2000 tegn som starter med `{` eller `[` (etter valgfri mellomrom) og analyser oppsummeres: en matrise med mer enn 7 elementer beholder sine første 5 og siste 2 elementer og det totale antallet, og et objekt beholder sine første 20 nøkler, med hvert nestet objekt eller en matriseverdi erstattet av en `{…N keys}` plassholder og (for en zq-verdiplassholder) `_remaining_<N>_keys` markør som teller nøklene som er falt forbi de første 20. Skalarverdier kopieres hele, så et objekt med 20 nøkler eller færre uten nestede verdier blir bare rykket inn igjen — en minifisert får tegn og forblir uendret.
-5. **`errorMessage`** : utdata som inneholder, hvor som helst og uansett store og små bokstaver, `error:`, `error ` (ordet etterfulgt av et mellomrom, som i `no error found`), `[error]`, `exception:`, `exception `, `[exception]` eller `traceback` beholder sin første linje, de neste 10 linjene og de siste 3, med en `… [N frames elided] …` markør i stedet for linjene mellom dem. Markøren vises bare når mer enn 13 linjer følger den første linjen, så feilutgang på 14 linjer eller færre forkortes ikke (ved 12 eller 13 linjer er de siste 3 repeterende linjene allerede holdt).
+5. **`errorMessage`** : utdata som inneholder, hvor som helst og uansett store og små bokstaver, `error:`, `error` (ordet etterfulgt av et mellomrom, som i `no error found`), `[error]`, `exception:`, `exception` etterfulgt av et mellomrom, `[exception]` eller `traceback` beholder sin første linje, de neste 10 linjene og de siste 3, med en `… [N frames elided] …` markør i stedet for linjene. Markøren vises bare når mer enn 13 linjer følger den første linjen, så feilutgang på 14 linjer eller færre forkortes ikke (ved 12 eller 13 linjer er de siste 3 repeterende linjene allerede holdt).
 
 Etter at en strategi matcher, selv en som ikke sparer noe, blir ikke de senere strategiene prøvd. Når matchingsstrategien ikke lagrer noen estimerte tokens (lengde ÷ 4, rundet opp) — for eksempel en kodelignende fil på 25 linjer eller færre, eller en JSON array på over 2000 tegn med 7 elementer eller færre — beholder den aggressive motoren det opprinnelige verktøyresultatet: begge oppringere (`compressAggressive()` og `compressAnthropicToolResultBlock()` er stille når `saved` er under `compressToolResult()` ) returnerer den strategiens utgang. Verktøy-resultat-trinnet er ikke det siste ordet: motorens fallback summarizer kan fortsatt forkorte en `tool` eller `function` melding med mer enn 8 192 tegn (`maxTokensPerMessage`, 2 048, ganger 4).
 

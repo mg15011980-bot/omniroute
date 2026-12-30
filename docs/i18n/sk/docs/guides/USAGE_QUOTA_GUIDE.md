@@ -346,7 +346,7 @@ odpoveď:
 
 K údajom o používaní sa pristupuje cez dashboard alebo nástroje MCP, nie cez koncové body priameho exportu REST. Dostupné analýzy:
 
-- **`/api/usage/analytics`** agregované metriky používania — (skupina podľa modelu, poskytovateľa, kľúča)
+- **`/api/usage/analytics`** súhrnné metriky používania — (skupina podľa modelu, poskytovateľa, kľúča)
 - **`/api/usage/quota`** — aktuálny stav kvóty na kľúč API
 - **`/api/usage/history`** protokoly histórie požiadaviek —
 
@@ -382,7 +382,7 @@ Uchovávanie histórie používania sa konfiguruje cez Nastavenia databázy v UI
 
 V predvolenom nastavení sa história používania uchováva pre** 90 dní** .
 
-Snímky kvóty poskytovateľa sa odstraňujú oddelene, so vstavaným limitom 90 dní. Uložená hodnota ju nahradí:** Snímky kvóty (dni)** v Nastaveniach databázy akceptuje 1 až 365 a `retention.quotaSnapshots` v API akceptuje 1 až 3650. Akékoľvek uloženie na stránke dashboardu tiež uloží hodnotu zobrazenú v poli.
+Snímky kvóty poskytovateľa sa odstraňujú oddelene, so vstavaným limitom 90 dní. Uložená hodnota ju nahradí:** Snímky kvóty (dni)** v nastaveniach databázy akceptuje 1 až 365 a `retention.quotaSnapshots` v API akceptuje 1 až 3650. Uložením nastavení databázy na dashboard sa uloží aj hodnota zobrazená v tomto poli.
 
 ### Upratovanie
 

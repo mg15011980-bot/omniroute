@@ -67,11 +67,11 @@ Caveman, RTK va LLMLingua-2 dan tashqari, ro'yxatga olish kitobi bir nechta ixti
 | seans-deup          | `session-dedup`  | Kontentga asoslangan oʻzaro burilishli deduplikatsiya (TokenMizer tomonidan ilhomlantirilgan): xuddi shu seansning oldingi burilishlarida allaqachon koʻrilgan matnni elaydi.                                    |
 | o'qish-hayot tsikli | `read-lifecycle` | Roʻyxatdan oʻtish, birlamchi oʻchirilgan. O'qish vositasi-natijasini qat'iy keyinroq Read/Write xuddi shu yo'lga tegsa, qisqa stubga yig'adi. Yo'qotilgan va semantik: u ilgari yuborilgan xabarni qayta yozadi. |
 
-**CCR olish-protokol ko'rsatmasi (#8033):** CCR birinchi marta so‘rovda ≥ 1 blokini almashtirganda, vosita qo‘ng‘iroq qiluvchiga → belgisini o‘rgatish uchun yagona, idempotent `system` xabarini ( `[CCR protocol]` sentinel bilan olib boradi) qo‘yadi: `[CCR retrieve hash=<24hex> chars=N]` belgisi nimani anglatadi, xeshni so‘zma-so‘z ko‘chirib olish kerak (barcha 24 hexqihepi noto‘g‘ri sabab bo‘lishi mumkin" topilmadi" o'tkazib yuborilgan) va — belgisi " `[dedup:ref sha=...]` chaqirish" emas, balki "tarixga nazar tashlash" degan ma'noni anglatadi. Eslatma in'ektsiya qilinadi** faqat qo'ng'iroq qiluvchining e'lon qilingan `tools[]` haqiqatda `omniroute_ccr_retrieve` erishish mumkinligini isbotlaganida** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — oddiy OpenAI-ga mos keladigan qo'ng'iroq qiluvchi ushbu vositasiz hech qachon u erisha olmaydigan narsaga qo'ng'iroq qilish ko'rsatmasini olmaydi. Idempotentlik in'ektsiyadan oldin sentinel uchun xabarlar tarixini skanerlash orqali amalga oshiriladi, shuning uchun ko'p navbatli so'rovlar (oldingi xabarlarni takrorlaydigan) eslatmani har bir navbatga bir marta to'plamaydi.
+**CCR olish-protokol ko'rsatmasi (#8033):** siqish so'rovda, xabarda yoki Claude `tool_result` ichida marker qoldirganda, quvur liniyasi yagona, idempotent tizim eslatmasini qo'shadi ( `[CCR protocol]` sentinel bilan etakchi). Claude Messages korpusi uni yuqori darajadagi `system` maydonining oxirida oladi; boshqa organlar etakchi `system` xabarini oladi. Shunday qilib, suhbatdagi birinchi marker taklifning boshlanishini o'zgartiradi va bir so'rov keshini o'tkazib yuboradi. Eslatma qo'ng'iroq qiluvchiga marker → asbob shartnomasini o'rgatadi: `[CCR retrieve hash=<24hex> chars=N]` marker nimani anglatadi, xeshni so'zma-so'z nusxalash kerak (barcha 24 hex belgilar — noto'g'ri ko'chirilgan xeshlar "blok topilmadi" o'tkazib yuborilishining ehtimoliy sababidir) va `[dedup:ref sha=...]` marker "asbobga qo'ng'iroq qilish" emas, balki "tarixga qarash" degan ma'noni anglatadi. Eslatma in'ektsiya qilinadi** faqat qo'ng'iroq qiluvchining e'lon qilingan `tools[]` haqiqatda `omniroute_ccr_retrieve` yetishi mumkinligini isbotlagandagina** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — oddiy OpenAI-ga mos keladigan qo'ng'iroq qiluvchi ushbu vositasiz hech qachon erisha olmaydigan narsaga qo'ng'iroq qilish ko'rsatmasini olmaydi. Idempotentlik in'ektsiyadan oldin sentinel uchun xabarlar tarixini skanerlash orqali amalga oshiriladi, shuning uchun ko'p navbatli so'rovlar (oldingi xabarlarni takrorlaydigan) eslatmani har bir navbatga bir marta to'plamaydi.
 
 ### Muvofiqlik
 
-`compressToolResults` step sozlamalari sukut bo'yicha o'chirilgan. Ushbu yo'qotilgan qo'shilish faqat matnli OpenAI chat va Anthropic vositasi natijalarini matn bilan oxirgi foydalanuvchi navbatiga nisbatan kamida 1000 belgidan iborat bo'ladi. U xatolar sifatida belgilangan natijalarni saqlaydi va manba kodi buzilmagandek ko'rinadi. Bo'sh satrlar, Markdown sarlavhalari, ichki kod, o'ralgan kod bloklari va raqamlar, yo'llar, URLs, xato prefikslari, stek ramkalari yoki `key=value` juftlari bo'lgan satrlar belgilar byudjetidan tashqarida saqlanadi.
+`compressToolResults` qadam sozlamalari sukut bo'yicha o'chirilgan. Ushbu yo'qotilgan qo'shilish faqat matnli OpenAI chat va Anthropic vositasi natijalarini foydalanuvchining matn bilan eng so'nggi navbatiga nisbatan kamida 1000 belgidan iboratligini baholaydi. U xatolar sifatida belgilangan natijalarni saqlaydi va manba kodi buzilmagandek ko'rinadi. Bo'sh satrlar, Markdown sarlavhalari, ichki kod, o'ralgan kod bloklari va raqamlar, yo'llar, URLs, xato prefikslari, stek ramkalari yoki `key=value` juftlari bo'lgan satrlar belgilar byudjetidan tashqarida saqlanadi.
 
 ## G'or odami
 
@@ -124,20 +124,23 @@ Standart model**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB
 
 ### Ixtiyoriy bog'liqliklar va talab bo'yicha o'rnatish
 
-Prunable LLMLingua runtime peer stack hisoblanadi** ixtiyoriy** . Ikkita paket `package.json` da `optionalDependencies` deb e'lon qilinadi va saqlanadi** tashqi** ishlab chiqarish qurilishi bo'yicha (`scripts/build/prepublish.ts` ularni birlashtirmaydi):
+LLMLingua ish vaqti stekidir** ixtiyoriy** . Uchta paket `package.json` da `optionalDependencies` deb e'lon qilinadi va saqlanadi** tashqi** ishlab chiqarish qurilishi bo'yicha (`scripts/build/prepublish.ts` ularni birlashtirmaydi):
 
-| Paket                | Versiya (pin) | Eslatmalar                                           |
-| -------------------- | ------------- | ---------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Kirish paketi; boshqalarni tengdosh deb e'lon qiladi |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                            |
+| Paket                       | Versiya   | Eslatmalar                                           |
+| --------------------------- | --------- | ---------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Kirish paketi; boshqalarni tengdosh deb e'lon qiladi |
+| `@huggingface/transformers` | `^4.3.2`  | ONNX modelini yuklaydi va ishga tushiradi            |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                            |
 
-`@huggingface/transformers` `^4.2.0` -ga mahkamlanadi (mahalliy o'rnatish yo'li bilan baham ko'riladi va shuningdek, mustaqil to'plamda kuzatiladi); `@atjsh/llmlingua-2@2.0.5` tengdoshlari `"^3.5.2 || ^4.0.0"` bilan ishlaydi, shuning uchun ham Transformers.js v3 va v4 qo'llab-quvvatlanadi. 2.0.4 dan boshlab, `@atjsh/llmlingua-2` endi `@tensorflow/tfjs` talab qilmaydi, bu esa SLM stekidan eng katta yagona hissa qo'shuvchini (TensorFlow.js) olib tashladi. Faqat yuqoridagi ikkita paket SLM tengdoshlari hisoblanadi. Standart `npm install` (dev) ixtiyoriy bog'liqliklar o'tkazib yuborilmasa, ixtiyoriy stekni avtomatik ravishda o'rnatadi.
+`@huggingface/transformers` mahalliy o'rnatish yo'li bilan baham ko'riladi va mustaqil to'plamga ham kiradi. `@atjsh/llmlingua-2@3.0.0` unga `^4.2.0` bilan mos keladi, shuning uchun u endi Transformers.js v3 ni qo'llab-quvvatlamaydi. 2.0.4 dan boshlab, `@atjsh/llmlingua-2` endi `@tensorflow/tfjs` talab qilmaydi, bu esa SLM stekidan eng katta yagona hissa qo'shuvchini (TensorFlow.js) olib tashladi. Standart `npm install` (dev) ixtiyoriy bog'liqliklar o'tkazib yuborilmasa, ixtiyoriy stekni avtomatik ravishda o'rnatadi.
 
-**Nima uchun talab bo'yicha:** npm tomonidan nashr etilgan to'plam, mustaqil to'plam va Docker tasvir kemasi** holda** bu deps nozik bo'lib qolish uchun. Ular yo'q bo'lganda, ishchining qaramlik eshigi ( `worker.ts` dagi `@atjsh/llmlingua-2` hal tekshiruvi) ishlamay qoladi va dvigatel ishlamay qoladi.** muvaffaqiyatsiz - jimgina ochiladi** — LLMLingua tanlash no-opga aylanadi (matn o'zgarmagan holda qaytariladi, hech qanday xato qayd etilmaydi). Uni kesilgan muhitda faollashtirish uchun ixtiyoriy stekni o'rnating:
+**Ular qayerdan keladi:** nashr etilgan Docker tasviri ushbu paketlarni o'z ichiga oladi. npm paketi ularni ichkariga olib kirmaydi: npm ularni OmniRoute yoniga o'rnatadi, agar ixtiyoriy bog'liqliklar o'tkazib yuborilmasa. Mustaqil tuzilma ularni u erga o'rnatilganda `node_modules` ildizidan nusxa ko'chiradi.
+
+Ular yo'q bo'lganda, ishchining qaramlik eshigi ( `worker.ts` da `@atjsh/llmlingua-2` hal probe) ishlamay qoladi va dvigatel ishlamay qoladi.** muvaffaqiyatsiz - jimgina ochiladi** — LLMLingua tanlash no-op bo'ladi (matn o'zgarmagan holda qaytariladi, hech qanday xato qayd etilmaydi). Uni kesilgan muhitda faollashtirish uchun ixtiyoriy stekni o'rnating:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs` olib tashlash (2.0.4 +) avval ustun bo'lgan ~ 800 MB hissa qo'shuvchi — yo'q qiladi, qolgan iz transformers.js + onnxruntime-tugun ish vaqtlari, shuningdek, TinyBERT modeli (~ 57 MB) birinchi marta yuklab olinmagan.
@@ -146,9 +149,9 @@ Atrof-muhit bo'yicha:
 
 - **Dev / `npm install`** `--omit=optional` (yoki `--no-optional`) dan o'tmasangiz, — avtomatik ravishda o'rnatiladi. Harakat kerak emas.
 - **Global npm (`npm i -g omniroute`) / mustaqil** — o'rnatilgan paketlar katalogida yuqoridagi o'rnatish buyrug'ini ishga tushiring yoki ixtiyoriy depslarni qoldirmasdan qayta o'rnating.
-- **Docker** — olingan tasvir qatlamiga o'rnatish buyrug'ini qo'shing; nashr etilgan tasvir dizayni bo'yicha nozik tarzda jo'natiladi.
+- **Docker** — nashr etilgan tasvir paketlarni o'z ichiga oladi, shuning uchun o'rnatish uchun hech narsa yo'q. Agar `modelPath` mahalliy nusxaga ishora qilmasa, model birinchi foydalanishda hamon HuggingFace Hub’dan yuklab olinadi.
 - **VPS (PM2)** — ilovasining `node_modules` ga o'rnating, so'ngra jarayonni qayta ishga tushiring, shunda ishchi eshikni qayta tekshiradi.
-- **Next.js mustaqil (`npm run build` → `.build/next/standalone/server.js`)** . Buyruq mahalliy bog'liqliklarni tekshiradi, Next.js yaratadi, so'ngra qurish muvaffaqiyatli bo'lgandan keyin `scripts/build/colocate-standalone.mjs` ishga tushiradi. Kolokatsiya skripti ishchini esbuild bilan birlashtiradi va uning ixtiyoriy bog'liqliklarini mustaqil daraxtga ko'chiradi, chunki Next.js izi ularni o'tkazib yuboradi. Colocation idempotent va uning bog'liqliklari yo'q bo'lganda vosita ochilmaydi.
+- **Next.js mustaqil (`npm run build` → `.build/next/standalone/server.js`)** . Buyruq mahalliy bog'liqliklarni tekshiradi, Next.js yaratadi, so'ngra qurish muvaffaqiyatli bo'lgandan keyin `scripts/build/colocate-standalone.mjs` ishga tushiradi. Kolokatsiya skripti ishchini esbuild bilan birlashtiradi va uning ixtiyoriy bog'liqliklarini mustaqil daraxtga ko'chiradi, chunki Next.js izi ularni o'tkazib yuboradi. Colocation idempotent va uning bog'liqliklari mavjud bo'lmaganda vosita ochilmaydi.
 
 **Uning faolligini tekshiring:** tanlangan LLMLingua bilan haqiqiy nasr aslida qisqaradi (dvigatel muvaffaqiyatsiz ochilishni to'xtatadi) va birinchi so'rov modelni `${DATA_DIR}/models/llmlingua` ga yuklab olishni boshlaydi. Darvoza qasddan faqat `@atjsh/llmlingua-2` — tekshiradi, boshqa tengdoshlar faqat ESM-dir va `require.resolve` — mavjud bo'lganda ham ularga tashlaydi, shuning uchun `import()` vaqtida biron bir tengdosh yo'qolgan bo'lsa ham, ishchi muvaffaqiyatsiz ochiladi.
 

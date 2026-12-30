@@ -55,7 +55,7 @@ Tab ġdida għall-estrazzjoni ta' kontenut minn URL permezz ta' `POST /v1/web/fe
 - Issottometti → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` tirrendi markdown preview + toggle mhux maħdum.
 - Kap: jekk rispons korp >** 256 KB** , UI juri `(truncated, view raw)` u jiftaħ mhux ipproċessat f'modal ta' Monaco (D21).
-- Panel tal-metadata: fornitur (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latency, spiża, daqs tar-rispons, għadd ta' links.
+- Panel tal-metadata: fornitur (wieħed minn `WEB_FETCH_PROVIDERS` `open-sse/config/webFetchProviders.ts`), latency, spiża, daqs tar-rispons, għadd ta' links.
 - Juża ganċ `useScrapeFetch.ts`.
 
 ### Qabbel Tab
@@ -104,21 +104,21 @@ Runs l-istess query/URL madwar sa** 4 fornituri b'mod parallel** (D22):
 
 ### DeepSeek Fittex u Fetch
 
-Il-**DeepSeek Fittex** karta tappartjeni taħt** Fittex Fornituri** fi `/dashboard/providers`, b'kapaċitajiet kemm ta' Fittex kif ukoll ta' Fetch. Juża l-għodod DeepSeek standalone APIs, indipendentement mill-mudell taċ-chat DeepSeek. Żid ċavetta DeepSeek API ma' `deepseek-search`, jew ħalli r-rotot tat-tiftix u jġibu jerġgħu jużaw konnessjoni attiva `deepseek` chat. Ir-restrizzjonijiet tal-konnessjoni tal-API-key għadhom japplikaw għal dak ir-riżerva.
+Il-**DeepSeek Fittex** karta tappartjeni taħt** Fittex Fornituri** fi `/dashboard/providers`, b'kapaċitajiet kemm ta' Fittex kif ukoll ta' Fetch. Juża l-għodod DeepSeek standalone APIs, indipendentement mill-mudell taċ-chat DeepSeek. Żid ċavetta DeepSeek API ma' `deepseek-search`, jew ħalli r-rotot tat-tiftix u jġibu jużaw mill-ġdid konnessjoni attiva `deepseek` chat. Ir-restrizzjonijiet tal-konnessjoni tal-API-key għadhom japplikaw għal dak ir-riżerva.
 
 `POST /v1/search` juża biss DeepSeek Fittex meta t-talba isimha. Talba mingħajr `provider` tibqa' tagħżel fost il-fornituri l-oħra tat-tiftix, anke meta konnessjoni DeepSeek tkun attiva.
 
-Uża `provider: "deepseek-search"` ma `POST /v1/search` jew `POST /v1/web/fetch` (disponibbli wkoll permezz tal-għodod tal-web eżistenti MCP ). Fittex taċċetta wkoll it-talba alias `deepseek`. It-tfittxija tappoġġja riżultati tal-web, 1–50 riżultat, u mistoqsijiet ta’ 1–128 karattru Unicode inklużi filtri. `domain_filter`, `language`, and day/week/month/year `time_range` map to query operators. Operaturi ta' mistoqsijiet eżistenti huma ppreservati. `provider_options` jappoġġja `need_content`, `ori_question`, u `localization` ibbażat fuq IP ; `content_options.full_page` jippermetti wkoll `need_content`.
+Uża `provider: "deepseek-search"` ma `POST /v1/search` jew `POST /v1/web/fetch` (disponibbli wkoll permezz tal-għodod tal-web eżistenti MCP ). Fittex taċċetta wkoll it-talba alias `deepseek`. It-tfittxija tappoġġja riżultati tal-web, 1–50 riżultat, u mistoqsijiet ta’ 1–128 karattru Unicode inklużi filtri. `domain_filter`, `language`, u day/week/month/year `time_range` mappa għall-operaturi tal-mistoqsijiet. Operaturi ta' mistoqsijiet eżistenti huma ppreservati. `provider_options` jappoġġja `need_content`, `ori_question`, u `localization` ibbażat fuq IP ; `content_options.full_page` jippermetti wkoll `need_content`.
 
 Pajjiż, paġnar offset, firxiet fis-siegħa, u `content_options.max_characters` huma miċħuda aktar milli skiet injorati. Fetch jaċċetta HTTP(S) URLs mingħajr kredenzjali inkorporati, jirritorna Markdown biss, jillimitaw il-kontenut lura f'100,000 karattru, u ma jappoġġjax crawl depth jew stennija għal seletturi. Iż-żewġ endpoints upstream huma fissi u r-ridirezzjonijiet huma diżattivati biex jipproteġu ċ-ċavetta API.
 
-Kull talba upstream mhux vojta b'suċċess tiswa** $0.00075** , indipendenti mill-għadd tar-riżultati. Ir-riżultati tat-tfittxija vojta u l-fallimenti jiswew żero; tweġibiet tat-tiftix fil-cache ma jagħmlux sejħa upstream oħra. Dan huwa prezzijiet API waħedhom: it-tfittxijiet li l-mudell jgħaddi mill-għodod tan-naħa tas-server ta' DeepSeek ma jiġux fatturati għal kull talba (it-tokens tal-mudell biss huma). Ara l [-gwida uffiċjali Fittex u Ġib](https://api-docs.deepseek.com/guides/search/).
+Kull talba upstream mhux vojta b'suċċess tiswa** $0.00075** , indipendenti mill-għadd tar-riżultati. Ir-riżultati tat-tfittxija vojta u l-fallimenti jiswew żero; tweġibiet tat-tiftix fil-cache ma jagħmlux sejħa upstream oħra. Dan huwa prezzijiet API waħedhom: it-tfittxijiet li l-mudell jgħaddi mill-għodod tan-naħa tas-server ta' DeepSeek mhumiex fatturati għal kull talba (it-tokens tal-mudell biss huma). Ara l [-gwida uffiċjali Fittex u Ġib](https://api-docs.deepseek.com/guides/search/).
 
 ### Rispons katalogu
 
 `ProviderCatalog.tsx` jesponi l-lista sħiħa tal-fornituri minn `GET /api/search/providers` (estiż f'F4 biex jinkludi fornituri ta' fetch):
 
-| `kind` | `"search"` (24 fornitur) jew `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` fi `open-sse/config/searchRegistry.ts`) jew `"fetch"` (`WEB_FETCH_PROVIDERS` fi `open-sse/config/webFetchProviders.ts`) |
 
 L-istatus huwa** derivat fil-ħin tat-talba** billi tiċċekkja jekk jeżistux kredenzjali u jekk iċ-ċwievet kollha humiex bħalissa f'kooldown.
 
@@ -142,7 +142,7 @@ Bidla waħda biss fil-backend kienet meħtieġa għal din il-karatteristika:
 
 `src/app/api/search/providers/route.ts` ġiet estiża għal:
 
-- Inkludi kull fornitur fetch (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) fl-array.
+- Inkludi kull fornitur fetch (`WEB_FETCH_PROVIDERS` `open-sse/config/webFetchProviders.ts`) fl-array.
 - Żid `kind: "search" | "fetch"` ma kull oġġett.
 - Żid `status: "configured" | "missing" | "rate_limited"` derivat mill-istat tal-kredenzjali ħaj.
 - Żomm kompatibilità b'lura — oqsma eżistenti (`id`, `name`, eċċ.) mhux mibdula.
