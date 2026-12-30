@@ -91,7 +91,7 @@ Gbogbo ara àṣìṣe ni `createErrorResponse()` ń ṣe ní ìrísí →
 
 ## Axis B — relay afisona backend (ẹgbẹ fifiranṣẹ)
 
-Nikan ọna aṣoju yii `/api/v1/relay/chat/completions` yan ẹhin ifiranšẹ; dada `/api/v1/chat/completions` akọkọ ko kan si `routingBackend.ts`.
+Ọna-aṣoju yii `/api/v1/relay/chat/completions` yan ẹhin ifiranšẹ. `/v1/chat/completions` ati `/v1/messages` ka eto kanna nipasẹ `src/shared/services/bifrost/bifrostRouting.ts` ati tọju diẹ ninu awọn ibeere lori opo gigun ti ara abinibi: wo [awọn aaye ipari Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Aṣayan** (`resolveRelayRoutingBackend`): env agbaye kan toggle — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ti a ko ba ṣeto, `auto` nigbati Bifrost ti wa ni atunto + ṣiṣẹ, miiran `ts`.
 - **Iwa:**
@@ -100,7 +100,7 @@ Nikan ọna aṣoju yii `/api/v1/relay/chat/completions` yan ẹhin ifiranšẹ;
   - `ts` / post-fallback: abinibi `open-sse` translator/executor opo gigun ti epo.
 - **Fara bale:** per-`baseUrl` ikuna itutu ni `bifrostCooldown.ts`.
 
-Aṣayan jẹ** gbogbo-tabi-ohunkohun ni ipele yii loni** — ko si fun olupese tabi ẹrọ iyipada fun ibeere lori `release/v3.8.43`. Ẹnu-ọna fun-ibeere ti wa ni afikun nipasẹ iṣẹ sidecar-manifest ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), eyiti o jẹ ki ọna `auto` jẹ ki awọn olupese ti o ni ẹtọ han nikan nipasẹ Bifrost.
+Aṣayan jẹ** gbogbo-tabi-ohunkohun ni ipele yii loni** — ko si fun olupese tabi ẹrọ iyipada fun ibeere lori `release/v3.8.43`. Ẹnu-ọna fun ibeere kọọkan ni a ṣafikun nipasẹ iṣẹ-ifihan sidecar ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), eyiti o jẹ ki ọna `auto` jẹ ki awọn olupese ti o ni ẹtọ han nikan nipasẹ Bifrost.
 
 ## Ìsopọ̀ pẹ̀lú pátákó ìṣàkóso
 

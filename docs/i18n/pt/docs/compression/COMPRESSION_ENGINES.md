@@ -73,12 +73,12 @@ Além de Caveman, RTK e LLMLingua-2, o registo fornece vários mecanismos estrut
 | Motor                    | Eu ia            | O que faz                                                                                                                                                                                                                               |
 | ------------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CCR                      | `ccr`            | Content-Compress-Retrieve (H4): substitui grandes blocos de texto contíguos por referências endereçadas ao conteúdo, de modo a que os blocos repeated/large sejam enviados uma vez e referenciados posteriormente.                      |
-| altura livre             | `headroom`       | SmartCrusher (H3 + N5): compressão tabular sem perdas de cargas úteis de array JSON homogéneas num formato `[N rows]` colunar.                                                                                                          |
+| altura livre             | `headroom`       | SmartCrusher (H3 + N5): compressão tabular sem perdas de payloads de array JSON homogéneos num formato `[N rows]` colunar.                                                                                                              |
 | ionizador                | `ionizer`        | amostragem de linhas Head/middle/tail para blocos homogéneos muito grandes, armazenando o meio elidido como uma referência CCR endereçada ao conteúdo.                                                                                  |
 | desduplicação de sessão  | `session-dedup`  | Desduplicação de turnos cruzados endereçado ao conteúdo (inspirado no TokenMizer): elimina o texto já visto em turnos anteriores da mesma sessão.                                                                                       |
 | ciclo de vida da leitura | `read-lifecycle` | Ativar, padrão desativado. Recolhe o resultado da ferramenta de leitura para um stub curto, uma vez que um Read/Write estritamente posterior toca no mesmo caminho. Com perdas e semântico: reescreve uma mensagem anterior já enviada. |
 
-**Instrução do protocolo de recuperação CCR (#8033):** na primeira vez CCR substitui o bloco ≥ 1 num pedido, o motor acrescenta uma mensagem `system` única e idempotente (iniciando com a sentinela `[CCR protocol]` ) ensinando ao chamador o contrato da ferramenta → marcador: o que significa um marcador `[CCR retrieve hash=<24hex> chars=N]`, que o hash deve ser copiado literalmente (todos os 24 caracteres hexadecimais — hashes mal copiados são a causa provável de falhas de "bloco não encontrado"), e que um marcador `[dedup:ref sha=...]` significa "olhar para trás em histórico", e não "chamar a ferramenta". A nota é injetada** apenas quando o `tools[]` anunciado pelo chamador provar que pode realmente atingir `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — um chamador simples compatível com OpenAI sem esta ferramenta nunca recebe uma instrução para chamar algo que não consegue alcançar. A idempotência é reforçada verificando o histórico de mensagens em busca do sentinela antes de injetar, de modo a que os pedidos multi-turno (que reproduzem mensagens anteriores) não empilhem a nota uma vez por turno.
+**Instrução do protocolo de recuperação CCR (#8033):** quando a compressão deixa um marcador num pedido, numa mensagem ou dentro de um Claude `tool_result`, o pipeline adiciona uma única nota de sistema idempotente (iniciando com o `[CCR protocol]` sentinela). Um corpo de mensagens Claude obtém-no no final do campo `system` de nível superior; outros corpos recebem uma mensagem `system` principal. O primeiro marcador numa conversa altera, portanto, o início do prompt e custa uma perda de prompt-cache. A nota ensina ao chamador o contrato da ferramenta → marcador: o que significa um marcador `[CCR retrieve hash=<24hex> chars=N]`, que o hash deve ser copiado literalmente (todos os 24 caracteres hexadecimais — hashes copiados incorretamente são a causa provável de erros de "bloco não encontrado") e que um marcador `[dedup:ref sha=...]` significa "olhar para trás na história", e não "chamar a ferramenta". A nota é injetada** apenas quando o `tools[]` anunciado pelo chamador provar que pode realmente atingir `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — um simples chamador compatível com OpenAI sem esta ferramenta nunca recebe uma instrução para chamar algo que não consegue alcançar. A idempotência é reforçada verificando o histórico de mensagens em busca do sentinela antes de injetar, de modo a que os pedidos multi-turno (que reproduzem mensagens anteriores) não empilhem a nota uma vez por turno.
 
 ### Relevância
 
@@ -135,20 +135,23 @@ O modelo padrão é**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 
 
 ### Dependências opcionais e instalação a pedido
 
-A pilha de pares de tempo de execução LLMLingua prundível é** opcional** . Dois pacotes são declarados como `optionalDependencies` em `package.json` e mantidos** externo** pela compilação de produção (`scripts/build/prepublish.ts` não os agrupa):
+A pilha de tempo de execução LLMLingua é** opcional** . Três pacotes são declarados como `optionalDependencies` em `package.json` e mantidos** externo** pela compilação de produção (`scripts/build/prepublish.ts` não os agrupa):
 
-| Pacote               | Versão (pino) | Notas                                           |
-| -------------------- | ------------- | ----------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Pacote de entrada; declara os outros como pares |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizador                                     |
+| Pacote                      | Versão    | Notas                                           |
+| --------------------------- | --------- | ----------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Pacote de entrada; declara os outros como pares |
+| `@huggingface/transformers` | `^4.3.2`  | Carrega e executa o modelo ONNX                 |
+| `js-tiktoken`               | `^1.0.20` | Tokenizador                                     |
 
-`@huggingface/transformers` é fixado em `^4.2.0` (partilhado com o caminho de embeddings local e também rastreado no pacote independente); `@atjsh/llmlingua-2@2.0.5` peers nele com `"^3.5.2 || ^4.0.0"`, portanto, tanto Transformers.js v3 como v4 são suportados. Desde a versão 2.0.4, `@atjsh/llmlingua-2` já não requer `@tensorflow/tfjs`, o que removeu o maior contribuidor único (TensorFlow.js) da pilha SLM. Apenas os dois pacotes acima são pares SLM prudáveis. Um `npm install` (dev) padrão instala a pilha opcional automaticamente, a menos que as dependências opcionais sejam omitidas.
+`@huggingface/transformers` é partilhado com o caminho de embeddings local e também rastreado no pacote independente. `@atjsh/llmlingua-2@3.0.0` faz peering nele com `^4.2.0`, logo já não suporta Transformers.js v3. Desde a versão 2.0.4, `@atjsh/llmlingua-2` já não requer `@tensorflow/tfjs`, o que removeu o maior contribuidor único (TensorFlow.js) da pilha SLM. Um `npm install` (dev) padrão instala a pilha opcional automaticamente, a menos que as dependências opcionais sejam omitidas.
 
-**Porquê sob demanda:** o pacote publicado pelo npm, o pacote independente e o envio da imagem Docker** sem** estas dependências para se manterem magras. Quando estão ausentes, o portão de dependência do trabalhador (um teste `@atjsh/llmlingua-2` resolve em `worker.ts`) falha e o mecanismo** falha abre silenciosamente** — selecionando LLMLingua torna-se autónomo (texto devolvido inalterado, sem erro registado). Para o ativar num ambiente limpo, instale a pilha opcional:
+**De onde vêm:** a imagem Docker publicada inclui estes pacotes. O pacote npm não os carrega dentro: o npm instala-os junto ao OmniRoute, a menos que as dependências opcionais sejam omitidas. Uma compilação independente copia-os do `node_modules` raiz quando são instalados lá.
+
+Quando estão ausentes, o portão de dependência do trabalhador (um teste `@atjsh/llmlingua-2` resolve em `worker.ts`) falha e o mecanismo** falha abre silenciosamente** — selecionar LLMLingua torna-se autónomo (texto devolvido inalterado, sem erro registado). Para o ativar num ambiente limpo, instale a pilha opcional:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 A remoção `@tensorflow/tfjs` (2.0.4 +) elimina o contribuidor ~ 800 MB anteriormente dominante — o espaço restante são os tempos de execução transformers.js + onnxruntime-node, mais o modelo TinyBERT (~ 57 MB) descarregado na primeira utilização (não via npm).
@@ -156,12 +159,12 @@ A remoção `@tensorflow/tfjs` (2.0.4 +) elimina o contribuidor ~ 800 MB anterio
 Por ambiente:
 
 - **Dev/ `npm install`** — instalado automaticamente, a menos que passe `--omit=optional` (ou `--no-optional`). Nenhuma ação necessária.
-- **Npm global (`npm i -g omniroute`)/autónomo** — execute o comando de instalação acima dentro do diretório do pacote instalado ou reinstale sem omitir os deps opcionais.
-- **Docker** — adicione o comando de instalação numa camada de imagem derivada; a imagem publicada é elegante por design.
+- **Npm global (`npm i -g omniroute`)/autónomo** — execute o comando de instalação acima dentro do diretório do pacote instalado ou reinstale sem omitir deps opcionais.
+- **Docker** — a imagem publicada inclui os pacotes, pelo que não há nada para instalar. O modelo é ainda descarregado do HuggingFace Hub na primeira utilização, a menos que `modelPath` aponte para uma cópia local.
 - **VPS (PM2)** — instale no `node_modules` da aplicação e reinicie o processo para que o trabalhador teste novamente o portão.
 - **Next.js autónomo (`npm run build` → `.build/next/standalone/server.js`)** . O comando verifica as dependências nativas, compila Next.js e executa `scripts/build/colocate-standalone.mjs` após a compilação ser bem-sucedida. O script de colocation agrupa o trabalhador com esbuild e copia as suas dependências opcionais na árvore autónoma porque o rastreio Next.js as omite. A colocation é idempotente e o mecanismo falha a abertura quando as suas dependências estão ausentes.
 
-**Verifique se está ativo:** com LLMLingua seleccionado, a prosa real diminui realmente (o mecanismo pára a falha na abertura) e o primeiro pedido desencadeia o download do modelo em `${DATA_DIR}/models/llmlingua`. O portão testa intencionalmente apenas `@atjsh/llmlingua-2` — os outros pares são apenas ESM e `require.resolve` lança sobre eles mesmo quando — está presente, de modo que o trabalhador ainda falha a abertura se algum par estiver realmente em falta no momento `import()`.
+**Verifique se está ativo:** com LLMLingua seleccionado, a prosa real diminui realmente (o mecanismo deixa de abrir com falha) e o primeiro pedido desencadeia o download do modelo em `${DATA_DIR}/models/llmlingua`. O portão testa intencionalmente apenas `@atjsh/llmlingua-2` — os outros pares são apenas ESM e `require.resolve` lança sobre eles mesmo quando — está presente, de modo que o trabalhador ainda falha a abertura se algum par estiver realmente em falta no momento `import()`.
 
 ## Pipelines empilhados
 

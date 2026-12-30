@@ -144,14 +144,14 @@ kọjá laifọwọ́yi, láìsí àmì kankan.
 Awọn kio Husky n gbe ni `.husky/` ati ṣiṣe laifọwọyi lori awọn iṣẹ git.
 
 - **ṣaaju ṣiṣe:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **titari tẹlẹ:** fast deterministic ibode — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (mu ṣiṣẹ 2026-06-13). Mọọmọ yọkuro `test:unit` (lọra; bo nipasẹ iṣẹ CI `test-unit` ).
+- **titari tẹlẹ:** fast deterministic ibode — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (mu ṣiṣẹ 2026-06-13). Mọọmọ yọkuro `test:unit` (lọra; ti a bo nipasẹ iṣẹ CI `test-unit` ).
   - Ṣiṣe `npm run test:unit` pẹlu ọwọ ṣaaju titari awọn ẹka itusilẹ.
 
 Ti kio kan ba kuna: ṣatunṣe ọran ti o wa labẹ, maṣe fori pẹlu `--no-verify`.
 
 ### Awọn adehun ti aṣa
 
-Gbogbo awọn adehun ti o ni idasilẹ gbọdọ tẹle ọna kika `type(scope): subject`.
+Gbogbo awọn ifasilẹ-itumọ gbọdọ tẹle ọna kika `type(scope): subject`.
 
 **Awọn iru to wulo:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
@@ -159,7 +159,7 @@ Gbogbo awọn adehun ti o ni idasilẹ gbọdọ tẹle ọna kika `type(scope):
 
 Awọn iyipada fifọ: ṣafikun ẹsẹ `BREAKING CHANGE:` tabi `!` lẹhin iwọn (fun apẹẹrẹ `feat(api)!: drop /v0`).
 
-### Awọn iwe aṣẹ
+### Iwe aṣẹ
 
 - [ ] `npm run check:docs-sync` kọja (ṣiṣe-laifọwọyi nipasẹ ifaramọ iṣaaju)
 - [ ] `npm run check:docs-all` koja. Imọran rẹ `check:deprecated-versions` awọn ẹya asia ti a sọ ni gbangba si OmniRoute (3.6.x ati ṣaaju) ati foju kọ awọn ọjọ.
@@ -241,7 +241,7 @@ npm run build:release
 - [ ] `npm run build:release` se aseyori ati `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, tabi aloku agbegbe miiran
 - [ ] `dist/server.js` wa lẹhin kikọ
-- [ ] Iyan ẹfin akoko-isinmi ti agbegbe: `npm run dev:candidate -- validate` lẹhin bata bata `npm run dev:candidate -- build` bọọlu tarball ti o wa lori `DATA_DIR` ti o ya sọtọ ati sọwedowo `/api/health` + `/v1/models` (wo [Ipapa Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Iyan ẹfin akoko-isinmi ti agbegbe: `npm run dev:candidate -- validate` lẹhin awọn bata bata `npm run dev:candidate -- build` bọọlu tarball ti o kun lori `DATA_DIR` ti o ya sọtọ ati ṣayẹwo `/api/health` + `/v1/models` (wo [Ipapa Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
 ### Ifi aami & Tu silẹ
 
@@ -251,6 +251,7 @@ npm run build:release
   - Ṣiisilẹ GitHub pẹlu ara changelog
   - So awọn fifi sori ẹrọ Electron (ti o ba kọ)
 - [ ] Tabi pẹlu ọwọ:
+
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
@@ -335,34 +336,25 @@ Ikede Radar naa jẹ ifaramọ pẹlumọmọ pẹlu `active: false`. Muu ṣi�
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` dá `403 LOCAL_ONLY` padà
 - [ ] Àwọn ìdáhùn àṣìṣe láti `/api/services/*` kò ní `err.stack` tàbí àwọn file paths pípé
 
-## Àwọn àyẹ̀wò v3.8.0+
+## v3.8.0 + sọwedowo
 
-Ṣáájú fífi ìtújáde v3.8.x èyíkéyìí jáde, ṣàyẹ̀wò àwọn ohun àfikún wọ̀nyí:
+Ṣaaju ki o to sowo eyikeyi idasilẹ v3.8.x, ṣayẹwo awọn ohun afikun wọnyi:
 
-- [ ] `omniroute --tray` bẹ̀rẹ̀ lórí macOS (a fi systray2 sínú `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` bẹ̀rẹ̀ lórí Linux (ó nílò DISPLAY; àṣìṣe tó bójú mu bí a kò bá ṣètò rẹ̀)
-- [ ] `omniroute --tray` bẹ̀rẹ̀ lórí Windows (PowerShell NotifyIcon, kò sí àwọn binaries àfikún)
-- [ ] `omniroute config tray enable` ṣẹ̀dá entry autostart; disable yọ ọ́ kúrò
-- [ ] `npm install -g omniroute@<this-version>` ṣiṣẹ́ postinstall láìjáde nítorí àṣìṣe tó le koko
-- [ ] Ọ̀nà ìmúdójúìwọ̀n pa àwọn deps àṣàyàn mọ́: `omniroute update --apply` àti auto-updater
-      ń ṣiṣẹ́ `npm install -g … --include=optional` kí `optionalDependencies` (better-sqlite3,
-      keytar, tls-client, àti stack llmlingua SLM: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) lè wà lẹ́yìn ìmúdójúìwọ̀n. Tier SLM ultra `modelPath` tún nílò
-      model tinybert, tí a máa ń gba sílẹ̀ láìfọwọ́yí sí `${DATA_DIR}/models/llmlingua` ní ìlò àkọ́kọ́. Lẹ́yìn náà, postinstall
-      (`scripts/build/colocateOptionals.mjs`) máa ń kó closure àṣàyàn SLM jọ sínú
-      `dist/node_modules` kí worker lè resolve instance `@huggingface/transformers` ^4.2.0 KAN ṢOṢO
-      — trace olómìnira náà kó transformers nìkan sínú bundle, kì í ṣe àwọn optionals tí a ń import lọ́nà dynamic,
-      nítorí náà, láìsí èyí, worker yóò load llmlingua-2 pẹ̀lú transformers ti root,
-      tier SLM yóò sì silently fail-open.
-- [ ] `omniroute status` ṣiṣẹ́ láìsí `.env` (ọ̀nà token CLI, loopback nìkan)
-- [ ] `curl http://localhost:20128/api/shutdown` dá 401 padà (route tí a ń dáàbò bo nígbà gbogbo)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` dá 401 padà (loopback guard)
-- [ ] Runtime SQLite resolve sí `bundled` ní ìṣiṣẹ́ àkọ́kọ́ (binary bundled wúlò fún platform)
-- [ ] Runtime SQLite padà sí `runtime` nígbà tí a bá pa `node_modules/better-sqlite3` rẹ́
-- [ ] Filter Smart MCP compress output gidi `playwright-mcp browser_snapshot` (ìdínkù ≥50%)
-- [ ] Gbogbo files `skills/omniroute*/SKILL.md` mẹ́wàá jẹ́ èyí tí gbogbo ènìyàn lè fetch nípasẹ̀ raw GitHub URL
-- [ ] Wizard onboarding fi ìgbésẹ̀ ìrìnàjò tier "Bí Ó Ṣe Ń Ṣiṣẹ́" hàn nígbà setup tuntun
-- [ ] Widget ìborí tier lórí dashboard ilé fi iye tí a ti configure àti iye tó active hàn
+- [ ] awọn bata orunkun `omniroute --tray` lori macOS (systray2 ti fi sori `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` bata lori Linux (nbeere DISPLAY; aṣiṣe ore-ọfẹ ti ko ba ṣeto)
+- [ ] bata `omniroute --tray` lori Windows (PowerShell NotifyIcon, ko si afikun alakomeji)
+- [ ] `omniroute config tray enable` ṣẹda titẹsi autostart; mu yọ kuro
+- [ ] `npm install -g omniroute@<this-version>` nṣiṣẹ postinstall laisi ijade apaniyan
+- [ ] Ọna imudojuiwọn tọju awọn deps iyan: `omniroute update --apply` ati imudojuiwọn adaṣe ṣiṣe `npm install -g … --include=optional` ki `optionalDependencies` (better-sqlite3, keytar, ati akopọ llmlinga SLM : `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) ye imudojuiwọn kan. Ipele ultra `modelPath` SLM tun nilo awoṣe tinybert, ti ṣe igbasilẹ laifọwọyi si `${DATA_DIR}/models/llmlingua` ni lilo akọkọ. Postinstall (`scripts/build/colocateOptionals.mjs`) lẹhinna gbe-locates awọn SLM iyan bíbo sinu `dist/node_modules` ki awọn Osise pinnu a SINGLE `@huggingface/transformers` ^4.3.2 apeere — awọn standalone wa kakiri awọn edidi nikan Ayirapada, ko awọn dynamically-akowọle awọn aṣayan, ki laisi yi awọn Osise yoo fifuye llmlingua-2 lodi si root ká transformers ati SLM silently ti kuna.
+- [ ] `omniroute status` ṣiṣẹ pẹlu ko si `.env` (ọna CLI tokini, loopback nikan)
+- [ ] `curl http://localhost:20128/api/shutdown` da 401 pada (ona-idaabobo nigbagbogbo)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` pada 401 (oluso loopback)
+- [ ] akoko asiko SQLite pinnu lati `bundled` ni ṣiṣe akọkọ (alakomeji ti o ṣajọpọ wulo fun pẹpẹ)
+- [ ] akoko asiko SQLite ṣubu pada si `runtime` nigbati `node_modules/better-sqlite3` ti paarẹ
+- [ ] Ajọ Smart MCP ṣe titẹ iṣẹjade `playwright-mcp browser_snapshot` gidi (idinku ≥ 50%)
+- [ ] Gbogbo awọn faili `skills/omniroute*/SKILL.md` 10 jẹ gbigba ni gbangba nipasẹ GitHub URL aise
+- [ ] Onboarding oluṣeto fihan "Bawo ni O Nṣiṣẹ" igbesẹ irin-ajo ipele lori iṣeto tuntun
+- [ ] Ẹrọ ailorukọ agbegbe ipele Dasibodu fihan awọn iṣiro configured/active
 
 ---
 

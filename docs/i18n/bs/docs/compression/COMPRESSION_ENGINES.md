@@ -78,7 +78,7 @@ Osim Cavemana, RTK i LLMLingua-2, registar isporučuje nekoliko specijaliziranih
 | session-dedup          | `session-dedup`  | Unakrsna deduplikacija usmjerena na sadržaj (inspirirana TokenMizerom): izbacuje tekst koji je već viđen u ranijim okretima iste sesije.                                                              |
 | životni ciklus čitanja | `read-lifecycle` | Omogući, zadano isključeno. Sažima rezultat alata za čitanje u kratku zaglavlje kada striktno kasniji Read/Write dodirne istu putanju. Gubitak i semantički: prepisuje poruku koja je ranije poslana. |
 
-**CCR retrieve-protocol instruction (#8033):** the first time CCR replaces ≥1 block in a request, the engine prepends a single, idempotent `system` message (leading with the `[CCR protocol]` sentinel) teaching the caller the marker → tool contract: what a `[CCR retrieve hash=<24hex> chars=N]` marker means, that the hash must be copied verbatim (all 24 hex characters — mis-copied hashes are the likely cause of "block not found" misses), and that a `[dedup:ref sha=...]` marker means "look back in history", not "call the tool". The note is injected **only when the caller's advertised `tools[]` proves it can actually reach `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — a plain OpenAI-compatible caller without that tool never receives an instruction to call something it cannot reach. Idempotency is enforced by scanning the message history for the sentinel before injecting, so multi-turn requests (which replay prior messages) do not stack the note once per turn.
+**CCR instrukcija protokola preuzimanja (#8033):** kada kompresija ostavi marker u zahtevu, u poruci ili unutar Claude `tool_result`, cevovod dodaje jednu, idempotentnu sistemsku napomenu (koja vodi sa `[CCR protocol]` sentinelom). Telo Claude poruka dobija ga na kraju `system` polja najvišeg nivoa; druga tijela dobijaju vodeću `system` poruku. Prvi marker u razgovoru stoga mijenja početak prompta i košta jedan promašaj prompt-cache-a. Beleška uči pozivaoca ugovoru alata za marker → : šta znači `[CCR retrieve hash=<24hex> chars=N]` marker, da se heš mora doslovno kopirati (svih 24 heksa — pogrešno kopiranih heševa su verovatni uzrok promašaja „blok nije pronađen“), i da `[dedup:ref sha=...]` marker znači „pogledaj unazad u istoriju“, a ne „pozovi alat“. Napomena je ubrizgana** samo kada oglašeni `tools[]` pozivaoca dokaže da zaista može doći do `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — običan OpenAI-kompatibilan pozivalac bez tog alata nikada ne prima instrukciju da pozove nešto što ne može da dosegne. Idempotencija se pojačava skeniranjem historije poruka za stražara prije ubrizgavanja, tako da zahtjevi za više okreta (koji reproduciraju prethodne poruke) ne slažu bilješku jednom po potezu.
 
 ### Relevantnost
 
@@ -135,20 +135,23 @@ Zadani model je**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 M
 
 ### Opcione zavisnosti i instalacija na zahtjev
 
-LLMLingua runtime peer stack koji se može smanjiti je** opciono** . Dva paketa su deklarirana kao `optionalDependencies` u `package.json` i čuvaju se** vanjski** prema proizvodnoj verziji (`scripts/build/prepublish.ts` ih ne povezuje):
+LLMLingua runtime stack je** opciono** . Tri paketa su deklarirana kao `optionalDependencies` u `package.json` i čuvaju se** vanjski** prema proizvodnoj verziji (`scripts/build/prepublish.ts` ih ne povezuje):
 
-| Paket                | Verzija (pin) | Bilješke                                     |
-| -------------------- | ------------- | -------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Entry package; ostale deklarira kao vršnjake |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                    |
+| Paket                       | Verzija   | Bilješke                                     |
+| --------------------------- | --------- | -------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Entry package; ostale deklarira kao vršnjake |
+| `@huggingface/transformers` | `^4.3.2`  | Učitava i pokreće ONNX model                 |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                    |
 
-`@huggingface/transformers` je zakačen na `^4.2.0` (dijeli se s lokalnom putanjom za ugrađivanje i također se prati u samostalni paket); `@atjsh/llmlingua-2@2.0.5` peer na njemu sa `"^3.5.2 || ^4.0.0"`, tako da su i Transformers.js v3 i v4 podržani. Od 2.0.4, `@atjsh/llmlingua-2` više ne zahtijeva `@tensorflow/tfjs`, što je uklonilo najvećeg pojedinačnog saradnika (TensorFlow.js) iz SLM steka. Samo dva gore navedena paketa su SLM peer koji se može orezati. Standardni `npm install` (dev) automatski instalira opcioni stek osim ako su opcione zavisnosti izostavljene.
+`@huggingface/transformers` se dijeli s lokalnom putanjom za ugrađivanje i također se prati u samostalni paket. `@atjsh/llmlingua-2@3.0.0` peer na njega pomoću `^4.2.0`, tako da više ne podržava Transformers.js v3. Od 2.0.4, `@atjsh/llmlingua-2` više ne zahtijeva `@tensorflow/tfjs`, što je uklonilo najvećeg pojedinačnog saradnika (TensorFlow.js) iz SLM steka. Standardni `npm install` (dev) automatski instalira opcioni stek osim ako su opcione zavisnosti izostavljene.
 
-**Zašto na zahtjev:** npm-objavljeni paket, samostalni paket i Docker image ship** bez** ovi deps da ostanu vitki. Kada su odsutni, radnička kapija zavisnosti ( `@atjsh/llmlingua-2` sonda za rješavanje u `worker.ts`) ne radi i motor** bez greške otvara se tiho** — odabirom LLMLingua postaje ne-op (tekst se vraća nepromijenjen, greška nije zabilježena). Da biste ga aktivirali u smanjenom okruženju, instalirajte opcionalni stog:
+**odakle dolaze:** objavljena Docker slika uključuje ove pakete. npm paket ih ne nosi unutra: npm ih instalira pored OmniRoute, osim ako su opcione zavisnosti izostavljene. Samostalna verzija ih kopira iz korijenskog `node_modules` kada se tamo instaliraju.
+
+Kada su odsutni, radnička kapija zavisnosti ( `@atjsh/llmlingua-2` resolve sonda u `worker.ts`) ne radi i motor** bez greške otvara se tiho** — odabirom LLMLingua postaje ne-op (tekst se vraća nepromijenjen, greška nije zabilježena). Da biste ga aktivirali u smanjenom okruženju, instalirajte opcionalni stog:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Uklanjanje `@tensorflow/tfjs` (2.0.4 +) eliminira prethodno dominantni ~ 800 MB doprinosnik — preostali otisak je transformers.js + onnxruntime-node runtimes, plus TinyBERT model (~ 57 MB) preuzet pri prvoj upotrebi (ne preko npm).
@@ -157,11 +160,11 @@ Po okruženju:
 
 - **Dev / `npm install`** — se instalira automatski osim ako niste položili `--omit=optional` (ili `--no-optional`). Nije potrebna akcija.
 - **Globalni npm (`npm i -g omniroute`) / samostalan** — pokrenite gornju naredbu za instalaciju unutar instaliranog direktorija paketa ili ponovo instalirajte bez izostavljanja opcionih deps-ova.
-- **Docker** — dodajte naredbu za instalaciju u sloj izvedene slike; objavljena slika je tanka po dizajnu.
+- **Docker** — objavljena slika uključuje pakete, tako da nema ništa za instaliranje. Model se i dalje preuzima sa HuggingFace Hub-a prilikom prve upotrebe, osim ako `modelPath` ne ukaže na lokalnu kopiju.
 - **VPS (PM2)** — instalirajte u `node_modules` aplikacije, a zatim ponovo pokrenite proces kako bi radnik ponovo ispitao kapiju.
-- **Next.js samostalna (`npm run build` → `.build/next/standalone/server.js`)** . Naredba provjerava izvorne zavisnosti, gradi Next.js, zatim pokreće `scripts/build/colocate-standalone.mjs` nakon što izgradnja uspije. Skripta za kolokaciju povezuje radnika sa esbuildom i kopira njegove opcione zavisnosti u samostalno stablo jer ih Next.js praćenje izostavlja. Kolokacija je idempotentna, a motor se ne otvara kada su njegove zavisnosti odsutne.
+- **Next.js samostalna (`npm run build` → `.build/next/standalone/server.js`)** . Naredba provjerava izvorne zavisnosti, gradi Next.js, zatim pokreće `scripts/build/colocate-standalone.mjs` nakon što gradnja uspije. Skripta za kolokaciju povezuje radnika sa esbuildom i kopira njegove opcione zavisnosti u samostalno stablo jer ih Next.js praćenje izostavlja. Kolokacija je idempotentna, a motor se ne otvara kada su njegove zavisnosti odsutne.
 
-**Provjerite da li je aktivan:** sa odabranim LLMLingua, prava proza se zapravo smanjuje (motor prestaje da se otvara pri kvaru), a prvi zahtjev pokreće preuzimanje modela u `${DATA_DIR}/models/llmlingua`. Gejt namjerno ispituje samo `@atjsh/llmlingua-2` — ostali ravnopravni vršnjaci su samo za ESM i `require.resolve` ih baca čak i kada je prisutan — tako da se radnik i dalje ne otvara ako bilo koji ravnopravni partner stvarno nedostaje u `import()` vrijeme.
+**Provjerite je li aktivan:** sa odabranim LLMLingua, prava proza se zapravo smanjuje (motor prestaje da se otvara pri kvaru), a prvi zahtjev pokreće preuzimanje modela u `${DATA_DIR}/models/llmlingua`. Gejt namjerno ispituje samo `@atjsh/llmlingua-2` — ostali ravnopravni vršnjaci su samo za ESM i `require.resolve` ih baca čak i kada je prisutan — tako da se radnik i dalje ne otvara ako bilo koji ravnopravni partner stvarno nedostaje u `import()` vrijeme.
 
 ## Stacked Pipelines
 

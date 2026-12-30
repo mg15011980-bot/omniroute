@@ -401,9 +401,9 @@ resolveComboTargets / handleSingleModel
 - `percent` ablak: `. The <window> window resets at <time>.` Az idő a szolgáltató által jelentett visszaállítás.
 - Megszámlálható mértékegység: `. Enough <window> usage is expected to clear by <time>.` Az idő egy felső korlát a tolóablakból, ha a kulcs nem küld mást.
 
-`<time>` egy ISO 8601 instant UTC ben. Az elutasítás ezután `Retry-After` hordoz: az egész másodpercet addig a pillanatig, plusz egyet. Olyan ügyfél, amely ennyi ideig vár, legfeljebb egy másodperccel a pillanat után próbálkozik újra. Ha a pillanat nem ismert, az elutasítás nem tartalmazza sem a mondatot, sem a fejlécet. A felső határ abszolút elutasítása egyiket sem tartalmazza. A nyilvános kód `quota_share_blocked` marad.
+`<time>` egy ISO 8601 instant UTC ben. Az elutasítás ezután `Retry-After` hordoz: az egész másodpercet addig a pillanatig, plusz egyet. Olyan ügyfél, amely ennyi ideig vár, legfeljebb egy másodperccel a pillanat után próbálkozik újra. Ha a pillanat nem ismert, az elutasítás nem tartalmazza sem a mondatot, sem a fejlécet. Az abszolút felső határ megtagadása egyiket sem jelenti. A nyilvános kód `quota_share_blocked` marad.
 
-A megosztás megtagadása nem érinti a megosztott kapcsolatot. Nem állítja be a lehűlést, a modellzárat és a szolgáltatói megszakító meghibásodását, és a medence többi kulcsát továbbra is kiszolgálják. Amikor egy kombó minden célpontja visszautasítja a kulcsot a megosztásáért, a kombó várakozás nélkül válaszol 429-re. A válaszában a `Retry-After` utalás szerepel. A beágyazási útvonal ugyanazzal a mondattal fejezi be az elutasítást, és nem küld `Retry-After`.
+A megosztás megtagadása nem érinti a megosztott kapcsolatot. Nem állítja be a lehűlést, a modellzárat és a szolgáltatói megszakító meghibásodását, és a medence többi kulcsát továbbra is kiszolgálják. Amikor egy kombó minden célpontja visszautasítja a kulcsot a megosztásáért, a kombó várakozás nélkül válaszol 429-re. A válaszában a `Retry-After` utalás szerepel. Az elutasítás nem számít bele `maxGlobalAttempts` ha előtte nem hívtak szolgáltatót. A kombó ezután kihagyja a többi, ugyanarra a kapcsolatra rögzített célpontot a kérés hátralevő részében, két kivétellel: a modellsapka csak egy modellt utasít vissza, `fallbackOnlyOnQuotaExhaustion` vel rendelkező célt pedig továbbra is megkérdezi, mert a saját elutasítása leállíthatja a kombinációt. A beágyazási útvonal ugyanazzal a mondattal fejezi be az elutasítást, és nem küld `Retry-After`.
 
 ### POST horog (rekord fogyasztás)
 
@@ -438,17 +438,16 @@ A büntetés az összes többi pontozási tényező után kerül alkalmazásra. 
 
 Összetevők (mind `src/app/(dashboard)/dashboard/costs/quota-share/`-ban):
 
-| Összetevő              | Cél                                                                          |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Bevezető kártya, amely elmagyarázza a kvótamegosztást az új felhasználóknak  |
-| `CreatePoolModal`      | Új kvótakészlet létrehozása (kapcsolat + neve + kezdeti kiosztások)          |
-| `PoolCard`             | Csoportonkénti összefoglaló: név, kapcsolat, kiosztások száma                |
-| `DimensionBar`         | Dimenziónként halmozott sáv: az egyes kulcsok + a globális használatból      |
-| `AllocationTable`      | Asztal elfogyasztott, fair share, deficit/surplus, kölcsönzási zászlóval     |
-| `BurnRateChart`        | EMA égési sebesség vonaldiagram (lusta újragrafikonok `dynamic()` keresztül) |
-| `EditAllocationsModal` | Szerkessze a készlet kiosztási súlyait, korlátait és szabályzatait           |
-| `BorrowModeField`      | Kölcsönzési mód választó (`saturation` vagy `consent`) a varázslóban         |
-| `LendingBadge`         | Csak olvasható jelvény kölcsönadható kulcson, csak `consent` poolokban       |
+| Összetevő          | Cél                                                                           |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Bevezető kártya, amely elmagyarázza a kvótamegosztást az új felhasználóknak   |
+| `PoolWizard`       | Pool létrehozása vagy szerkesztése: fiók, tervkorlátok, kulcsok és kiosztások |
+| `PoolCard`         | Csoportonkénti összefoglaló: név, kapcsolat, kiosztások száma                 |
+| `DimensionBar`     | Dimenziónként halmozott sáv: az egyes kulcsok + a globális használatból       |
+| `AllocationTable`  | Asztal elfogyasztott, fair share, deficit/surplus, kölcsönzási zászlóval      |
+| `BurnRateChart`    | EMA égési sebesség vonaldiagram (lusta újragrafikonok `dynamic()` keresztül)  |
+| `BorrowModeField`  | Kölcsönzési mód választó (`saturation` vagy `consent`) a varázslóban          |
+| `LendingBadge`     | Csak olvasható jelvény kölcsönadható kulcson, csak `consent` poolokban        |
 
 A kölcsönzési jelvény mutatja a százalékot, és ha be van állítva, a határidőt UTC -ban a megnevezett zónával. A határidőt a használati pillanatfelvétel időpontjában ítéli meg. A lejárt vagy olvashatatlan határidő `lending expired` jelenik meg.
 
@@ -458,13 +457,13 @@ Az oldal horgok:
 - `usePoolUsage` — igény szerint letölti `GET /api/quota/pools/[id]/usage`.
 - `useLocalStoragePoolMigration` — egyszer lefut beszereléskor a régi LS adatok migrálásához.
 
-A pool varázsló kulcslépése `Show usage by member to key holders` dobozzal rendelkezik. Beállítja a készlet `memberBreakdown` beállítását (lásd [a Taghasználat című részt](#member-usage) ). Alatta a varázsló arra figyelmeztet, hogy valaki, aki tudja, mit használt az egyik billentyű, hozzá tudja rendelni a sávot az adott billentyűhöz. Ha a jelölőnégyzet be van jelölve, akkor ezt írja ki, ha a lépés háromnál kevesebb vagy 20-nál több kulcsot tartalmaz, mivel a sávok ekkor rejtve maradnak. Számolja a kulcsokat a lépésben, és nem tudja megmondani, hogy melyikük küldhet kérést.
+A pool varázsló kulcslépése `Show usage by member to key holders` dobozzal rendelkezik. Beállítja a készlet `memberBreakdown` beállítását (lásd [a Taghasználat című részt](#member-usage) ). Alatta a varázsló arra figyelmeztet, hogy valaki, aki tudja, mit használt az egyik billentyű, hozzá tudja illeszteni a sávot az adott billentyűhöz. Ha a jelölőnégyzet be van jelölve, akkor ezt írja ki, ha a lépés háromnál kevesebb vagy 20-nál több kulcsot tartalmaz, mivel a sávok ekkor rejtve maradnak. Számolja a kulcsokat a lépésben, és nem tudja megmondani, hogy melyikük küldhet kérést.
 
-### `/dashboard/costs/quota-share/plans` — Szolgáltatói terv konfig
+### Szolgáltatói terv konfig
 
-- `ProviderPlanConfigClient.tsx`: legördülő menü a szolgáltató kiválasztásához, a megoldott terv megtekintéséhez (automatikus katalógusból vagy kézi felülbírálás), és a méretek szerkesztéséhez.
+- A készletvarázsló második lépése szerkeszti a készlet első kapcsolatának tervméreteit.
 - A változtatások a `PUT /api/quota/plans/[connectionId]` íródnak.
-- A törlés visszatér a katalógushoz vagy az üres tervhez.
+- Az ugyanazon az úton lévő `DELETE` visszatér a katalógushoz vagy egy üres tervhez.
 
 ---
 
@@ -739,31 +738,21 @@ DB beállítások (`quotaStore.*`) felülbírálják az env vars.
 
 ## Hibaelhárítás
 
-### A Redis konfigurálva van, de nem csatlakozik
+### Redis konfigurálva, de nem csatlakozik
 
-Ellenőrizze, hogy az `ioredis` telepítve van-e (`npm ls ioredis`), és hogy a
-`QUOTA_STORE_REDIS_URL` elérhető-e. Kapcsolódási hiba esetén a gyár visszaáll
-az SQLite használatára (naplózási szint: `warn`).
+Ellenőrizze, hogy `ioredis` telepítve van-e (`npm ls ioredis`), és hogy `QUOTA_STORE_REDIS_URL` elérhető-e. Csatlakozási hiba esetén a gyár visszaáll a SQLite (naplózás a `warn`).
 
-### A `peek` elavult eredményt ad / hiba esetén engedélyez
+### `peek` elavult / hibaüzenetet ad vissza
 
-Ha a `peek` kivételt dob, az `enforceQuotaShare` az eredményt „engedélyezésként”
-kezeli (hiba esetén engedélyező működés). A kiváltó ok azonosításához ellenőrizze
-a `pino` naplóiban a `quota:enforce` és `quota:factory` bejegyzéseket.
+Ha `peek` dob, `enforceQuotaShare` az eredményt "engedélyezésként" (fail-open) kezeli. A kiváltó ok azonosításához ellenőrizze `pino` naplókat `quota:enforce` és `quota:factory` bejegyzések tekintetében.
 
-### Fogyasztásszámláló eltérése
+### Fogyasztásszámláló drift
 
-Ha a szolgáltató tényleges használata eltér a számlálóktól, az várható — a
-két gyűjtős csúszóablak hibája az ablakhatároknál körülbelül 1%, a `consume`
-pedig válasz utáni, „küldd el és felejtsd el” módon működik. A telítettségi jel
-(`saturationSignals.ts`) 30 másodperces TTL-lel olvassa a szolgáltató valós
-kihasználtságát, és ennek megfelelően módosítja a `globalUsedPercent` értékét.
+Ha a tényleges szolgáltató használat eltér a számlálóktól, akkor várhatóan — a 2 vödrös tolóablak ~ 1%-os hibával rendelkezik az ablakhatároknál, és `consume` tüzel és felejts utólagos válasz. A telítési jel (`saturationSignals.ts`) 30 másodperces TTL vel olvassa le a valós szolgáltatói kihasználtságot, és ennek megfelelően állítja be `globalUsedPercent`.
 
-### A készletnél „nincs adat” jelenik meg a felhasználási sebességhez
+### A medence „nincs adat” az égési sebességre vonatkozóan
 
-A `computeBurnRate` legalább 2 előzménybeli mintát igényel. A korábbi `consume`
-hívások nélküli új készleteknél a `tokensPerSecond: 0` és a
-`timeToExhaustionMs: null` érték jelenik meg.
+Az égési sebesség a csúszóablak tokenfogyasztása osztva az ablak hosszával (`computeBurnRateFromWindow` in `src/lib/quota/burnRate.ts`). Szüksége van egy `tokens` dimenzióra a tervben és egy `consume` hívásra az utolsó ablakban. Amíg egy medencét egy teljes ablakig nem használnak, az arány alacsonyabb, mint a valós.
 
 ---
 

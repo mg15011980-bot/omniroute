@@ -55,7 +55,7 @@ Nouvel onglet pour extraire le contenu d'un URL via `POST /v1/web/fetch` (créé
 - Soumettre → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` rend l'aperçu du démarque avec la bascule brute +.
 - Cap : si le corps de la réponse >** 256 KB** , UI affiche `(truncated, view raw)` et ouvre raw dans un modal Monaco (D21).
-- Panneau de métadonnées : fournisseur (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latence, coût, taille de réponse, nombre de liens.
+- Panneau de métadonnées : fournisseur (l'un des `WEB_FETCH_PROVIDERS` dans `open-sse/config/webFetchProviders.ts`), latence, coût, taille de réponse, nombre de liens.
 - Utilise un crochet `useScrapeFetch.ts`.
 
 ### Onglet Comparer
@@ -118,7 +118,7 @@ Chaque requête amont non vide réussie coûte** 0,00075 $** , indépendant du n
 
 `ProviderCatalog.tsx` expose la liste complète des fournisseurs de `GET /api/search/providers` (étendue en F4 pour inclure les fournisseurs de récupération) :
 
-| `kind` | `"search"` (24 fournisseurs) ou `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, Keeable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` dans `open-sse/config/searchRegistry.ts`) ou `"fetch"` (`WEB_FETCH_PROVIDERS` dans `open-sse/config/webFetchProviders.ts`) |
 
 Le statut est** dérivé au moment de la demande** en vérifiant si les informations d'identification existent et si toutes les clés sont actuellement en temps de recharge.
 
@@ -142,7 +142,7 @@ Une seule modification du backend était nécessaire pour cette fonctionnalité�
 
 `src/app/api/search/providers/route.ts` a été étendu à :
 
-- Incluez chaque fournisseur de récupération (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) dans le tableau.
+- Incluez chaque fournisseur de récupération (`WEB_FETCH_PROVIDERS` dans `open-sse/config/webFetchProviders.ts`) dans le tableau.
 - Ajoutez `kind: "search" | "fetch"` à chaque élément.
 - Ajoutez `status: "configured" | "missing" | "rate_limited"` dérivé de l'état des informations d'identification en direct.
 - Maintenir la rétrocompatibilité des champs existants — (`id`, `name`, etc.) inchangés.

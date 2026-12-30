@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Helyi, generált vagy privát elérési utak (minden gitignorálva, soha nem véglegesített, nincs részletesebben leírva):
+Helyi, generált vagy privát elérési utak (minden gitignorált, soha nem véglegesített, nincs részletesebben leírva):
 
 ```
 node_modules/            # npm dependencies
@@ -75,7 +75,7 @@ Minden nyomon követett fájl a lerakat gyökerében (`git ls-files | grep -v /`
 | Fájl        | Cél                                                                                                     |
 | ----------- | ------------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Az igazság egyetlen forrása minden AI asszisztens számára: konvenciók, minőségi kapuk, kemény szabályok |
-| `CLAUDE.md` | Claude Code-specifikus delták; import `AGENTS.md`                                                       |
+| `CLAUDE.md` | Claude Kód-specifikus delták; import `AGENTS.md`                                                        |
 | `GEMINI.md` | Gemini-specifikus delták; `AGENTS.md` mutat vissza                                                      |
 
 Beágyazott útmutatók is léteznek az általuk leírt kód mellett: `open-sse/services/AGENTS.md` és `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Beágyazott útmutatók is léteznek az általuk leírt kód mellett: `open-sse/
 | `eslint.complexity.config.mjs`            | Önálló konfiguráció csak mag `complexity` + `max-lines-per-function` (tesztek használják)                     |
 | `prettier.config.mjs` / `.prettierignore` | Prettier szabályok és kizárások                                                                               |
 | `.editorconfig`                           | A szerkesztő alapértelmezett beállításai (2 szóközű behúzás)                                                  |
-| `.markdownlint.json`                      | Tanácsadó leértékelési szösz (`npm run lint:md`)                                                              |
+| `.markdownlint.json`                      | Tanácsadó leértékelési szösz (`npm run lint:md`), `.markdownlint-cli2.jsonc`-ben kihagyott fájlok             |
 | `.vale.ini`                               | Tanácsadó prózaszál (`npm run lint:prose`), szókincs `.vale/` ben                                             |
 
 ### Tesztek, értékelés és lefedettség
@@ -164,14 +164,14 @@ Beágyazott útmutatók is léteznek az általuk leírt kód mellett: `open-sse/
 
 ### Környezeti sablonok, állapotok és hírcsatornák
 
-| Fájl                        | Cél                                                                                        |
-| --------------------------- | ------------------------------------------------------------------------------------------ |
-| `.env.example`              | A sablon az első telepítéskor `.env` másolva; env vars hivatkozási listája                 |
-| `.env.selfhost.example`     | Sablon `docker-compose.selfhost.yml` hoz                                                   |
-| `.env.homolog.example`      | Sablon a homologizációs futóhoz (`npm run homolog`)                                        |
-| `.env.devin-bridge.example` | Példa env fájlra a Devin híd beállításához                                                 |
-| `.i18n-state.json`          | Növekményes fordítási állapot (forráskivonatok dokumentumonként és nyelvi beállításonként) |
-| `news.json`                 | Lokalizált bejelentési hírcsatorna (séma v2), amelyet az irányítópult olvas be             |
+| Fájl                        | Cél                                                                                      |
+| --------------------------- | ---------------------------------------------------------------------------------------- |
+| `.env.example`              | A sablon az első telepítéskor `.env` másolva; env vars hivatkozási listája               |
+| `.env.selfhost.example`     | Sablon `docker-compose.selfhost.yml` hoz                                                 |
+| `.env.homolog.example`      | Sablon a homologizációs futóhoz (`npm run homolog`)                                      |
+| `.env.devin-bridge.example` | Példa env fájlra a Devin híd beállításához                                               |
+| `.i18n-state.json`          | Növekményes fordítási állapot (forráskivonat dokumentumonként és nyelvi beállításonként) |
+| `news.json`                 | Lokalizált bejelentési hírcsatorna (séma v2), amelyet az irányítópult olvas be           |
 
 ---
 
@@ -219,7 +219,7 @@ src/
 | `app/api/tools/traffic-inspector/`                                  | Traffic Inspector REST API — lásd [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                                |
 | `app/(dashboard)/dashboard/`                                        | Irányítópult-szakaszonként egy mappa (szolgáltatók, kombinációk, naplók, használat, költségek, gyorsítótár, tömörítés, memória, játszótér, keresőeszközök, beállítások, eszközök stb.)                      |
 | `app/(dashboard)/home/`                                             | Kezdőképernyő és widgetjei                                                                                                                                                                                  |
-| `app/docs/`                                                         | Dokumentummegjelenítő, amely `source.config.ts`-ban felsorolt Fumadocs-szakaszokat jeleníti meg                                                                                                             |
+| `app/docs/`                                                         | Dokumentummegjelenítő, amely `source.config.ts` ban felsorolt Fumadocs-szakaszokat jeleníti meg                                                                                                             |
 | `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Gyökérelrendezés, gyökérbejegyzés (átirányítások), PWA manifest, globális CSS                                                                                                                               |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Hibahatárok és visszaesések                                                                                                                                                                                 |
 
@@ -258,18 +258,18 @@ Felső szintű modulok, amelyeket érdemes tudni:
 | `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Háttér hitelesítő adatok állapotának ellenőrzése és frissítési áramkör |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Streaming válaszfertőtlenítők                                          |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | A folyamat életciklusa                                                 |
-| `*.stub.ts`                                                    | A `next.config.mjs`-ban álnevekkel felcserélt beépítési profil csonkok |
+| `*.stub.ts`                                                    | A beépítési profil csonkjait álnevek cserélték fel a `next.config.mjs` |
 
 ### `src/lib/db/` — adatbázis
 
-| Útvonal               | Cél                                                                                                                                    |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL naplózás)                                                                                             |
-| `db/migrations/`      | Számozott, idempotens `.sql` migrációk (281 fájl a cikk írásakor; `check-migration-numbering.mjs` őrök számozása)                      |
-| `db/migrationRunner/` | Migrációs futó                                                                                                                         |
-| `db/adapters/`        | SQLite illesztőprogram-adapterek (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
-| `db/repositories/`    | SQLite repository implementációk (kombók, játszóterek előbeállításai, útválasztási konfigurációk)                                      |
-| `db/<domain>.ts`      | Körülbelül 213 tartománymodul (szolgáltatók, kombinációk, apiKeys, beállítások, használat stb.) — ezeket mindig közvetlenül importálja |
+| Útvonal               | Cél                                                                                                                               |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL naplózás)                                                                                        |
+| `db/migrations/`      | Számozott, idempotens `.sql` migrációk (281 fájl a cikk írásakor; `check-migration-numbering.mjs` őrök számozása)                 |
+| `db/migrationRunner/` | Migrációs futó                                                                                                                    |
+| `db/adapters/`        | SQLite illesztőprogram-adapterek (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                |
+| `db/repositories/`    | SQLite repository implementációk (kombók, játszóterek előbeállításai, útválasztási konfigurációk)                                 |
+| `db/<domain>.ts`      | Körülbelül 213 tartománymodul (szolgáltatók, kombók, apiKeys, beállítások, használat stb.) — ezeket mindig közvetlenül importálja |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -277,7 +277,7 @@ Felső szintű modulok, amelyeket érdemes tudni:
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `domain/policyEngine.ts`                                       | Politikai motor                                                                                                                                            |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Tartalék döntések, kizárási politika, költségszabályok                                                                                                     |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvóta-gyorsítótár és pillanatkép fennmaradása                                                                                                              |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | A kvóta gyorsítótár és a pillanatfelvételek megmaradása                                                                                                    |
 | `domain/assessment/`                                           | Modellértékelés (értékelő, kategorizáló, öngyógyító)                                                                                                       |
 | `server/authz/`                                                | Engedélyezési csővezeték és útvonal őr (`routeGuard.ts`) — lásd [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS eredetfelbontás és CORS — lásd [CORS.md](../security/CORS.md)                                                                                |
@@ -557,11 +557,12 @@ Teljes mátrix: `CONTRIBUTING.md` → "Running Tests" és [COVERAGE_PLAN.md](../
 
 ## `deploy/` — Kubernetes
 
-| Útvonal                                            | Cél                                                                                                                               |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Helm chart (`Chart.yaml`, `values.yaml`, sablonok a telepítéshez, szolgáltatáshoz, belépéshez, PVC, titkos, konfigurációs térkép) |
-| `deploy/kubernetes/base/`                          | Kustomize alap (névtér, telepítés, szolgáltatás, PVC, configmap, `secret.example.yaml`)                                           |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Fürtspecifikus átfedések (belépés, tárolási osztály, erőforrások, próbák)                                                         |
+| Útvonal                                            | Cél                                                                                                                                 |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Helm diagram (`Chart.yaml`, `values.yaml`, sablonok a telepítéshez, szolgáltatáshoz, belépéshez, PVC, titkos, konfigurációs térkép) |
+| `deploy/kubernetes/base/`                          | Kustomize alap (névtér, telepítés, szolgáltatás, PVC, konfigurációs térkép, hálózati házirend, `secret.example.yaml`)               |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Fürtspecifikus átfedések (tárhelyosztály, erőforrások, próbák)                                                                      |
+| `deploy/kubernetes/components/`                    | Engedélyezze az Ingress-t az ingress-nginx vagy a Traefik számára, mindegyik a saját NetworkPolicy engedélyezési szabállyal         |
 
 Lásd: [KUBERNETES_DEPLOYMENT_GUIDE](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)
 

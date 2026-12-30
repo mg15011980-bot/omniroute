@@ -68,11 +68,15 @@ Som standard har eksporten bare sammendragsfeltene Loggene** liste** viser. Slå
 | `pipeline_error`                 | Feildetaljer på rørledningsnivå for et mislykket anrop |
 | `bodies_truncated`               | Sant når et felt ovenfor treffer `maxBodyBytes`        |
 
-Dette er raskt innhold, så det er det** av som standard** og bevisst et valg per destinasjon. Det som sendes er det dashbordet viser, fordi eksport og `getCallLogById` deler detaljoppløsning: nyttelaster er allerede PII-sanert og hemmelig-redigert når de skrives, og et anrop gjort med en `noLog` API nøkkel lagrer ingen nyttelast i det hele tatt, så det er ingenting å eksportere.
+Dette er raskt innhold, så det er det** av som standard** og bevisst et valg per destinasjon. Det som sendes er det dashbordet viser, fordi eksport og `getCallLogById` deler detaljoppløsning. Redaksjon skjer når en samtale logges, ikke når den eksporteres:
+
+- **Legitimasjon:** felt som `api_key`, `authorization` og `password` lagres som `[REDACTED]`. En nøkkel limt inn i en ledetekst er tekst, ikke et felt, så den lagres som skrevet.
+- **Personlige data:** lagret som mottatt som standard. Med `PII_RESPONSE_SANITIZATION` på, i `redact` (standardmodus) eller `block` modus, er typene valgt i** Dashboard → Innstillinger → Sikkerhet → PII maskering** er maskert i forespørsler og svar. `PII_REDACTION_ENABLED` alene er ikke nok: det maskerer forespørselen sendt til leverandøren, mens forespørselen slik klienten sendte den og svarene lagres som mottatt. Å slå på et flagg endrer ikke anrop som allerede er logget.
+- **Ingen loggnøkler:** et anrop med en `noLog` API -nøkkel lagrer ingen nyttelast i det hele tatt, så det er ingenting å eksportere.
 
 Nyttelaster leses per rad fra filsystemartefakten, så hydrering kjører bare for destinasjoner som ba om det. En manglende eller korrupt artefakt eksporterer sammendraget med null nyttelast i stedet for å svikte batchen og strande markøren.
 
-`maxBodyBytes` (standard 262144) begrenser hvert felt. Lengre nyttelast er** kuttes i stedet for å slippes** — en klippet ledetekst svarer fortsatt "hva ble spurt" — og raden er flagget med `bodies_truncated`. Strømmede del-for-bit deltaer eksporteres ikke; den sammensatte responsen er allerede i `pipeline_provider_response` og `pipeline_client_response`.
+`maxBodyBytes` (standard 262144) begrenser hvert felt. Lengre nyttelast er** kuttes i stedet for å slippes** — en klippet ledetekst svarer fortsatt "hva ble spurt" — og raden er flagget med `bodies_truncated`. Strømmede del-for-del-deltaer eksporteres ikke; den sammensatte responsen er allerede i `pipeline_provider_response` og `pipeline_client_response`.
 
 ---
 

@@ -287,7 +287,7 @@ Elegantno zaustavite 9Router. Pošlje SIGTERM, počaka 15 s, nato SIGKILL če je
 
 #### `POST /api/services/9router/restart`
 
-Enakovredno `stop()` in nato `start()` pod operacijskim ključavnico.
+Enakovredno `stop()` nato `start()` pod operacijskim zaklepom.
 
 **Telo zahteve:** nič
 
@@ -439,7 +439,7 @@ Skupna končna točka `GET /api/services/{name}/logs` (glejte §4.1) deluje za v
 
 ### 4.3 Končne točke Mux (8 poti)
 
-Mux ima enako obliko končne točke kot CLIProxyAPI — brez poti `rotate-key` na površini API (žeton nosilca je ustvarjen na enak način kot 9Router prek `getOrCreateApiKey("mux")` in vstavljen prek `MUX_SERVER_AUTH_TOKEN` env var, vendar še ni namenske končne točke rotacije). Mux je upravljan samo v življenjskem ciklu: za razliko od 9Routerja nima izvajalca ravni 4 in ni nikoli registriran kot ponudnik usmerjanja.
+Mux ima enako obliko končne točke kot CLIProxyAPI — no `rotate-key` route na površini API (žeton nosilca je ustvarjen na enak način kot 9Router prek `getOrCreateApiKey("mux")` in vstavljen prek `MUX_SERVER_AUTH_TOKEN` env var, vendar še ni namenske končne točke rotacije). Mux je upravljan samo v življenjskem ciklu: za razliko od 9Routerja nima izvajalca ravni 4 in ni nikoli registriran kot ponudnik usmerjanja.
 
 | Metoda | Pot                            | Opis                                |
 | ------ | ------------------------------ | ----------------------------------- |
@@ -469,6 +469,16 @@ Bifrost je Go AI-gateway rele backend (`@maximhq/bifrost`). Uporablja enako obli
 | `GET`  | `/api/services/bifrost/logs`       | SSE log tail (prek skupne dinamične poti `[name]/logs` ) |
 
 **Usmerjanje ožičenja:** Ko `BIFROST_BASE_URL` ni nastavljen in se nadzorovana instanca Bifrost izvaja, `getBifrostRoutingConfig()` (v `routingBackend.ts`) samodejno uporablja `http://127.0.0.1:{port}` kot relejno osnovo URL. Eksplicitni `BIFROST_BASE_URL` env ima vedno prednost.
+
+**Zahteve, ki ostanejo v izvornem cevovodu:** Bifrost izbere lasten račun ponudnika. Zahteve, ki potrebujejo račun ali zapise OmniRoute streže OmniRoute sam. Na `/v1/chat/completions` in `/v1/messages` nosijo glavo `X-Routing-Fallback: bifrost-ineligible`, tudi ko `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- vklopljeno je stikalo za urejanje (zahteva PII, odgovor PII ali poverilnice);
+- aktiven je globalni kavelj pred zahtevo ali vtičnik;
+- ključ ima odjavo ali zahteva nosi `x-omniroute-no-log`;
+- model je kombinirana ali `auto` pot ali pa ključ ali zahteva popravi drug model;
+- ključ API ima dovoljene ali prednostne račune, izhodni posrednik, skupine kvot, omejitev sočasnih sej, proračun (lastni, njegove skupine ali ekipe), omejitev žetonov ali minutno ali mesečno kvoto ključev.
+
+Takšna zahteva potrebuje račun ponudnika v OmniRoute; račun, ki obstaja samo v konfiguraciji Bifrost, tega ne služi. Modeli, končne točke, urnik in omejitve zahtev ključa se preverijo, preden se prikliče stranska prikolica.
 
 ---
 
@@ -521,7 +531,7 @@ LLMLingua je stranski priklopni `@atjsh/llmlingua-2` s hitrim stiskanjem (pravi 
 
 ### 4.8 končne točke sing-box (8 poti)
 
-sing-box ima enako obliko končne točke kot Mux — brez poti `rotate-key`, brez vbrizgavanja ključa API (`needsApiKey: false` v `bootstrap.ts`). Je samo upravljan življenjski cikel: nikoli ponudnik routing/LLM. `install()` prenese uradno binarno različico izdaje GitHub (`SagerNet/sing-box`) za pripeto različico (`SINGBOX_PINNED_VERSION` in `src/lib/services/installers/singbox.ts`) in preveri svoj SHA256 glede na kontrolno vsoto, vloženo v isto datoteko, preden jo sploh zapiše na disk. — je katera koli druga zahtevana različica zavrnjena.
+sing-box ima enako obliko končne točke kot Mux — brez poti `rotate-key`, brez vbrizgavanja ključa API (`needsApiKey: false` v `bootstrap.ts`). Je samo upravljan življenjski cikel: nikoli ponudnik routing/LLM. `install()` prenese uradno binarno izdajo GitHub (`SagerNet/sing-box`) za pripeto različico (`SINGBOX_PINNED_VERSION` in `src/lib/services/installers/singbox.ts`) in preveri svoj SHA256 glede na kontrolno vsoto, vloženo v isto datoteko, preden jo sploh zapiše na disk. — je katera koli druga zahtevana različica zavrnjena.
 
 | Metoda | Pot                                          | Opis                                                             |
 | ------ | -------------------------------------------- | ---------------------------------------------------------------- |

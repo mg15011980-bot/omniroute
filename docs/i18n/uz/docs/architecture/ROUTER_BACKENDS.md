@@ -74,12 +74,12 @@ Barcha xato jismlar `createErrorResponse()` → `{ error: { message, type }, req
 
 ## B eksa — reley marshrutlash orqa tomoni (jo'natish tomoni)
 
-Faqat relay proksi yo'li `/api/v1/relay/chat/completions` dispetcherlik serverini tanlaydi; asosiy `/api/v1/chat/completions` yuzasi hech qachon `routingBackend.ts` bilan maslahatlashmaydi.
+Relay proksi-server yo'li `/api/v1/relay/chat/completions` dispetcherlik serverini tanlaydi. `/v1/chat/completions` va `/v1/messages` `src/shared/services/bifrost/bifrostRouting.ts` orqali bir xil sozlamani o‘qiydi va ba’zi so‘rovlarni mahalliy quvur liniyasida saqlaydi: [Bifrost so‘nggi nuqtalariga](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) qarang.
 
 - **Tanlash** (`resolveRelayRoutingBackend`): yagona global env almashish — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Agar sozlanmagan boʻlsa, Bifrost sozlanganda `auto` + yoqilgan boʻlsa, `ts`.
 - **Xulq-atvori:**
   - `bifrost` (majburiy): Bifrost etishmovchiligi → qattiq `502`, orqaga qaytish yo'q.
-  - `auto`: Bifrost-ni sinab ko'ring, failure/cooldown -da indamasdan mahalliyga o'ting.
+  - `auto`: Bifrost-ni sinab ko'ring, failure/cooldown -da indamay mahalliyga o'ting.
   - `ts` / orqaga qaytish: mahalliy `open-sse` translator/executor quvur liniyasi.
 - **O'zingizni bosing:** `bifrostCooldown.ts` per-`baseUrl` muvaffaqiyatsizlik sovutish.
 

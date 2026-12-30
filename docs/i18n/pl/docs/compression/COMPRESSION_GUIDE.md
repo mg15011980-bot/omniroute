@@ -180,15 +180,14 @@ Ze Stacked:             10K-2.5K tokenów wysłanych     (kwalifikujący się za
 
 Przejdź do `Dashboard → Context & Cache`:
 
-- **Caveman** — wybór trybu, pakiety językowe, podgląd i ustawienia globalne
-- **RTK** — podgląd filtrowania poleceń, ustawienia bezpieczeństwa RTK i katalog filtrów
-- **Compression Combos** — nazwane potoki silników przypisane do kombinacji routingu
-- **Auto-Trigger Threshold** — automatyczne włączanie kompresji po przekroczeniu progu liczby tokenów
+- **Jaskiniowiec** wybór trybu —, pakiety językowe, podgląd i globalne ustawienia domyślne
+- **RTK** podgląd filtra poleceń —, ustawienia bezpieczeństwa RTK i katalog filtrów
+- **Kombinacje kompresyjne** — nazwane potoki silnika przypisane do kombinacji routingu
+- **Próg automatycznego wyzwalania** — automatycznie włącza kompresję, gdy liczba tokenów przekracza próg
 
-### Nadpisanie dla kombinacji
+### Zastąpienie poszczególnych kombinacji
 
-W `Dashboard → Context & Cache → Compression Combos` przypisz kombinację kompresji do kombinacji
-routingu:
+W `Dashboard → Context & Cache → Compression Combos` przypisz kombinację kompresji do kombinacji routingu:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -199,71 +198,49 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-Pozwala to używać wielowarstwowej kompresji u dostawców bezpłatnych i przeznaczonych do kodowania,
-z zachowaniem trybu lite w płatnych subskrypcjach.
+Dzięki temu możesz używać kompresji stosowej u dostawców free/coding, zachowując jednocześnie tryb uproszczony w płatnych subskrypcjach.
 
-To przypisanie „Per-Combo Override” jest innym mechanizmem niż nadpisanie **trybu kompresji
-kombinacji routingu** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — schemat tego
-pola akceptuje również `rtk`, `stacked` i `omniglyph`) — to nadpisanie nie wybiera nazwanego potoku
-kombinacji kompresji; ustawia jedynie pole `compressionMode`, z którego korzysta
-`resolveCompressionPlan`. Można je ustawić na karcie kombinacji (`Dashboard → Combos`) albo, od
-#6760, dla każdej kombinacji routingu na liście „Assign to routing” w
-`Dashboard → Context & Cache → Compression Combos`, tuż obok opisanego powyżej pola wyboru
-przypisania potoku. Oba miejsca zapisują dane za pośrednictwem tego samego punktu końcowego
-`PUT /api/combos/{id}`.
+To przypisanie „Zastąpienie kombinacji” różni się od** tryb kompresji kombinacji routingu** override ( odpowiedzi Default/Off/Lite/Standard/Aggressive/Ultra/Codex — schemat pola akceptuje także `rtk`, `stacked` i `omniglyph`) — to override nie wybiera nazwanego potoku combo kompresji; po prostu ustawia pole `compressionMode` z którym konsultuje się `resolveCompressionPlan`. Można go ustawić albo na karcie combo (`Dashboard → Combos`), albo, ponieważ #6760, na kombinację routingu na liście „Przypisz do routingu” na `Dashboard → Context & Cache → Compression Combos`, tuż obok pola wyboru przypisania potoku udokumentowanego powyżej. Obie powierzchnie utrzymują się w tym samym punkcie końcowym `PUT /api/combos/{id}`.
 
-### Nadpisanie dla pojedynczego żądania
+### Zastąpienie na żądanie
 
-Wyślij nagłówek żądania `x-omniroute-compression`, aby nadpisać plan kompresji dla pojedynczego
-żądania. Ma on najwyższy priorytet — ma pierwszeństwo przed nadpisaniem kombinacji routingu,
-aktywnym profilem, automatycznym wyzwalaniem i wartością Default panelu. Nieznane wartości są
-ignorowane (żądanie nigdy nie zostaje odrzucone), a globalny przełącznik główny nadal kontroluje
-całość: gdy kompresja jest globalnie wyłączona, nagłówek nie może jej włączyć. Dostępne wartości:
+Wyślij nagłówek żądania `x-omniroute-compression`, aby zastąpić plan kompresji dla pojedynczego żądania. Ma najwyższy priorytet — przewyższa zastąpienie kombinacji routingu, aktywny profil, automatyczne wyzwalanie i domyślny panel. Nieznane wartości są ignorowane (żądanie nigdy nie jest odrzucane), a globalny wyłącznik główny nadal zamyka wszystko: gdy kompresja jest globalnie wyłączona, nagłówek nie może jej włączyć. Wartości:
 
-| Wartość       | Działanie                                                                                                                      |
+| Wartość       | Efekt                                                                                                                          |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `off`         | Brak kompresji dla tego żądania.                                                                                               |
-| `default`     | Profil Default określony przez panel (z pominięciem aktywnego profilu). Silniki stratne pozostają wyłączone.                   |
-| `safe`        | To samo co w przypadku pominięcia nagłówka.                                                                                    |
-| `allow-lossy` | Zachowuje plan operatora dla tego żądania, w tym podsumowania, filtry istotności i przekształcenia stylu.                      |
-| `engine:<id>` | Pojedynczy silnik, jeśli jest włączony, np. `engine:rtk`. Jest to mechanizm jawnego włączenia tego silnika dla żądania.        |
+| `default`     | Profil domyślny wyprowadzony z panelu (ignoruje profil aktywny). Silniki ze stratami są wyłączone.                             |
+| `safe`        | To samo, co pominięcie nagłówka.                                                                                               |
+| `allow-lossy` | Zachowaj plan operatora tego żądania, w tym podsumowania, filtry trafności i przepisanie stylu.                                |
+| `engine:<id>` | Pojedynczy silnik, gdy jest włączony, np. `engine:rtk`. To jest opcja wyrażenia zgody na żądanie dla tego silnika.             |
 | `<combo>`     | Nazwana kombinacja, dopasowywana najpierw według nazwy (bez uwzględniania wielkości liter), a następnie według identyfikatora. |
 
-Bez `allow-lossy`, `engine:<id>` lub nazwanej kombinacji silniki stratne nie są stosowane. Gdy
-stratny tryb Default, automatyczne wyzwalanie lub nadpisanie routingu zostanie obniżone,
-OmniRoute zachowuje rozpoznane bezstratne kroki ze skonfigurowanego wielowarstwowego potoku,
-w skonfigurowanej kolejności. Do `session-dedup → lite` powraca tylko wtedy, gdy nie przetrwa
-żaden skonfigurowany krok bezstratny.
+Bez `allow-lossy`, `engine:<id>` lub nazwanej kombinacji, silniki stratne nie są stosowane. Kiedy stratna wartość domyślna, automatyczne wyzwalanie lub zastąpienie routingu zostanie obniżona, OmniRoute zachowuje rozpoznane bezstratne kroki ze skonfigurowanego skumulowanego potoku w skonfigurowanej kolejności. Wraca do `session-dedup → lite` tylko wtedy, gdy nie przetrwa żaden skonfigurowany krok bezstratny.
 
-Podgląd **Effective pipeline** w panelu ustawień pokazuje zwykły plan zapisany w stanie. Gdy może
-zostać uruchomione automatyczne wyzwalanie, ten sam podgląd pokazuje również warunkowy efektywny
-potok, dzięki czemu rozwiązywanie konfiguracji w panelu i środowisku uruchomieniowym bez nagłówka
-pozostają zgodne.
+Panel Ustawienia** Efektywny rurociąg** podgląd pokazuje zwykły plan odpoczynku. Gdy może zostać uruchomione automatyczne wyzwalanie, ten sam podgląd pokazuje również warunkowy efektywny potok, dzięki czemu rozdzielczość panelu i środowiska wykonawczego bez nagłówków pozostają wyrównane.
 
-Zastosowany plan jest zwracany w nagłówku odpowiedzi
-`X-OmniRoute-Compression: <mode>; source=<source>`, gdzie `<source>` przyjmuje jedną z wartości:
-`request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` lub `off`.
+Zastosowany plan jest powtórzony w nagłówku odpowiedzi `X-OmniRoute-Compression: <mode>; source=<source>`, gdzie `<source>` jest jednym z `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` lub `off`.
 
 ### API
 
 ```bash
-# Pobierz ustawienia kompresji
+# Get compression settings
 curl http://localhost:20128/api/settings/compression
 
-# Zaktualizuj ustawienia kompresji
+# Update compression settings
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Wyświetl podgląd określonego ładunku RTK/stacked
+# Preview a specific RTK/stacked payload
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# Wyświetl pakiety filtrów RTK
+# List RTK filter packs
 curl http://localhost:20128/api/context/rtk/filters
 
-# Przetestuj bezpośrednio RTK z opcjonalnymi metadanymi polecenia
+# Test RTK directly with optional command metadata
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -372,7 +349,7 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 Kompresja uwzględniająca pamięć podręczną to** zawsze włączone** — nie wymaga konfiguracji. Uruchamia się zawsze, gdy włączona jest kompresja, a dostawca docelowy obsługuje buforowanie natychmiastowe (Anthropic, OpenAI itp.); jawne znaczniki `cache_control` nie są wymagane, — sam dostawca buforowania powoduje obniżenie wersji, a same znaczniki nigdy tego nie robią (wykrywanie znaczników zasila telemetrię pamięci podręcznej, a nie decyzję o strategii).
 
-OpenRouter liczy się jako dostawca pamięci podręcznej tylko dla modeli `anthropic/*` : żądania kodu Claude zachowują punkty przerwania `cache_control` (maksymalnie 4), a strażnik chroni prefiks, podczas gdy każda inna rodzina OpenRouter (`openai/`, `google/`, `qwen/`, …) pozostaje pozbawiona i niechroniona.
+OpenRouter liczy się jako dostawca pamięci podręcznej tylko dla modeli `anthropic/*` : żądania przechowują punkty przerwania `cache_control` wysłane przez klienta (maksymalnie 4), a strażnik chroni prefiks, podczas gdy każda inna rodzina OpenRouter (`openai/`, `google/`, `qwen/`, …) pozostaje pozbawiona i niechroniona.
 
 #### Stabilność prefiksu (kroczące punkty przerwania)
 
@@ -501,7 +478,7 @@ W panelu:** Kontekst kompresji → Ustawienia kompresji** (`/dashboard/context/s
 
 Kompatybilność wsteczna: gdy `outputStyles` jest pusta, starsze ustawienie `cavemanOutputMode.enabled` jest mapowane na `terse-prose` w `cavemanOutputMode.intensity`. Następnie blok zaczyna się od znacznika `[OmniRoute Output Styles]`, w którym starszy wtryskiwacz `applyCavemanOutputMode()` zapisał `[OmniRoute Caveman Output Mode]`. Tekst poniżej znacznika odpowiada starszemu zastrzykowi w en, pt-BR, es, de, fr, it, ru, id i vi; w ja i zh dodaje jedną spację przed klauzulą granic. `terse-prose` przekłada się na pt-BR, es, de, fr, it, ru, zh, ja, id i vi, więc żądanie, którego rozpoznanym językiem jest `hu` otrzymuje tekst w języku angielskim, podczas gdy starszy wtryskiwacz użył węgierskiego.
 
-Wybór języka w stylu wyjściowym (`resolveOutputStyleLanguage()` w `outputStyles/apply.ts`): przy włączonym `languageConfig.enabled`, `autoDetect` próbkuje tekst użytkownika z `messages` lub Odpowiedzi `input` i uruchamia detektor języka silnika Caveman (`detectCompressionLanguage()`). Odczytuje najnowszy monit użytkownika zawierający tekst lub pierwszy w przypadku żądania buforowanego, gdy `cavemanOutputMode.cacheStableDecision` jest włączone. Detektor zwraca `zh` w przypadku tekstu zawierającego znaki Han i bez kana; w przeciwnym razie zwraca to, które z `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` i `id` ma najwięcej dopasowań podpowiedzi, a `en` gdy żaden nie pasuje do tekstu — którego nie może sklasyfikować, pobiera angielski, nigdy `defaultLanguage` i `vi` nigdy nie jest wykrywane, chociaż style dostarczają tekst `vi`. Gdy żądanie nie zawiera tekstu użytkownika lub gdy `autoDetect` jest wyłączone, stosuje się `defaultLanguage`, a następnie angielski. Gdy `languageConfig.enabled` wyłączone, językiem jest angielski — chyba że do żądania zostanie zastosowana kombinacja kompresji (kombinacja przypisana do kombinacji routingu żądania lub domyślna kombinacja kompresji chatCore powraca do wbudowanego potoku stosowego): zastosowanie kombinacji włącza `languageConfig.enabled` dla tego żądania i ustawia `defaultLanguage` z pakietów językowych kombinacji (zapisana wartość, jeśli jest to jeden z pakietów kombinacji, w przeciwnym razie pierwszy pakiet kombinacji, który domyślnie `en`), podczas gdy zapisany `autoDetect` (domyślnie włączony) nadal obowiązuje. Silnik wejściowy Cavemana wybiera język pakietu reguł w różny sposób — dla każdej części tekstu i przy wyłączonym automatycznym wykrywaniu, bramkowany na `enabledPacks`.
+Wybór języka w stylu wyjściowym (`resolveOutputStyleLanguage()` w `outputStyles/apply.ts`): przy włączonym `languageConfig.enabled`, `autoDetect` próbkuje tekst użytkownika z `messages` lub Odpowiedzi `input` i uruchamia detektor języka silnika Caveman (`detectCompressionLanguage()`). Odczytuje najnowszy monit użytkownika zawierający tekst lub pierwszy w przypadku żądania buforowanego, gdy `cavemanOutputMode.cacheStableDecision` jest włączone. Detektor zwraca `zh` w przypadku tekstu zawierającego znaki Han i bez kana; w przeciwnym razie zwraca to, które z `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` i `id` ma najwięcej dopasowań podpowiedzi, a `en` gdy żaden nie pasuje do tekstu — którego nie może sklasyfikować, pobiera angielski, nigdy `defaultLanguage` i `vi` nigdy nie jest wykrywane, chociaż style dostarczają tekst `vi`. Gdy żądanie nie zawiera tekstu użytkownika lub gdy `autoDetect` jest wyłączone, obowiązuje `defaultLanguage`, a następnie angielski. Gdy `languageConfig.enabled` wyłączone, językiem jest angielski — chyba że do żądania zostanie zastosowana kombinacja kompresji (kombinacja przypisana do kombinacji routingu żądania lub domyślna kombinacja kompresji chatCore powraca do wbudowanego potoku stosowego): zastosowanie kombinacji włącza `languageConfig.enabled` dla tego żądania i ustawia `defaultLanguage` z pakietów językowych kombinacji (zapisana wartość, jeśli jest to jeden z pakietów kombinacji, w przeciwnym razie pierwszy pakiet kombinacji, który domyślnie `en`), podczas gdy zapisany `autoDetect` (domyślnie włączony) nadal obowiązuje. Silnik wejściowy Cavemana wybiera język pakietu reguł w różny sposób — dla każdej części tekstu i przy wyłączonym automatycznym wykrywaniu, bramkowany na `enabledPacks`.
 
 Macierz języka stylu × jest przypinana przez `tests/unit/compression/output-styles-i18n-matrix.test.ts`: każdy styl katalogu wymaga wpisu w testowym `BASELINE_LANGUAGES`; styl, który nie jest ograniczony do ustawień regionalnych, musi zawierać tłumaczenie pt-BR ( `terse-cjk` z bramką do ustawień regionalnych jest wyłączony z tej reguły), chyba że jest wymieniony w `KNOWN_ENGLISH_ONLY`, które może zawierać tylko style bez żadnych tłumaczeń. — wymieniony styl, który ma jakiekolwiek tłumaczenie, nie przechodzi testu; a styl nie przechodzi testu, gdy traci język wymieniony na liście wpisów `BASELINE_LANGUAGES`. Aby dodać styl, zobacz [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
@@ -509,13 +486,13 @@ Macierz języka stylu × jest przypinana przez `tests/unit/compression/output-st
 
 `compressToolResult()` w `open-sse/services/compression/toolResultCompressor.ts` kompresuje tekst wyniku narzędzia za pomocą** 5 strategii** . Próbuje je w tej kolejności, a o wyniku decyduje pierwsza włączona strategia, której sprawdzenie odpowiada treści:
 
-1. **`fileContent`** : zawartość 3 lub więcej linii, w których co najmniej jedna linia, ignorując wcięcia początkowe, zaczyna się od `import `, `export `, `function `, `class `, `const `, `let `, `var ` lub `return ` (słowo kluczowe plus spacja) lub od `if`, `for` lub `while` po którym następuje `(` lub ` (`, zachowuje pierwszych 20 i ostatnich 5 linii, z zaznaczonym środkiem.
+1. **`fileContent`** : zawartość 3 lub więcej linii, w których co najmniej jedna linia, ignorując wcięcia początkowe, zaczyna się od `import`, `export`, `function`, `class`, `const`, `let`, `var` lub `return` (słowo kluczowe plus spacja) lub od `if`, `for` lub `while` po którym następuje `(` lub spacja, po której następuje `(`, zachowuje pierwszych 20 i ostatnich 5 linii, z usuniętym środkiem zaznaczone.
 2. **`grepSearch`** : treść zawierająca co najmniej jedną linię w postaci `<path>:<digits>:`, gdzie tekst przed pierwszym dwukropkiem nie zawiera białych znaków, zachowuje tylko te linie, maksymalnie 30, po których następuje liczba kolejnych dopasowań i lista dopasowanych plików; co druga linia jest usuwana. Jedna taka linia wystarczy, aby uruchomić strategię, więc linia logu rozpoczynająca się od znacznika czasu, takiego jak `12:30:45` również się liczy.
 3. **`shellOutput`** : wyjście zawierające sekwencję ANSI CSI (`ESC[` następnie cyfry lub średniki, a następnie literę, jak w kodach kolorów) lub `$`, po którym następuje biała spacja w dowolnym miejscu tekstu, traci te sekwencje (inne znaki ucieczki, takie jak `ESC[?25l` lub sekwencja tytułu okna OSC, są zachowywane) i zachowuje ostatnie 50 linii, a kolejne powtarzające się linie są zwinięte. Ponieważ ta kontrola jest wykonywana przed `json` i `errorMessage`, JSON lub wyjście błędu zawierające takie `$` nigdy do nich nie dociera, gdy `shellOutput` jest włączone.
 4. **`json`** : podsumowuje się ładunek JSON składający się z ponad 2000 znaków, zaczynający się od `{` lub `[` (po opcjonalnych białych znakach) i analizuje: tablica składająca się z więcej niż 7 elementów zachowuje swoje pierwsze 5 i ostatnie 2 elementy oraz całkowitą liczbę, a obiekt zachowuje swoje pierwsze 20 kluczy, przy czym każdy zagnieżdżony obiekt lub wartość tablicy zostaje zastąpiona symbolem zastępczym `{…N keys}` (w przypadku tablicy N to jej długość) i znacznikiem `_remaining_<N>_keys` zliczającym klucze opuszczone poza pierwsze 20. Wartości skalarne są kopiowane w całości, więc obiekt składający się z 20 lub mniej kluczy i bez zagnieżdżonych wartości jest ponownie wcięty. —, a zminimalizowany zyskuje znaki i pozostaje niezmieniony.
-5. **`errorMessage`** : wyjście zawierające, gdziekolwiek i z dowolną literą, `error:`, `error ` (słowo, po którym następuje spacja, jak w przypadku `no error found`), `[error]`, `exception:`, `exception `, `[exception]` lub `traceback` zachowujące pierwszą linię, kolejnych 10 linii i ostatnie 3, ze znacznikiem `… [N frames elided] …` w miejscu linii między nimi. Znacznik pojawia się tylko wtedy, gdy za pierwszą linią podąża więcej niż 13 linii, więc wyjście błędu wynoszące 14 lub mniej linii nie jest skracane (przy 12 lub 13 liniach zachowane są już 3 ostatnie powtórzone linie).
+5. **`errorMessage`** : wyjście zawierające, gdziekolwiek i z dowolną literą, `error:`, `error` (słowo, po którym następuje spacja, jak w przypadku `no error found`), `[error]`, `exception:`, `exception` po którym następuje spacja, `[exception]` lub `traceback` zachowuje pierwszą linię, kolejnych 10 linii i ostatnie 3, ze znacznikiem `… [N frames elided] …` w miejscu linii między nimi. Znacznik pojawia się tylko wtedy, gdy za pierwszą linią podąża więcej niż 13 linii, więc wyjście błędu wynoszące 14 lub mniej linii nie jest skracane (przy 12 lub 13 liniach ostatnie 3 powtórzone linie są już zachowane).
 
-Po dopasowaniu strategii, nawet takiej, która niczego nie oszczędza, późniejsze strategie nie są wypróbowywane. Kiedy strategia dopasowująca nie zapisuje żadnych szacunkowych tokenów (długość ÷ 4, zaokrąglona w górę) — na przykład plik kodowy zawierający 25 lub mniej linii, lub tablicę JSON zawierającą ponad 2000 znaków z 7 lub mniejszą liczbą elementów — agresywny silnik zachowuje oryginalny wynik narzędzia: oba obiekty wywołujące (`compressAggressive()` i `compressAnthropicToolResultBlock()`) zachowują oryginał, gdy `saved` wynosi 0 lub mniej, podczas gdy samo `compressToolResult()` nadal zwraca wynik tej strategii. Krok wyniku narzędzia nie jest ostatnim słowem: rezerwowy podsumowanie silnika może nadal skrócić wiadomość `tool` lub `function` dłuższą niż 8192 znaki (`maxTokensPerMessage`, 2048, razy 4).
+Po dopasowaniu strategii, nawet takiej, która niczego nie oszczędza, późniejsze strategie nie są wypróbowywane. Kiedy strategia dopasowująca nie zapisuje żadnych szacunkowych tokenów (długość ÷ 4, zaokrąglona w górę) — na przykład plik kodowy zawierający 25 lub mniej linii, lub tablicę JSON zawierającą ponad 2000 znaków z 7 lub mniej elementami — agresywny silnik zachowuje oryginalny wynik narzędzia: oba obiekty wywołujące (`compressAggressive()` i `compressAnthropicToolResultBlock()`) zachowują oryginał, gdy `saved` wynosi 0 lub mniej, podczas gdy samo `compressToolResult()` nadal zwraca wynik tej strategii. Krok wyniku narzędzia nie jest ostatnim słowem: rezerwowy podsumowanie silnika może nadal skrócić wiadomość `tool` lub `function` dłuższą niż 8192 znaki (`maxTokensPerMessage`, 2048, razy 4).
 
 #### Kiedy używać
 
@@ -542,7 +519,7 @@ Użyj trybu skumulowanego dla:
 - Ekonomiczne przetwarzanie wsadowe
 - Kiedy potrzebujesz maksymalnych oszczędności tokenów
 
-Potoki skumulowane są konfigurowane poprzez globalne ustawienie kompresji `stackedPipeline` lub poprzez nazwaną kombinację kompresji przypisaną do kombinacji routingu (patrz Zastąpienie poszczególnych kombinacji powyżej) — a nie poprzez automatyczną kombinację `modePack` (to pole zmienia tylko wagę wyboru modelu automatycznego kombinowania, a `stacked` nie jest prawidłową nazwą pakietu).
+Potoki skumulowane są konfigurowane poprzez globalne ustawienie kompresji `stackedPipeline` lub poprzez nazwaną kombinację kompresji przypisaną do kombinacji routingu (patrz Zastąpienie poszczególnych kombinacji powyżej) — a nie poprzez automatyczną kombinację `modePack` (to pole zmienia jedynie wagę wyboru modelu automatycznej kombinacji, a `stacked` nie jest prawidłową nazwą pakietu).
 
 ---
 

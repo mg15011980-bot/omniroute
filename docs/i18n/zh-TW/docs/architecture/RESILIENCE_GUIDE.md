@@ -10,6 +10,8 @@ OmniRoute有三種不同但相關的彈性機制。每個都有不同的範圍�
 
 > 來源： [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **彈性切換的環境與儀表板優先權。**從環境— `QUOTA_PREFLIGHT_CUTOFF_ENABLED`、 `PROVIDER_COOLDOWN_ENABLED`、 `STREAM_RECOVERY_ENABLED`、 `STREAM_RECOVERY_MIDSTREAM_ENABLED`、 `STREAM_THROUGHPUT_WATCHDOG_ENABLED` —播種的選擇加入彈性切換僅提供 *default* （`DEFAULT_RESILIENCE_SETTINGS`、 `src/lib/resilience/settings.ts`）。 `resilienceSettings`中保留了一個布林值（儀表板→**設定→彈性**/ `PATCH /api/resilience`，儲存在`key_value`中）勝過 env 值：規範化（`toBoolean`， `src/lib/resilience/settings/normalize.ts`）在存在時保留儲存的布林值。在儀表板已儲存`false`部署上將這樣的環境變數設為`true`因此不會改變任何—翻轉切換**設定→彈性**（或清除儲存的欄位）。
 
 ## 1. 提供者熔斷機制
@@ -84,7 +86,7 @@ OmniRoute有三種不同但相關的彈性機制。每個都有不同的範圍�
 
 - OAuth基礎：5s
 - API 金鑰基礎：3s
-- API-key 429：偏好上游`Retry-After`/reset headers/parseable重置文本
+- API-key 429：偏好上游`Retry-After` /reset headers/parseable重置文本
 - 退避： `baseCooldownMs * 2 ** failureIndex`
 
 **每個提供者的重試延遲。**提供者詳細資訊頁面有一個**重試延遲**選擇（自動，15 秒至 1 小時）。它保存`resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` （1–21600，到`PATCH /api/resilience`）。當速率限制錯誤不攜帶上游重試提示時，該值將替換提供者的縮放後退並將`backoffLevel`重設為 0 (`open-sse/services/rotationConfig.ts::overrideFor`)。速率限制錯誤的優先級，最高優先級：上游重試提示，然後是每個連接`providerSpecificData.rotationOverrides.rateLimitResetSeconds`，然後是每個提供者重試延遲，然後是 env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`，然後是縮放後的退避。自動刪除該欄位。它只影響速率限制原因，從不影響終端狀態。
@@ -111,7 +113,7 @@ Kiro的具有非空簽章的二進位`reasoningContentEvent`幀透過致動器�
 
 **終端狀態（NOT冷卻時間）：**
 
-- `banned` —由禁止關鍵字/帳號禁止偵測設定（請參閱[BAN_DETECTION](../security/BAN_DETECTION.md) ）。上游每個請求拒絕（`request_rejected`，例如Anthropic OAuth 403「不允許請求」）從不設定它：它們按連接和模型進行計數，並以`REQUEST_REJECTED_MAX_COOLDOWN_MS` （1 小時）為上限的不斷增長的冷卻時間使該模型停止旋轉，或者在沒有已知模型時冷卻連接— `open-sse/services/requestRejectedStreak.ts`
+- `banned` —透過禁止關鍵字/帳戶禁止偵測設定（請參閱[BAN_DETECTION](../security/BAN_DETECTION.md) ）。上游每個請求拒絕（`request_rejected`，例如Anthropic OAuth 403「不允許請求」）從不設定它：它們按連接和模型進行計數，並以`REQUEST_REJECTED_MAX_COOLDOWN_MS` （1 小時）為上限的不斷增長的冷卻時間使該模型停止旋轉，或者在沒有已知模型時冷卻連接— `open-sse/services/requestRejectedStreak.ts`
 - `expired` （在有界重試— `EXPIRED_RETRY_MAX = 3`和指數退避—後轉換到終端，因此瞬態OAuth錯誤可以在帳戶永久停用之前自我修復）
 - `credits_exhausted`
 
@@ -144,7 +146,7 @@ Kiro的具有非空簽章的二進位`reasoningContentEvent`幀透過致動器�
 
 **低優先車道**（`lowPriorityMode`）：
 
-- 在牆上 429 執行者接受報價並立即重試**相同的**`anthropic-usage-limit: slow`帳戶；該通道保持活動狀態，直到宣布`anthropic-ratelimit-unified-reset` （+ 60s 寬限期）並且該視窗中的每個請求都帶有標頭。攔截到的 429 永遠不會到達`handleChatCore`，因此連接是**不是**放入冷卻時間並且不會被旋轉走。
+- 在牆上 429 執行者接受報價並立即重試**相同的**`anthropic-usage-limit: slow`帳戶；該通道保持活動狀態，直到宣布`anthropic-ratelimit-unified-reset` （+ 60s 寬限期）並且該視窗中的每個請求都帶有標頭。截獲的 429 永遠不會到達`handleChatCore`，因此連接是**不是**放入冷卻時間並且不會被旋轉走。
 - `anthropic-ratelimit-unified-slow-status`稍後回應： `active` / `not_needed`保持車道； `slot_busy` (429) 或`529`等待伺服器的`anthropic-ratelimit-unified-slow-retry-after` （預設 20 秒，限制 5–600 秒， ± 30% 抖動）並重試，以`anthropic-ratelimit-unified-slow-max-wait` （預設為 20 分鐘，限制 1 分鐘–6 小時）並重試，以— （預設為 20 分鐘，限制 1 分鐘–6 小時）並重試，重新qi 10 分鐘。等待也受到請求自身上游啟動超時（`resolveFetchStartTimeout`，預設為 10 分鐘）減去 5 秒餘量的剩餘部分的限制：如果沒有該上限，20 分鐘的預設最大等待時間將超過請求，並且睡眠將在等待中中止，出現`TimeoutError`而不是優雅的`max_wait` end +冷靜。
 - `weekly_limit` / `budget_exhausted` / `off` / `ineligible`，5小時窗口翻轉，或`ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` （在任何狀態下都以`extra_usage`結束，因為付費超額現在覆蓋了牆）結束車道；然後回應流向正常的冷卻路徑。 `budget_exhausted`會被記住，直到宣布預算重置（≤ 8 天）。
 - 牆檢查在執行器自己的 400 次驅動的內部嘗試重試（上下文編輯、 thinking/effort箝位、參數自動學習）之後運行，因此僅在其中一次重試中出現的牆 429 仍然會被攔截，而不是到達冷卻路徑。
@@ -185,12 +187,12 @@ Kiro的具有非空簽章的二進位`reasoningContentEvent`幀透過致動器�
 4. 觸發器：受圍牆的`session`或`weekly`視窗（從`getQuotaWindowStatus().reachedThreshold`讀取，而不是`isAccountQuotaExhausted()`，後者僅報告每個視窗花費的帳戶），或至少使用`expiringCreditMinUsedPercent` (50) 的帳戶在`expiringCreditHours` (24) 內到期的信用。
 5. 自然重置守衛：當`sessionResetGuardMinutes` (90) 內的圍牆 5 小時窗口重置或`weeklyResetGuardHours` (12) 內的圍牆每週窗口重置時跳過。
 6. 每週下限：每週剩餘時間低於`weeklyFloorPercent` (10) 時，跳過 5 小時重置。
-7. `last-resort`模式：當同一提供者的另一個範圍內帳戶在兩個視窗中至少有`poolHeadroomPercent` (10) 時跳過。到期信用觸發器繞過了這個。
+7. `last-resort`模式：當同一提供者的另一個範圍內帳戶在兩個視窗中至少保留`poolHeadroomPercent` (10) 時跳過。到期信用觸發器繞過了這個。
 8. `dry-run`記錄了一行並且沒有贖回任何東西； `last-resort`和`eager`兌換。
 
 遺失配額資料永遠無法解鎖兌換：未知的重置時間或每週使用量跳過。
 
-**Claude會話重置：**關閉該功能或關閉`claudeSessionReset`後，每個帳戶的`autoLimitReset`切換將完全按照以前的方式進行決定。啟用兩者後，此功能將取代每個帳戶的切換：範圍內的帳戶僅在策略允許時才可以提出索賠，並且在`dry-run`模式下不會提出索賠。
+**Claude會話重置：**關閉該功能或關閉`claudeSessionReset`後，每個帳戶的`autoLimitReset`切換將按照以前的方式進行決定。啟用兩者後，此功能將取代每個帳戶的切換：範圍內的帳戶僅在策略允許時才可以提出索賠，並且在`dry-run`模式下不會提出索賠。
 
 **安全：**該作業每次蜱最多兌換一個積分，在列出積分之前決定（跳過的帳戶永遠不會列出），使用冪等性密鑰`auto-reset:<connectionId>:<yyyy-mm-dd>:<n>`，並在列出或兌換失敗後將帳戶退回 1 小時。每個兌換、失敗和試運行決策都會寫入`audit_log` （`action: "bankedReset.redeem"`，無代幣或信用 ID）；上限是從這些行中計算的，因此它們在重新啟動後仍然存在。成功兌換也會觸發`provider.reset_redeemed` webhook。
 
@@ -206,10 +208,10 @@ Kiro的具有非空簽章的二進位`reasoningContentEvent`幀透過致動器�
 
 - TTL解析度： `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - 引腳selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- 新固定： `fill-first`、 `priority`和`cost-optimized`將新會話按優先順序固定到第一個符合條件的帳戶（在並發上限時跳過帳戶），因此較低優先順序保持僅故障轉移。其他帳戶策略將其固定到最近最少使用的帳戶（`startsNewSessionsOnLru()`）。
+- 新固定： `fill-first`、 `priority`和`cost-optimized`將新會話按優先順序固定到第一個符合條件的帳戶（在並發上限時跳過帳戶），因此較低優先順序保持僅故障轉移。 `expiry-first`和`expiryFirstOrder: "deadline"`將其固定到首先重置配額的帳戶。其他帳戶策略以及`expiry-first`的預設`rate`順序將其固定到最近最少使用的帳戶 (`startsNewSessionsOnLru()`)。
 - 標頭提取（通用，任何提供者）： `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - 持久化引腳表： `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- 設定： `sessionAffinityTtlMs` （全域TTL以毫秒為單位， `0`停用） — `src/lib/db/settings.ts`。透過遷移`124_generic_session_affinity_ttl.sql`從 Codex-only `codexSessionAffinityTtlMs`重命名，它將繼承任何先前配置的Codex TTL作為新的預設值。
+- 設定： `sessionAffinityTtlMs` （全域TTL以毫秒為單位， `0`停用） — `src/lib/db/settings.ts`。通过迁移`124_generic_session_affinity_ttl.sql`从 Codex-only `codexSessionAffinityTtlMs`重命名，它将继承任何先前配置的Codex TTL作为新的默认值。
 
 在#7274之前， `resolveSessionAffinityTtlMs()`對於除`codex`之外的每個提供者都硬綁定到`0` ，因此TTL設定（和會話標頭）在其他任何地方都沒有效果，即使固定機制和標頭提取已經與提供者無關。此修復程式取消了提前返回的功能； TTL現在統一適用於在`0`之上全域設定的每個提供者。
 
@@ -219,11 +221,11 @@ Kiro的具有非空簽章的二進位`reasoningContentEvent`幀透過致動器�
 
 **範圍：**一個客戶端請求（組合請求的每個目標都共用它）。選擇加入；缺席或`any-account`保留預設故障轉移。
 
-**目的：**當帳戶以撤銷級 401（`token_invalidated`、 `token_revoked`、拒絕的刷新令牌、停用帳戶）應答時，預設路由器會在下一個帳戶上重播該請求。對於共享一個上游工作區的OAuth席位（例如多個ChatGPT Business/Team席位），將重播在同一工作區的同級席位上的已撤銷席位上開始的對話。更願意使用 401 的操作員可以限製或關閉該故障轉移。
+**目的：** when an account answers with a revocation-class 401 (`token_invalidated`, `token_revoked`, a rejected refresh token, a deactivated account), the default router replays the request on the next account. For OAuth seats that share one upstream workspace (for example several ChatGPT Business/Team seats), that replays a conversation that started on the revoked seat on a sibling seat of the same workspace. Operators who would rather surface the 401 can limit or turn off that failover.
 
 - 設定： `revokedCredentialFailover: { mode, providers }` — `mode`是`any-account` （預設）、 `other-workspace` （跳過具有相同`providerSpecificData.workspaceId`帳戶， Codex值是作為`chatgpt-account-id`發送）或`none` （沒有提供者的其他帳戶；客戶端收到 401）。 `providers`會覆寫每個提供者 ID 的`mode` 。模式： `src/shared/validation/settingsSchemas.ts`；解析度： `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`。
 - 執行： `src/sse/handlers/chat/revokedCredentialFailover.ts` （分類器和請求範圍的防護），連接到`src/sse/handlers/chat.ts`中的`handleSingleModelChat` 。守衛阻止的組合目標在本地透過`revoked_credential_failover_blocked`請求範圍的代碼）進行應答，因此它從未撥打過的帳戶不會被冷卻。
-- 僅請求中的故障轉移發生變化。被撤銷的帳戶仍然和之前一樣被`markAccountUnavailable`標記，刷新路徑也一樣，後面的請求也能正常路由。沒有工作區 ID 的帳戶永遠不會被視為共享帳戶；當過於寬鬆時使用`none` 。
+- 僅請求中的故障轉移發生變化。撤銷的帳戶仍然像以前一樣被`markAccountUnavailable`和刷新路徑標記，後面的請求也能正常路由。沒有工作區 ID 的帳戶永遠不會被視為共享帳戶；當過於寬鬆時使用`none` 。
 
 回歸守衛： `tests/unit/revoked-credential-failover.test.ts`。
 
@@ -376,7 +378,7 @@ glm-4.7=3
 
 ### 組合冷卻感知重試
 
-對於每個組合策略（啟用時），將具體化 429 進行SHORT短暫冷卻的請求會等待其結束並重新分派，而不是返回 429 —這涵蓋了多模型組合上的 Gemini 級TPM/RPM視窗（~ 60 秒後重試），例如 2 模型組合的兩個目標都達到了每個模型的目標速率。以`comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) 為界**設定→彈性**。它從不等待`quota_exhausted` （鎖定到午夜）或auth/not-found原因。設定`comboTimeoutMs`後，無法在截止日期之前完成的等待不會開始 (#18998)：組合立即用其終端回應而不是`COMBO_TIMEOUT` 504 進行應答。
+對於每個組合策略（啟用時），將具體化 429 進行SHORT短暫冷卻的請求會等待其結束並重新分派，而不是返回 429 —這涵蓋了多模型組合上的 Gemini 級TPM/RPM視窗（~ 60 秒後重試），例如 2 模型組合的兩個目標都達到了每個模型的目標速率。以`comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) 為界**設定→彈性**; `COMBO_COOLDOWN_WAIT_*` env vars 設定預設值，直到在那裡儲存一個值。它從不等待`quota_exhausted` （鎖定到午夜）或auth/not-found原因。設定`comboTimeoutMs`後，無法在截止日期之前完成的等待不會開始 (#18998)：組合立即使用其終端回應而不是`COMBO_TIMEOUT` 504 進行回應。
 
 組合可以使用`config.comboCooldownWaitEnabled: false`選擇退出。只有文字`false`會停用這些共享組合等待（調度後冷卻和調度前circuit-open/model-lock等待）及其等待預算逾時下限擴展。缺失或`true`保留全域策略； `true`無法啟用全域停用等待。明確的`targetTimeoutMs`仍然獲勝。此選擇退出不會變更單獨的本機 Codex 轉針預調度等待。
 

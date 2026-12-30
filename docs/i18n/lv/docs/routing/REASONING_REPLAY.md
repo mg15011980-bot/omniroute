@@ -104,7 +104,8 @@ Atkārtošana ir iespējota, kad `requiresReasoningReplay(provider, model)` atgr
 - `/(deepseek|zen\/deepseek)-v4/i`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
-- `/qwen.*think/i`
+- `/qwen(?!.*nothink).*think/i`
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (Qwen4 reserve_thinking; `-nothink` varianti paliek izslēgti)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
@@ -162,6 +163,7 @@ Kešatmiņa parāda divus galapunktus zem `src/app/api/cache/reasoning/route.ts`
 - **Bez argumentācijas, bez kešatmiņas:** `cacheReasoningFromAssistantMessage` atgriež `0` ja asistenta ziņojumā nav `reasoning_content` / `reasoning` lauka, tāpēc nedomājošas atbildes nemaksā neko.
 - **Write ir arī ierobežots:** abas `chatCore.ts` zvanu vietnes (nestraumēšana un straumēšana) izsauc `cacheReasoningFromAssistantMessage()` tikai tad, ja `requiresReasoningReplay(provider, model)` ir `true` — tas pats predikāts lasīšanas sānu pārbaudēm. Instalācijas, kas nekad nepieskaras atkārtošanas nodrošinātājam, pārstāj maksāt par rakstīšanu, indeksa atjaunināšanu un try/catch par katru argumentāciju nesošo atbildi.
 - **Nestingri pakalpojumu sniedzēji:** Ja `requiresReasoningReplay` ir `false` un mērķa formāts ir OpenAI, tulkotājs** sloksnes** jebkurš `reasoning_content` lauks no izejošajiem ziņojumiem — OpenAI Chat Completions to nepieņem.
+- **Qwen4 oportūnistiskā saglabāšana:** Qwen4 `preserve_thinking` noklusējuma iestatījums ir ieslēgts, un NVIDIA/Inferway accept `reasoning_content` atbalsojas pēcpārbaudes rīka pagriezieniem. Šie modeļi saglabā reālu client/translated vai tvertu argumentāciju OpenAI formāta rīka vēsturē un atkārto kešatmiņā saglabāto domāšanu par Claude-target rīka vēsturi, savukārt `-nothink` varianti tiek izslēgti, un nevienmērīgi saimniekdatori nesaņem sintētisku vietturi kešatmiņas izlaidumā nevienam mērķa formātam.
 
 ## Muse nepārredzami saprātīgi īpašumtiesības
 

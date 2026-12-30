@@ -55,7 +55,7 @@
 - إرسال → جلب → تقديم `ScrapeResult.tsx`.
 - يعرض `ScrapeResult` معاينة تخفيض السعر لتبديل + الخام.
 - Cap: إذا كان جسم الاستجابة >** 256 KB** ، يُظهر UI `(truncated, view raw)` ويفتح خامًا في نموذج موناكو (D21).
-- لوحة البيانات الوصفية: المزود (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search)، زمن الوصول، التكلفة، حجم الاستجابة، عدد الروابط.
+- لوحة البيانات الوصفية: الموفر (أحد `WEB_FETCH_PROVIDERS` في `open-sse/config/webFetchProviders.ts`)، زمن الاستجابة، التكلفة، حجم الاستجابة، عدد الروابط.
 - يستخدم خطاف `useScrapeFetch.ts`.
 
 ### قارن علامة التبويب
@@ -118,11 +118,11 @@
 
 تعرض `ProviderCatalog.tsx` قائمة الموفرين الكاملة من `GET /api/search/providers` (ممتدة في F4 لتشمل موفري الجلب):
 
-| `kind` | `"search"` (24 مزودًا) أو `"fetch"` (firecrawl، jina-reader، tavily-search، tinyfish، nimble-search، Anysearch-search، وبالتوازي مع البحث، وkenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` في `open-sse/config/searchRegistry.ts`) أو `"fetch"` (`WEB_FETCH_PROVIDERS` في `open-sse/config/webFetchProviders.ts`) |
 
-الوضع هو** مشتقة في وقت الطلب** عن طريق التحقق من وجود بيانات الاعتماد وما إذا كانت جميع المفاتيح موجودة حاليًا في فترة التباطؤ.
+الوضع هو** مشتقة في وقت الطلب** عن طريق التحقق من وجود بيانات الاعتماد وما إذا كانت جميع المفاتيح في فترة التباطؤ حاليًا.
 
-`codex-search` (بحث الويب Codex ) لا يحتوي على مفتاح خاص به: فهو يعيد استخدام حساب Codex (ChatGPT) متصل، لذلك ينفق كل بحث حصة اشتراك ChatGPT ويستغرق حوالي 10 إلى 40 ثانية. يتم تشغيله عندما يسميه الطلب؛ يحتاج التحديد التلقائي إلى علامة ميزة `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (متوقفة بشكل افتراضي).
+لا يحتوي `codex-search` (بحث الويب Codex ) على مفتاح خاص به: فهو يعيد استخدام حساب Codex (ChatGPT) متصل، لذلك ينفق كل بحث حصة اشتراك ChatGPT ويستغرق حوالي 10 إلى 40 ثانية. يتم تشغيله عندما يسميه الطلب؛ يحتاج التحديد التلقائي إلى علامة ميزة `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (متوقفة بشكل افتراضي).
 
 ---
 
@@ -142,7 +142,7 @@
 
 تم تمديد `src/app/api/search/providers/route.ts` إلى:
 
-- قم بتضمين كل مزود جلب (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) في المصفوفة.
+- قم بتضمين كل مزود جلب (`WEB_FETCH_PROVIDERS` في `open-sse/config/webFetchProviders.ts`) في المصفوفة.
 - أضف `kind: "search" | "fetch"` إلى كل عنصر.
 - أضف `status: "configured" | "missing" | "rate_limited"` المستمدة من حالة بيانات الاعتماد المباشرة.
 - حافظ على التوافق مع الإصدارات السابقة — الموجودة (`id`، `name`، وما إلى ذلك) دون تغيير.

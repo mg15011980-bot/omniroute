@@ -116,10 +116,10 @@ Umiiral din ang mga nested na gabay sa tabi ng code na inilalarawan nila: `open-
 | `eslint.complexity.config.mjs`            | Standalone na config na may lamang core `complexity` + `max-lines-per-function` (ginagamit ng mga pagsubok) |
 | `prettier.config.mjs` / `.prettierignore` | mga tuntunin at pagbubukod Prettier                                                                         |
 | `.editorconfig`                           | Mga default ng editor (2-space indentation)                                                                 |
-| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`)                                                                  |
+| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`), mga file na nilalaktawan nito sa `.markdownlint-cli2.jsonc`     |
 | `.vale.ini`                               | Advisory prose lint (`npm run lint:prose`), bokabularyo sa `.vale/`                                         |
 
-### Mga pagsubok, pagsusuri at saklaw
+### Mga pagsusulit, pagsusuri at saklaw
 
 | file                          | Layunin                                                                                              |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -219,17 +219,17 @@ src/
 | `app/api/tools/traffic-inspector/`                                  | Traffic Inspector REST API — tingnan [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                                     |
 | `app/(dashboard)/dashboard/`                                        | Isang folder sa bawat seksyon ng dashboard (mga provider, combo, log, paggamit, gastos, cache, compression, memory, playground, search-tools, setting, tool, …)                                                     |
 | `app/(dashboard)/home/`                                             | Home screen at mga widget nito                                                                                                                                                                                      |
-| `app/docs/`                                                         | Docs viewer na nagre-render ng mga seksyong Fumadocs na nakalista sa `source.config.ts`                                                                                                                             |
+| `app/docs/`                                                         | Docs viewer rendering the Fumadocs sections listed in `source.config.ts`                                                                                                                                            |
 | `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Root layout, root entry (redirects), PWA manifest, global CSS                                                                                                                                                       |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Mga hangganan ng error at fallback                                                                                                                                                                                  |
 
 ang mga ruta API ay sumusunod sa `Route → CORS → Zod validation → optional auth → policy → handler`; tingnan [ARCHITECTURE.md](ARCHITECTURE.md) at [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
-Ang mga screen ng Radar ay makikita bilang default. Magsisimula ang pag-sync ng feed pagkatapos ng pahintulot mula sa screen ng Radar o Libreng Tier. Tingnan ang [Radar activation](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+Ang mga screen ng Radar ay makikita bilang default. Feed sync starts after consent from the Radar or Free Tiers screen. Tingnan ang [Radar activation](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### `src/lib/` — server library
 
-Humigit-kumulang 90 subfolder at humigit-kumulang 90 top-level na mga module. Pangunahing pangkat:
+Roughly 90 subfolders plus about 90 top-level modules. Pangunahing pangkat:
 
 | Lugar                         | Mga folder / file                                                                                                   | Malalim na pagsisid                                                                                                                            |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -262,14 +262,14 @@ Mga nangungunang antas na module na dapat malaman:
 
 ### `src/lib/db/` — database
 
-| Daan                  | Layunin                                                                                                                                             |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                                        |
-| `db/migrations/`      | May numero, idempotent `.sql` migration (281 na file sa oras ng pagsulat; `check-migration-numbering.mjs` guards numbering)                         |
-| `db/migrationRunner/` | runner ng migration                                                                                                                                 |
-| `db/adapters/`        | SQLite driver adapters (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                                            |
-| `db/repositories/`    | SQLite repository na mga pagpapatupad (combos, playground preset, routing config)                                                                   |
-| `db/<domain>.ts`      | Humigit-kumulang 213 na mga module ng domain (mga provider, combo, apiKeys, mga setting, paggamit, ...) palaging direktang ini-import — ang mga ito |
+| Daan                  | Layunin                                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                         |
+| `db/migrations/`      | May numero, idempotent `.sql` migration (281 file sa oras ng pagsulat; `check-migration-numbering.mjs` guards numbering)             |
+| `db/migrationRunner/` | runner ng migration                                                                                                                  |
+| `db/adapters/`        | SQLite driver adapters (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                             |
+| `db/repositories/`    | SQLite repository na mga pagpapatupad (combos, playground preset, routing config)                                                    |
+| `db/<domain>.ts`      | Humigit-kumulang 213 domain modules (provider, combo, apiKeys, mga setting, paggamit, …) — palaging direktang ini-import ang mga ito |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -284,7 +284,7 @@ Mga nangungunang antas na module na dapat malaman:
 | `server/ws/`                                                   | Live na dashboard WebSocket server                                                                                                                             |
 | `shared/components/`                                           | Mga bahagi ng dashboard at adaptor sa `packages/ui-kit` — tingnan [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                         |
 | `shared/constants/`                                            | Catalog ng provider (`providers.ts`), mga diskarte sa pagruruta, CLI tool, icon map, upstream header denylist, …                                               |
-| `shared/validation/`                                           | Zod schemas at mga katulong sa pagpapatunay                                                                                                                    |
+| `shared/validation/`                                           | Zod schema at mga katulong sa pagpapatunay                                                                                                                     |
 | `shared/utils/`                                                | Circuit breaker, API-key auth, fetch timeout, feature flag, …                                                                                                  |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | Chat admission middleware, network helpers, client services, React hooks                                                                                       |
 
@@ -560,8 +560,9 @@ Buong matrix: `CONTRIBUTING.md` → "Mga Running Test" at [COVERAGE_PLAN.md](../
 | Daan                                               | Layunin                                                                                                              |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | Helm chart (`Chart.yaml`, `values.yaml`, mga template para sa pag-deploy, serbisyo, pagpasok, PVC, lihim, configmap) |
-| `deploy/kubernetes/base/`                          | Kustomize base (namespace, deployment, serbisyo, PVC, configmap, `secret.example.yaml`)                              |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Mga overlay na partikular sa cluster (ingress, storage class, resources, probe)                                      |
+| `deploy/kubernetes/base/`                          | Kustomize base (namespace, deployment, serbisyo, PVC, configmap, patakaran sa network, `secret.example.yaml`)        |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Mga overlay na partikular sa cluster (klase ng storage, mapagkukunan, probe)                                         |
+| `deploy/kubernetes/components/`                    | Mag-opt-in sa Ingress para sa ingress-nginx o Traefik, bawat isa ay may NetworkPolicy allow rule nito                |
 
 Tingnan ang [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

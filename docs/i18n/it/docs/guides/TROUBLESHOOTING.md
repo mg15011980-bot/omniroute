@@ -148,23 +148,18 @@ Il checkout blocca gli hook del ciclo di vita per impostazione predefinita. `set
 
 ## Gemini Web e Playwright Chromium
 
-Se una richiesta Gemini Web restituisce `503` con un messaggio che indica che Playwright Chromium
-non è installato, il pacchetto npm è presente ma manca il file binario del browser.
-Playwright mantiene intenzionalmente separati i download dei browser
-dall'installazione del pacchetto npm, pertanto questa risposta è prevista finché il browser non viene installato.
+Per `gemini-web` e `gweb`, OmniRoute mappa uno sforzo di ragionamento efficace di `xhigh` o `max` su `high` dopo aver applicato le regole del budget di riflessione e del carico utile. Se tali impostazioni riducono o eliminano lo sforzo, quella scelta ha comunque la precedenza. Altri controlli non supportati possono comunque produrre `400 unsupported_control_for_provider`.
 
-Per un'installazione globale di npm, installa Chromium dalla directory del pacchetto
-OmniRoute affinché la cache del browser appartenga alla stessa installazione di Playwright:
+Se una richiesta Web Gemini restituisce `503` con un messaggio che Playwright Chromium non è installato, il pacchetto npm è presente ma manca il file binario del browser. Playwright mantiene deliberatamente i download del browser separati dall'installazione del pacchetto npm, quindi questa risposta è prevista fino all'installazione del browser.
+
+Per un'installazione npm globale, installa Chromium dalla directory del pacchetto OmniRoute in modo che la cache del browser appartenga alla stessa installazione Playwright :
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Riavvia OmniRoute dopo l'installazione, quindi riprova la richiesta Gemini Web. Se
-esegui OmniRoute da un'immagine Docker, usa l'immagine `-web` (o la destinazione di build
-`runner-web`), che include Chromium e le relative dipendenze; l'immagine di base non
-li include.
+Riavvia OmniRoute dopo l'installazione, quindi riprova la richiesta Web Gemini. Se esegui OmniRoute da un'immagine Docker, utilizza l'immagine `-web` (o il target di build `runner-web` ), che raggruppa Chromium e le sue dipendenze; l'immagine di base no.
 
 ---
 
@@ -221,12 +216,15 @@ I file contrassegnati sono parti stock di dipendenze open source dichiarate in b
 **Cosa fare:**
 
 1. **Verifica prima il download** (esclude un file manomesso). Ogni versione pubblica `latest.yml`, il cui campo `sha512` (base64) copre il programma di installazione `OmniRoute.Setup.<version>.exe`. In PowerShell, dalla cartella contenente il programma di installazione:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    L'output deve corrispondere `latest.yml` → `sha512`. In caso contrario, eliminare il file e scaricarlo nuovamente solo dalla [pagina delle versioni GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Ripristina + escludi** — ripristina gli elementi ripristinati dalla quarantena e aggiunge un'esclusione per `%LOCALAPPDATA%\Programs\OmniRoute` (Impostazioni Kaspersky → → Minacce ed esclusioni), quindi reinstalla.
 3. **Segnalare il falso positivo** — <https://opentip.kaspersky.com/>. I report FP inviati dagli utenti accelerano davvero l'inserimento nella lista consentita.
 
@@ -249,10 +247,12 @@ I file contrassegnati sono parti stock di dipendenze open source dichiarate in b
 **Aggiustare:**
 
 1. Installare una versione Node.js LTS supportata (consigliata: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Verifica la tua versione: `node --version` dovrebbe mostrare `v24.0.0` o più recente sulla riga 24.x LTS
 3. Reinstallare OmniRoute: `npm install -g omniroute`
 4. Riavvio: `omniroute`
@@ -270,7 +270,7 @@ npm install -g --ignore-scripts --include=optional omniroute
 omniroute runtime check
 ```
 
-Se il pacchetto previsto è installato e la sua query nativa fallisce, arresta il server ed esegui `omniroute runtime repair`. Questo esegue la build sorgente rivista all'interno del pacchetto SQLite installato e controlla l'associazione risultante. Una build di origine necessita dell'accesso in scrittura a quel pacchetto, una toolchain C ++ e intestazioni Node.js. Su Termux, installa gli strumenti di compilazione locale (`pkg install python clang make`) prima di richiedere la riparazione.
+Se il pacchetto previsto è installato e la sua query nativa fallisce, arresta il server ed esegui `omniroute runtime repair`. Questo esegue la build sorgente rivista all'interno del pacchetto SQLite installato e controlla l'associazione risultante. Una build di origine necessita dell'accesso in scrittura a quel pacchetto, una toolchain C ++ e intestazioni Node.js. Su Termux, installare gli strumenti di compilazione locale (`pkg install python clang make`) prima di richiedere la riparazione.
 
 OmniRoute può ricorrere agli altri driver SQLite disponibili. Consulta [la risoluzione del runtime SQLite](../ops/SQLITE_RUNTIME.md) per l'ordine di fallback.
 
@@ -394,36 +394,38 @@ consulta [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Problemi con Docker
+## Docker Problemi
 
-### IPv6 di Docker / Reimpostazione della connessione
+### Docker IPv6 / Ripristino connessione
 
 <a name="docker-ipv6"></a>
 
-**Sintomi:** `curl http://localhost:20128/v1/models` restituisce `curl: (56) Recv failure: Connection reset by peer`. La dashboard e gli endpoint non autenticati funzionano, ma quelli autenticati non riescono: sembra un problema di autenticazione, ma non lo è.
+**Sintomi:** `curl http://localhost:20128/v1/models` restituisce `curl: (56) Recv failure: Connection reset by peer`. Il dashboard e gli endpoint non autenticati funzionano, ma gli endpoint autenticati falliscono — sembra un problema di autenticazione ma non lo è.
 
-**Causa:** `docker run -p 20128:20128` pubblica sia su `0.0.0.0` (IPv4) sia su `::` (IPv6), ma il processo all'interno del container è in ascolto solo su IPv4. Sugli host in cui `localhost` viene risolto prima come `::1`, la connessione raggiunge la porta IPv6 pubblicata senza che vi sia alcun listener dietro di essa → reimpostazione della connessione.
+**Causa:** `docker run -p 20128:20128` pubblica sia su `0.0.0.0` (IPv4) che su `::` (IPv6), ma il processo all'interno del contenitore è in ascolto solo su IPv4. Sugli host in cui `localhost` si risolve prima in `::1`, la connessione arriva sulla porta pubblicata IPv6 senza alcun ascoltatore dietro di essa. La connessione → viene ripristinata.
 
-**Correzione:**
+**Aggiustare:**
 
-1. **Diagnosi rapida:** Esegui `curl -4 http://localhost:20128/v1/models`. Se funziona con `-4` ma non senza, è presente una mancata corrispondenza del binding IPv6.
-2. **Correzione permanente:** Esegui esplicitamente il binding a IPv4 usando `-p 127.0.0.1:20128:20128` nel comando `docker run`:
+1. **Diagnosi rapida:** Corri `curl -4 http://localhost:20128/v1/models`. Se funziona con `-4` ma fallisce senza, si verifica una mancata corrispondenza del collegamento IPv6.
+2. **Correzione permanente:** Associa a IPv4 esplicitamente utilizzando `-p 127.0.0.1:20128:20128` nel comando `docker run` :
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Questo forza il binding IPv4 ed evita inoltre di esporre il proxy su tutte le interfacce dell'host.
+
+   Ciò forza il collegamento IPv4 ed evita anche di esporre il proxy su tutte le interfacce host.
 
 ---
 
 ### Lo strumento CLI risulta non installato
 
-1. Controlla i campi del runtime: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Per la modalità portabile: usa il target dell'immagine `runner-cli` (CLI incluse)
-3. Per la modalità di montaggio dall'host: imposta `CLI_EXTRA_PATHS` e monta la directory dei binari dell'host in sola lettura
-4. Se `installed=true` e `runnable=false`: il binario è stato trovato, ma il controllo di integrità non è riuscito
+1. Controlla i campi di runtime: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Per la modalità portatile: utilizza la destinazione dell'immagine `runner-cli` (in bundle CLIs)
+3. Per la modalità di montaggio host: imposta `CLI_EXTRA_PATHS` e monta la directory bin host come di sola lettura
+4. Se `installed=true` e `runnable=false`: il binario è stato trovato ma il controllo dello stato non è riuscito
 
-### Verifica rapida del runtime
+### Convalida rapida del runtime
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -502,16 +504,16 @@ Se un provider entra ripetutamente nello stato OPEN:
 
 ## Problemi di trascrizione audio
 
-### Errore "Unsupported model"
+### Errore "Modello non supportato".
 
-- Utilizza un ID modello il cui primo segmento corrisponda a un provider per il quale disponi delle credenziali (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Il valore semplice `deepgram/nova-3` richiede una chiave Deepgram nativa.
-- Verifica che il provider sia connesso in **Dashboard → Providers**
+- Utilizza un ID modello il cui primo segmento sia un provider per il quale disponi di credenziali (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) o uno elencato anche da un altro provider connesso.
+- Verificare che il provider sia connesso** Fornitori di dashboard →**
 
-### La trascrizione è vuota o non riesce
+### La trascrizione restituisce un valore vuoto o non riesce
 
 - Controlla i formati audio supportati: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Verifica che le dimensioni del file rientrino nei limiti del provider (in genere < 25 MB)
-- Controlla la validità della chiave API del provider nella relativa scheda
+- Verifica che la dimensione del file rientri nei limiti del provider (in genere < 25 MB)
+- Controlla la validità della chiave API del fornitore nella carta del fornitore
 
 ---
 

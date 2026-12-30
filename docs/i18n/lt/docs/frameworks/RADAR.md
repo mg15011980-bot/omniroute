@@ -270,7 +270,7 @@ Reklamose antraštėje reikia `live`, o bet kuriai kitai vertei grąžinti `wron
 
 Sklaidos kanalo `GET /health` praneša `starGate` su `mode` (`off` arba `enforce`) ir `enforceAfter` (laiko žyma arba `null`). Prieiga pasikeičia tik tada, kai tiekimo serveris nustato `mode` į `enforce` ir pasiekiama bet kokia `enforceAfter` laiko žyma. Kai `enforceAfter` nustatyta į `null`, vykdymas pradedamas nedelsiant.
 
-Pradėjus vykdyti, tiesioginiams katalogo naujiniams, reklamoms, pasiūlymams ir „Intel“ reikia pažymėti žvaigždutę [OmniRoute GitHub saugykloje](https://github.com/cheaper-inference/OmniRoute). Viešieji puslapiai, katalogų sumos ir metodika, persiuntimai ir sklaidos kanalo sveikata yra atviri be žvaigždutės. Išleidimo katalogas taip pat lieka prieinamas. Maršrutas, `/v1/models` ir `auto` naudoja leidimų katalogą.
+Pradėjus vykdyti, tiesioginiams katalogo naujiniams, reklamoms, pasiūlymams ir „Intel“ reikia pažymėti žvaigždute [OmniRoute GitHub saugykloje](https://github.com/cheaper-inference/OmniRoute). Viešieji puslapiai, katalogų sumos ir metodika, persiuntimai ir sklaidos kanalo sveikata yra atviri be žvaigždutės. Išleidimo katalogas taip pat lieka prieinamas. Maršrutas, `/v1/models` ir `auto` naudoja leidimų katalogą.
 
 ### Įgalioti ir patvirtinti
 
@@ -278,11 +278,13 @@ Pradėjus vykdyti, tiesioginiams katalogo naujiniams, reklamoms, pasiūlymams ir
 2. Įveskite rodomą kodą [github.com/login/device](https://github.com/login/device) ir patvirtinkite įrenginį. GitHub įrenginio srautas nereikalauja OAuth taikymo srities.
 3. OmniRoute siunčia prieigos raktą į radaro tiekimo serverį. Radaras patikrina jūsų žvaigždę ir grąžina pasirašytą leidimą. Prietaisų skydelis bando sinchronizuoti iš naujo, kai patikra pavyksta ir sinchronizavimas įjungtas. Jei radaras neranda žvaigždės, pažymėkite saugyklą žvaigždute ir pasirinkite** Patikrinkite dar kartą** arba naudokite `--recheck`, kad pakartotinai panaudotumėte saugomą prieigos raktą.
 
+Kai paskutinis `GET /health` pranešė, kad `mode` yra `off`, žvaigždutės nereikia. `omniroute radar star` ir `--recheck` taip sako ir išeina su kodu 0, be GitHub prisijungimo ar prašymo į radarą.
+
 OmniRoute iškviečia `POST https://github.com/login/device/code`, kad paprašytų kodo, ir `POST https://github.com/login/oauth/access_token` kad apklaustų prieigos raktą. Radaras atlieka saugyklos žvaigždučių patikrinimą savo informacijos santraukos serveryje. Sinchronizavimo metu OmniRoute bando atnaujinti leidimą, kurio galiojimo laikas baigiasi arba pasibaigus sklaidos kanalo ataskaitoms.
 
 ### Sandėliavimas ir išvežimas
 
-OmniRoute saugo leidimą, GitHub raktą, prisijungimą ir leidimo galiojimo pabaigą vietinėje SQLite `radar_settings` lentelėje. Jis užšifruoja leidimą ir prieigos raktą ramybės būsenoje, kai sukonfigūruotas `STORAGE_ENCRYPTION_KEY`. Be šio rakto jis išsaugo juos kaip paprastą tekstą. Sklaidos kanalo serveris neišlaiko prieigos rakto arba nepraleidžia.
+OmniRoute saugo leidimą, GitHub raktą, prisijungimą ir leidimo galiojimo pabaigą vietinėje SQLite `radar_settings` lentelėje. Jis užšifruoja leidimą ir prieigos raktą ramybės būsenoje, kai sukonfigūruotas `STORAGE_ENCRYPTION_KEY`. Be šio rakto jis išsaugo juos kaip paprastą tekstą. Sklaidos kanalo serveris neišlaiko prieigos rakto arba neperduoda.
 
 Norėdami pašalinti įgaliojimą, paleiskite `omniroute radar star --forget` arba išsiųskite autentifikuotą `DELETE /api/radar/star` į prietaisų skydelį. Abu išvalykite saugomą leidimą ir prieigos raktą, taip pat prisijungimą ir leidimo galiojimo laiką. Išjungus radaro sinchronizavimą, jie taip pat išvalomi.
 
@@ -307,6 +309,8 @@ Vienam iškvietimui naudokite vieną iš `--status`, `--forget` arba `--recheck`
 | `POST`   | `/api/radar/star/poll`    | Apklausa dėl leidimo ir patvirtina žvaigždutę.                 |
 | `POST`   | `/api/radar/star/recheck` | Patvirtinkite žvaigždutę naudodami išsaugotą prieigos raktą.   |
 | `DELETE` | `/api/radar/star`         | Išvalykite išsaugotą įgaliojimą.                               |
+
+`start` ir `recheck` atsako į `409` kodu `star_not_required` kai paskutinis praneštas `mode` yra `off`.
 
 ---
 

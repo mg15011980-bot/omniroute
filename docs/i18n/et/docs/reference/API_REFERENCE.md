@@ -93,7 +93,11 @@ Kui mudeli eraldusvõime teatab tundmatust mudelist, tagastab OmniRoute HTTP `40
 
 > **Kui `X-OmniRoute-Decision` puudub:** voogedastustaotlus, millele 1 sekundi pärast vastust ei tule (mõne aeglasema teenusepakkuja puhul 15 s ja `/v1/messages` koodi puhul Claude kood), saab oma `200` ja keepalive kaadrid enne ülesvoolu vastuseid, nii et marsruuti kirjeldavaid päiseid ei saa enam saata. Sama kehtib ka mittevoogesituse päringu kohta, mis ootab kauem kui `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, mis on vaikimisi välja lülitatud. `X-OmniRoute-Version` saadetakse mõlemal juhul.
 
+<!-- -->
+
 > **Jõupingutuste ümberkujundamine:** kui OmniRoute alandab Claude sihtmärgi `reasoning_effort` (ilma selleta mudelil `max` või `xhigh` väärtuseks `high`, `minimal` -ks `none`, mis tähendab, et ei mõtle), kannab vastus `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. Päis puudub, kui jõupingutusi hoitakse küsitud viisil.
+
+<!-- -->
 
 > Nginxi märkus: kui tuginete alakriipsu päistele (nt `x_session_id`), lubage `underscores_in_headers on;`.
 
@@ -103,7 +107,7 @@ Suure ressursisurve korral eemaldab lüüs taustataotlused ja interaktiivsed pä
 
 Autentitud voogesituse `POST /v1/messages` päringu jaoks, mis suunatakse otse Gemini veebi, saatke selgesõnaline `Idempotency-Key` ja stabiilne `x-claude-code-session-id`. Tavaline Claude Code seanss ID `metadata.user_id` s töötab ka. Korrake uuesti proovimiseks mõlemat identifikaatorit, sama päringu keha ja pakkimisjuhiseid. Saada uus võti tahtlikuks uueks pöördeks.
 
-OmniRoute puhverdab lõpetatud vastuse enne Anthropic sündmuste kaadrite vabastamist. Uuesti proovimine konfigureeritud idempotentsusaknas võib uuesti esitada samu kaadreid, tööriista IDs ja peatada põhjust koos `X-OmniRoute-Idempotent: true` ilma teise mudeli põlvkonnata. Mälusisene kviitung hõlmab autentitud API võtit, seanssi, mudelit ja päringut, vaikimisi kestab viis sekundit (kuni üks minut) ja ühe vastuse kohta on 1 MiB limiit. Iga protsess salvestab vahemällu kuni 64 hiljutist vastust. 8 MiB kogueelarve katab ka aktiivsed broneeringud ja kviitungid, mida olemasolevad kelnerid hoiavad pärast akna aegumist. Tühistatud või mittetäielikku vastust saab uuesti proovida. Kui kviitungi eelarve on täis, siis pööre jookseb ja voogedastab endiselt normaalselt, kuid OmniRoute ei salvesta selle kohta kviitungit, nii et korduskatse genereerib uue vastuse. Suurusepiirangut ületav vastus sulgub enne tööriista väljundi saatmist veaga. Transport saab saata oma elushoidmise pingid.
+OmniRoute puhverdab lõpetatud vastuse enne Anthropic sündmuste kaadrite vabastamist. Korduskatse konfigureeritud idempotentsusaknas võib uuesti esitada samu kaadreid, tööriista IDs ja peatada põhjust koos `X-OmniRoute-Idempotent: true` ilma teise mudeli põlvkonnata. Mälusisene kviitung hõlmab autentitud API võtit, seanssi, mudelit ja päringut, vaikimisi kestab viis sekundit (kuni üks minut) ja ühe vastuse kohta on 1 MiB limiit. Iga protsess salvestab vahemällu kuni 64 hiljutist vastust. 8 MiB kogueelarve katab ka aktiivsed broneeringud ja kviitungid, mida olemasolevad kelnerid hoiavad pärast akna aegumist. Tühistatud või mittetäielikku vastust saab uuesti proovida. Kui kviitungi eelarve on täis, siis pööre jookseb ja voogedastab endiselt normaalselt, kuid OmniRoute ei salvesta selle kohta kviitungit, nii et korduskatse genereerib uue vastuse. Suurusepiirangut ületav vastus sulgub enne tööriista väljundi saatmist veaga. Transport saab saata oma elushoidmise pingid.
 
 See kordus kehtib sobilike otseste Gemini veebivoogude kohta. Logimata, ilma vahemäluta, salvestamata, edenemise jälgimise ja tundliku vastuse maskeerimise taotlused mööduvad sellest kordusest. Helistav klient otsustab ikkagi, millist tööriistakutset täita.
 
@@ -120,7 +124,7 @@ curl http://localhost:20128/v1/chat/completions \
 ```
 
 - **Kust leida ID.** Ava armatuurlaual pakkuja leht (** Armatuurlaud → Pakkujad → <provider>** ) ja klõpsake ühenduse `xxxxxxxx…` id kiibil — see kopeerib ühenduse täieliku ID.
-- **Millised taotlused austavad seda.** Ühe mudeli päringud (`provider/model`) `/v1/chat/completions`, `/v1/messages` ja `/v1/responses` kohta. Kombod ignoreerivad päist: selle asemel kinnitage konto iga kombineeritud sammu kohta toimingu enda ühenduse kaudu.
+- **Millised taotlused austavad seda.** Ühe mudeli päringud (`provider/model`) `/v1/chat/completions`, `/v1/messages` ja `/v1/responses` kohta. Kombod ignoreerivad päist: selle asemel kinnitage konto iga kombineeritud sammu kohta toimingu enda ühenduse kaudu. `/v1/audio/transcriptions` austab seda ka ühe mudeli taotluste puhul, välja arvatud see, et jahtunud nööpühendus ei vabasta tihvti.
 - **Nööpnõel on range, mitte eelistus.** Kinnitatud ühendust kasutatakse ainult. Päringu sees esinev tõrge salvestab konto jahtumise, kuid seda teeb** mitte** vahetada sama teenusepakkuja õde-venda kontole.
 - **Jahutamine ja kvoot vabastavad nööpnõela.** Kui kinnitatud ühendus jahtub, kvoot on ammendunud või kvoodipoliitika tõttu blokeeritud, langevad hilisemad päringud teenusepakkuja teistele ühendustele täpselt nagu kinnitamata liiklus.
 - **Tundmatud või keelatud ID-d ebaõnnestuvad.** ID, mis ei ole teenusepakkuja aktiivses kogumis (kustutatud, deaktiveeritud või kuulub teisele pakkujale), ei jäta sobivat kontot, mistõttu taotlus nurjub, selle asemel et vaikselt mujale suunata.
@@ -141,9 +145,13 @@ Allikas: `src/sse/handlers/chat.ts` (päise lugemine), `src/sse/services/auth.ts
 
 > **Tühistatud taotluse väljad:** kui ülesvoolu 400/422 lükkab päringuväljad tagasi ja OmniRoute proovib uuesti ilma nendeta, kannab vastus välja `X-OmniRoute-Dropped-Fields` koos väljalangenud väljanimedega, eraldatuna ja sorteerituna (näiteks `seed, service_tier`; sõnumipõhised väljad loevad `messages.*.<name>`). See loetleb ainult nimesid, ei väärtusta kunagi ja puudub, kui midagi ei langenud. Seda kannavad nii voogesituse kui ka mittevoogesituse vastused.
 
+<!-- -->
+
 > **Kulude telemeetria päised:** mittevoogesituse õnnestumise vastused sisaldavad ka `X-OmniRoute-*` kulu-telemeetria komplekti — `X-OmniRoute-Response-Cost` (USD, fikseeritud 10 kümnendkohta; `0.0000000000` free/unpriced jaoks ), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` ja `X-OmniRoute-Fallback-Attempts` ), pluss > `X-OmniRoute-Request-Id` `X-OmniRoute-Version` Neid edastavad vestluse lõpetamised, `/v1/responses`, `/v1/messages`,** ja meedia lõpp-punktid** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` ja `/v1/moderations` (maksab alati `0`). Meediumikulu arvutatakse modaalsuse (pildi, sekundi, tähemärgi, otsinguühiku kohta), kui hinnakujundus on saadaval, muul juhul `0` (tõrkeopen).
 
-> **Vahemälu tabamuse maksumuse semantika:** semantilises vahemälus HIT (`X-OmniRoute-Cache-Hit: true`) ülesvoolu üleskutset ei tehta, seega on `X-OmniRoute-Response-Cost` `0.0000000000` (** astmeline** tabamuse kättetoimetamise kulu). original/would-have-been maksumus on esitatud eraldi `X-OmniRoute-Cost-Saved`. Arveldavad tarbijad peaksid summa `X-OmniRoute-Response-Cost` (hitid ei maksa midagi); vahemälu analüütika suudab koondada `X-OmniRoute-Cost-Saved`.
+<!-- -->
+
+> **Vahemälu tabamuse maksumuse semantika:** semantilises vahemälus HIT (`X-OmniRoute-Cache-Hit: true`) ülesvoolu üleskutset ei tehta, seega `X-OmniRoute-Response-Cost` on `0.0000000000` (** astmeline** tabamuse kättetoimetamise kulu). original/would-have-been maksumus on esitatud eraldi `X-OmniRoute-Cost-Saved`. Arveldavad tarbijad peaksid summa `X-OmniRoute-Response-Cost` (hitid ei maksa midagi); vahemälu analüütika suudab koondada `X-OmniRoute-Cost-Saved`.
 
 ## Hallatava seansi eksklusiivsed liisingud
 
@@ -493,7 +501,7 @@ Kirje kannab `pricing` objekti, kui OmniRoute teab mudeli hinda. Hind pärineb h
 - **Krediidipõhised pakkujad** (nt Kiro) arve päringu, mitte märgi kohta. Nende kirjed säilitavad numbrilisi per-1M välju, mis neil varem olid, ega sisalda loapõhiseid stringivälju.
 - **Variandid** (arutlustöö ID-d, mittemõtlevad varjunimed, avastus- ja lüüsipeeglid) kopeerivad selle mudeli hinna, millele nad suunavad.
 - Väljadel kehtivad ainult baasmäärad. Pika kontekstiga tasandid (numbriline `long_context` väli) ja teenindustaseme kordajad (nt Codex fast või flex) ei muuda väärtusi `prompt` või `completion`.
-- Objekt on sama kõigi autentimisstiilide puhul, sealhulgas antroopilises stiilis päringu puhul `x-api-key` ja `anthropic-version` (vastus jääb `{ "object": "list", "data": [...] }`). Rakendamine: `src/app/api/v1/models/catalogPricing.ts`.
+- Objekt on kõigi autentimisstiilide puhul sama, sealhulgas antroopilises stiilis päringu `x-api-key` ja `anthropic-version` puhul (vastus jääb `{ "object": "list", "data": [...] }`). Rakendamine: `src/app/api/v1/models/catalogPricing.ts`.
 
 ### Mudeli ID eesliited (`?prefix=`)
 
@@ -517,7 +525,7 @@ Kliendid, kes renderdavad mudelivalijat, peaksid taotlema `?prefix=alias` — Se
 
 ### Discovery filtrid (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
 
-`GET /v1/models` aktsepteerib opt-in-tuvastusfiltreid. Ilma ühegita jääb vastus muutumatuks. Need kitsendavad kataloogi, mida helistaja juba näeb (kõigepealt kehtivad API-võtme õigused) ja käitatakse enne OpenAI-stiilis `limit` / `after` lehitsemist:
+`GET /v1/models` aktsepteerib opt-in-tuvastusfiltreid. Ilma ühegita jääb vastus muutumatuks. Need kitsendavad kataloogi, mida helistaja juba näeb (kõigepealt rakenduvad API-võtme õigused) ja käitatakse enne OpenAI-stiilis `limit` / `after` lehitsemist:
 
 ```bash
 GET /v1/models?capability=vision&capability=tool_calling   # every listed capability must be true
@@ -537,7 +545,7 @@ Tundmatu väärtus või `min_context`, mis ei ole mittenegatiivne täisarv (näi
 
 ### Mudelite nimekiri (`POST /v1/models/query`)
 
-`POST /v1/models/query` tagastab lühikese deterministliku loendi samast kataloogist, millel on sama autentimine ja nähtavus võtme kohta nagu `GET /v1/models`:
+`POST /v1/models/query` tagastab lühikese, deterministliku loendi samast kataloogist, millel on sama autentimine ja nähtavus võtme kohta nagu `GET /v1/models`:
 
 ```bash
 POST /v1/models/query
@@ -569,6 +577,14 @@ no-think/<provider>/<model>
 Selle ID valimine (nt Claude koodi konfiguratsioonis, mis alati lisab `thinking` ploki) lahendab tagasi tegeliku `<provider>/<model>` mille `/v1/messages` -teel on — `thinking:{type:"disabled"}` maha surutud või `reasoning`/`reasoning_effort` väljad jäetakse `/v1/chat/completions` teele. Variant on loetletud ainult mõtlemist toetavate Claude-pere mudelite jaoks** ja** au `disabled` (seega nt ainult adaptiivsed mudelid, mis keelduvad `disabled` on välistatud). Operaatorid saavad variandi `ModelSpec.noThinkingAlias` kaudu iga mudeli puhul sisse või välja lülitada.
 
 ---
+
+### Reaalajas kataloogi vastavusseviimine
+
+Reaalajas avastamine registrimudelite lõpp-punkti ja ühendatud mudeli impordi vastuse kaudu võib sisaldada `discoveryReconciliation` (nt `GET /api/providers/{id}/models?refresh=true`): `providerModelCount`, `discoveredModelCount`, `excludedByPolicy` ja `unusableModelCount`. Loendused kirjeldavad reaalajas ülesvoolu tulemust enne armatuurlaua filtrite või imported/custom mudelite lisamist. Tühi reaalajas vastus võib siiski anda loenditest aru isegi siis, kui vahemällu salvestatud või sisseehitatud kataloog tagastatakse tagavarana. Cheaper Inference ja Inferbase teatavad oma teadaolevatest eeskirjade välistustest; teised registri parserid teatavad vaadeldud kogusummadest, ilma et oleks aimanud, miks rida oli kasutuskõlbmatu. Diagnostika jäetakse välja, kui parser ei suuda ülesvoolu loendust määrata või kui lehekülgede arvu piirang või korduv lehekülg peatab avastamise enne lõppu. Juba toodud mudelid tagastatakse endiselt.
+
+Operaatorid saavad reaalajas avastamise taotlusel taotleda `includeExcludedModelIds=true`. See nõuab halduse autentimist ja tagastab ainult diagnostikaks sobiva mudeli IDs, mitte pakkuja mandaate ega töötlemata vastuse. Kui tulemus ületab diagnostilise piiri, seab see ka `excludedModelIdsTruncated`. Vaikeavastus, mudeli sünkroonimine ja `excludeHidden=true` avastamine ei sisalda välistatud IDs.
+
+`GET /v1/models?includeGenerated=true` lisab `omniroute_generated: "effort_variant"` loodud arutluspüüdluste pseudonüümidele, mis on helistajale juba nähtavad. OpenAI-ga ühilduv vaikekataloog on muutumatu.
 
 ## Teenusepakkuja plugina manifest
 
@@ -743,7 +759,9 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 
 > **Pakkuja sõlmede järjestamine ümber:** `POST /v1/rerank` suunab ka OpenAI-ga ühilduvatesse pakkujasõlmedesse (oMLX, vLLM, Infinity, TEI taga lüüsi jne), mis on adresseeritud kui `<node-prefix>/<model>`. Tagasisilmussõlmed (`localhost`, `127.0.0.1`, `172.16.0.0/12`) on alati sobivad, samuti on sobivad hostinimed, mille operaator loetleb `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (nt Docker/Compose teenuse nimi, näiteks `http://reranker:8080/v1`; neid kutsutakse otse, mitte kunagi `HTTP(S)_PROXY` või ühenduse kinnitatud puhverserveri kaudu). Mis tahes muu hosti — LAN kasti või Tailscale peer — sõlmed on sobilikud ainult siis, kui operaator lubab `RERANK_REMOTE_PROVIDER_NODES` funktsiooni lipu** ja** sõlme baas URL edastab pakkuja väljamineva URL poliitika (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Mälumootori ümberpaigutamise samm kutsub seda marsruuti tagasi silmuse kaudu, nii et sama reegel reguleerib `rerankProviderModel` mäluseadetes.
 >
-> **Kohaliku serveri kujud:** sõlme kutsutakse `<base>/v1/rerank` ja 404 puhul `<base>/rerank` (lõpmatus, TEI). Ülesvoolu keha kannab nii Cohere/OpenAI õigekirja (`documents`, `return_documents`) kui ka TEI õigekirja (`texts`, `return_text`) ja ülesvoolu vastus normaliseeritakse Cohere ümbriku järgi: TEI paljas `[{index, score, text}]` `{results: [{index, relevance_score, document?}]}` `{results: [{index, score}]}` alates õhukesest kliendi lüüsist ja tagasi Vozqn-stiilist `{data: [...]}`, sorteeritud skoori järgi ja piiriks on `top_n`.
+> **Kohaliku serveri kujud:** sõlme kutsutakse `<base>/v1/rerank` ja 404 puhul `<base>/rerank` (lõpmatus, TEI). Baast URL, mille tee juba lõpeb `/rerank` või `/reranks` nimetatakse — lisades sinna `/v1/rerank` tekitaks kahekordse tee (`…/v1/reranks/v1/rerank`), mis on 404s. Ülesvoolu keha kannab nii Cohere/OpenAI õigekirja (`documents`, `return_documents`) kui ka TEI õigekirja (`texts`, `return_text`) ja ülesvoolu vastus normaliseeritakse Cohere ümbriku järgi: TEI paljas `[{index, score, text}]`, `{results: [{index, score}]}` alates õhukesest kliendi lüüsist ja tagasi Vozqt-stiilist `{data: [...]}` `{results: [{index, relevance_score, document?}]}` sorteeritud skoori järgi ja piiriks `top_n`.
+
+<!-- -->
 
 > **Pakkuja-sõlme avastamine:** OpenAI-ga ühilduva pakkuja sõlme mudelid kuvatakse `GET /v1/models` sõlme eesliite all. Read, mis ei kanna lõpp-punkti metaandmeid (tüüpiline kohalike `/v1/models` -loendite jaoks), pärivad sõlme `apiType`, nii et `embeddings` -sõlme mudelid on `type: "embedding"` ja `rerank` -sõlme mudelid `type: "rerank"` selle asemel, et vestlust vaikimisi kasutada; sünkroonitud või käsitsi lisatud rea selgesõnaline `supportedEndpoints` on endiselt ülimuslik.
 
@@ -751,7 +769,7 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 
 Otsustusmudelid vastavad teksti genereerimise asemel trükitud küsimustele kalibreeritud tõenäosustega. Need ei ole kunagi vestlusmudelid ja kahte juhtmevormingut ei tõlgita kunagi üksteiseks:
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter otsused, Cloudflare Workers AI, kohalik Ollama, Nace, Liquid AI, LunaRoute). Nace teenindab `nace/drex-max-v1.2` ja `nace/drex-max-finance`. Vedelad AI otsustusmudelid kasutavad eesliidet `liquid/` (näiteks `liquid/d1.2`) ja LunaRoute teenindab `lunaroute/clef-flash` ja `lunaroute/djev` (toimib ka `lr/` ). Igaüks neist kasutab oma ühenduse klahvi API.
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter otsused, Cloudflare Workers AI, kohalik Ollama, Nace, Liquid AI, LunaRoute, EU-Jev, AI SENSE, kohalik Laya). Nace teenindab `nace/drex-max-v1.2` ja `nace/drex-max-finance`. Vedelad AI otsustusmudelid kasutavad `liquid/` eesliidet (näiteks `liquid/d1.2`) ja LunaRoute teenindab `lunaroute/clef-flash` ja `lunaroute/djev` (`lr/` töötab ka). EU-Jev teenindab `eu-jev/eu-jeff-latest`, AI SENSE `aisenseapi/clef`, `aisenseapi/nimble` ja `aisenseapi/tev1` ning Laya server `laya/english`, `laya/multilingual` ja `laya/typed-decisions`. Igaüks neist kasutab oma ühenduse klahvi API ; AI SENSE ja Laya töötavad ka ilma võtmeta.
 - `POST /v1/decisions` — algne OpenAI Otsused `{ model, input, questions: [...] }`, teenindab `openai` ühendus. Mudel on `openai/gpt-6-luna` (töötab ka paljas `gpt-6-luna` ). Vastused tulevad tagasi küsitavas järjekorras, puutumata.
 - `GET /v1/systemone/models` — üks mõlemat tüüpi kataloog; iga rida nimetab oma `api_format` (`systemone` või `decisions`). `limit` / `after` lehele lõplik nimekiri. `X-OmniRoute-Catalog-Status` päises on `complete`, `partial` või `unavailable` (503).
 
@@ -800,7 +818,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Kui pakkuja eesliide puudub, lisatakse see automaatselt. Sobimatud mudelid tagastavad `400`.
+Pakkuja eesliide lisatakse automaatselt, kui see puudub. Sobimatud mudelid tagastavad `400`.
 
 ---
 
@@ -922,33 +940,25 @@ Kulude arvestus on ühtne register `costPerQuery`, välja arvatud Exa puhul, mis
 
 ---
 
-## Veebihanke API
+## Veeb toomine API
 
-Ekstraheerige URL-i sisu seadistatud veebihanke pakkuja kaudu (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
+Sisu väljavõte URL konfigureeritud veebitoote pakkuja kaudu (Firecrawl, Jina Reader, Tavily Extract, TinyFish Fetch, AnySearch, Context7, Nimble Extract, Parallel Extract, Keenable Fetch, DeepSeek Fetch, AI/ML API, Outcrawl Scrapec, fastCRW Scrapec).
 
-Parallel Extract (`parallel-search`, sama API-võti mis Parallel Search) tagastab ainult Markdowni — mis tahes muu `format` annab tulemuseks `400` — ning piirab sisu 100 000 märgini. Kui sihtlehte ennast ei saa ekstraheerida, teatab ülesvoolu teenus sellest HTTP 200 vastuses;
-OmniRoute edastab selle fikseeritud sõnumiga `422`.
+Parallel Extract (`parallel-search`, sama API klahv nagu Parallel Search) tagastab ainult Markdowni — mis tahes muu `format` on `400` — ja sisu on 100 000 tähemärgiga. Kui sihtlehte ennast ei saa ekstraktida, teatab ülesvoolu leht sellest HTTP 200-s; OmniRoute näitab selle fikseeritud sõnumiga `422` na.
 
-Keenable Fetch (`keenable-search`) tagastab samuti ainult Markdowni (mis tahes muu `format` annab tulemuseks `400`) ning piirab sisu 100 000 märgini. See töötab ilma võtmeta: sõnaselge `provider: "keenable-search"` päring ilma ühenduseta kasutab Keenable'i võtmeta lõpp-punkti
-(iga IP-aadressi kohta kehtivad päringupiirangud). Seadistatud võti eemaldab ainult need piirangud; automaatne valik kasutab Keenable'i ainult siis, kui võti on seadistatud.
+Keenable Fetch (`keenable-search`) tagastab ka ainult Markdowni (mis tahes muu `format` on `400`) ja piirab sisu 100 000 tähemärgiga. See töötab ilma võtmeta: ühenduseta selgesõnaline `provider: "keenable-search"` päring kasutab Keenable'i võtmeta lõpp-punkti (IP-põhised kiiruspiirangud). Konfigureeritud võti tõstab ainult neid piire; automaatne valimine kasutab funktsiooni Keenable ainult siis, kui võti on konfigureeritud.
 
-| Meetod | Tee             | Kirjeldus                                                               |
-| ------ | --------------- | ----------------------------------------------------------------------- |
-| POST   | `/v1/web/fetch` | URL-i hankimine/kaapimine — keha valideeritakse `v1WebFetchSchema` abil |
+Epochal Fetch (`epochal-search`, sama API klahv nagu Epochal Search) tagastab ainult Markdowni (kõik muud `format` on `400`) ja piirab sisu OmniRoute 100 000-märgilise toomise piiri juures (ülesvoolu võimaldab `max_characters` kuni 1 000 000). See saadab `Cache-Control: max-age=0, stale-if-error=0`, nii et see nõuab värsket reaalajas lugemist ilma aegunud vahemälu tagavarata; ebaõnnestunud reaalajas lugemine tuleb tagasi kui `status: "error"` (arveldamata ülesvoolu) ja kaardistab `502`. See teatab lõpliku URL pärast ümbersuunamisi (`final_url`, kinnitatud kui HTTP(S)) kui `url`. Automaatse valiku korral kuuluvad `402` ja `429` (ja kontotaseme `403` tüübid `spend_limit_reached`/`organization_suspended`, mis on ümber vastendatud tüübiks `402`) järgmisele toomise pakkujale; selgesõnalised `provider` -päringud ei lange kunagi basseini tagasi ja URL -plokid (`403 url_not_allowed`) mitte. Epochal Search maksab $5/1k kuni 10 tulemust pluss $1/1k iga tagastatud tulemuse kohta, mis ületab 10 (`includedResults: 10`, `extraResultCost: 0.001`, `maxMaxResults: 20`, `defaultMaxResults: 5`).
 
-**Autentimine:** Bearer API-võti (`extractApiKey` + `isValidApiKey`). Poliitikat rakendatakse `enforceApiKeyPolicy` abil.
+| meetod | Tee             | Kirjeldus                                           |
+| ------ | --------------- | --------------------------------------------------- |
+| POST   | `/v1/web/fetch` | Fetch/scrape URL — keha kinnitas `v1WebFetchSchema` |
 
-Nimega kombinatsioonid kasutavad ülaltoodud [`model`-i marsruutimislepingut](#named-searchfetch-combinations), säilitades hankimisele omased suvandid ja vastused.
+**Auth:** Kandja API võti (`extractApiKey` + `isValidApiKey`). Eeskirjad jõustatakse `enforceApiKeyPolicy` kaudu.
 
-**Kvooditeadlik varuvariant (#8297):** kui ei ole määratud `provider` ega `model`, läbitakse kogum
-(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search` → `keenable-search`) kindlas
-prioriteedijärjekorras (täitmise põhjal) — päringupiiranguga, kuid seadistatud pakkuja jäetakse vahele,
-selle asemel et päring enneaegselt lõpetada, ning uuesti proovitav/kvoodiga seotud ülesvoolu tõrge
-(HTTP 429 alati; 402/403 Firecrawl/Tavily/TinyFishi kvooditüüpi tasuta tasemete puhul —
-mitte Jina Readeri puhul ega kunagi lihtsa vale päringu 400 korral) liigub päringu ajal edasi
-järgmise proovimata autentitud pakkujani. Kui kõik kogumis olevad pakkujad on ammendunud, tagastab lõpp-punkt varasema üldise `400` asemel ühe `429` vastuse (päisega `Retry-After`). Kui taotletakse sõnaselgelt `provider`-it, **vaikset varuvarianti ei ole** — päringupiiranguga või tõrkuv sõnaselge pakkuja edastab oma tõrke (`429`, kui päringute arv on piiratud, vastasel juhul ülesvoolu teenuse olek).
+Nimega kombinatsioonid kasutavad ülaltoodud [`model` marsruutimislepingut](#named-searchfetch-combinations), säilitades toomise spetsiifilised valikud ja vastused.
+
+**Kvooditeadlik varu (#8297):** kui ei `provider` ega `model` ei ole antud, siis kogum (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `anysearch-search` → `nimble-search` → `parallel-search` → `keenable-search` `deepseek-search` → `outcrawl` `fastcrw` → kui qz vastamine ja `aimlapi` ; nimetab neid) juhitakse fikseeritud prioriteedijärjekorras ( `context7` enne) — piiranguga, kuid konfigureeritud pakkuja jäetakse päringu lühistamise asemel vahele ja retryable/quota ülesvoolu tõrge (HTTP → alati; 402/403 Firecrawl/Tavily/TinyFish kvoodi stiilis tasuta astmete jaoks ja mitte kunagi 40 jaoks halbade tasandite jaoks — ) langeb taotluse ajal järgmisele proovimata mandaadiga pakkujale. Kui kõik basseinis olevad pakkujad on ammendatud, tagastab lõpp-punkt ühe `429` (koos `Retry-After` päisega) eelmise üldise `400` asemel. Kui küsitakse selgesõnalist `provider`, on see olemas** ei** vaikne varu — kiirusega piiratud või ebaõnnestunud selgesõnaline pakkuja toob esile oma vea (`429`, kui kiirus on piiratud, vastasel korral ülesvoolu olek).
 
 ---
 
@@ -1260,18 +1270,18 @@ Haldusmarsruudid (`/api/*` va avalik auth/login) on** mitte** volitatud tavalist
 
 ### Pakkuja juhtimine
 
-| Lõpp-punkt                              | meetod                    | Kirjeldus                                                                                                                                                               |
-| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Loetlege / looge pakkujad                                                                                                                                               |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Halda teenusepakkujat                                                                                                                                                   |
-| `/api/providers/[id]/test`              | POST                      | Testige teenusepakkuja ühendust                                                                                                                                         |
-| `/api/providers/[id]/models`            | GET                       | Loetlege pakkuja mudelid                                                                                                                                                |
-| `/api/providers/validate`               | POST                      | Kinnitage pakkuja konfiguratsioon                                                                                                                                       |
-| `/api/providers/bulk`                   | POST                      | Zqa-klahvide hulgilisamine API ONE pakkuja jaoks                                                                                                                        |
-| `/api/providers/import`                 | POST                      | Importige heterogeenne pakkuja LIST sõelutud CSV/JSON failist (#6836); osalise ebaõnnestumise tulemused rea kohta                                                       |
-| `/api/provider-nodes*`                  | Erinevad                  | Pakkuja sõlmede haldus                                                                                                                                                  |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Kohandatud mudelid ja mudelipõhised alistamised (lisa, värskenda, hide/show, kustuta)                                                                                   |
-| `/api/provider-models/validate-and-add` | POST                      | Halduse poolt autentitud, valikuline range ühenduse valideerimine ja aatomi kohandatud mudeli registreerimine; vt [Mudeli valideerimine](../guides/MODEL-VALIDATION.md) |
+| Lõpp-punkt                              | meetod                    | Kirjeldus                                                                                                                                                                 |
+| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Loetlege / looge pakkujad                                                                                                                                                 |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Halda teenusepakkujat                                                                                                                                                     |
+| `/api/providers/[id]/test`              | POST                      | Testige teenusepakkuja ühendust                                                                                                                                           |
+| `/api/providers/[id]/models`            | GET                       | Loetlege pakkuja mudelid                                                                                                                                                  |
+| `/api/providers/validate`               | POST                      | Kinnitage pakkuja konfiguratsioon                                                                                                                                         |
+| `/api/providers/bulk`                   | POST                      | Zqa-klahvide hulgilisamine API ONE pakkuja jaoks                                                                                                                          |
+| `/api/providers/import`                 | POST                      | Importige heterogeenne pakkuja LIST sõelutud CSV/JSON failist (#6836); osalise ebaõnnestumise tulemused rea kohta                                                         |
+| `/api/provider-nodes*`                  | Erinevad                  | Pakkuja sõlmede haldus                                                                                                                                                    |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Kohandatud mudelid ja mudelipõhised alistamised (lisa, värskenda, hide/show, kustuta)                                                                                     |
+| `/api/provider-models/validate-and-add` | POST                      | Juhtimise poolt autentitud, valikuline range ühenduse valideerimine ja aatomi kohandatud mudeli registreerimine; vt [Mudeli valideerimine](../guides/MODEL-VALIDATION.md) |
 
 Google AI Studio (`gemini`) puhul muudab käsitsi kohandatud mudeli nimi vastava mudeli kuvatavat silti `GET /v1/models` ainult siis, kui aktiivne avastuskataloog seda juba reklaamib. Sildi lisamine ei avalda puuduvat mudelit ega muuda selle saadaolevaid lõpp-punkte ega lubade piiranguid.
 
@@ -1279,9 +1289,9 @@ synced/imported mudelite puhul aktsepteerib `PUT /api/provider-models` `provider
 
 Ühilduvas pakkuja sõlmes salvestavad kirjutamisteed (`POST`, `PUT`, `PATCH`, `DELETE` ja `/api/provider-models/validate-and-add`) mudeli ID tühja ülesvoolu ID-na: eesliitega loendist kleebitud ID-l on sõlme enda eesliite esimene virn ahendatud ja vastused kordavad salvestatud ID-d. Kanooniliste pakkujate kaldkriipsuga ID-d (nt `nvidia/nemotron-…`) salvestatakse sõna-sõnalt. `/v1/models` ei väljasta kunagi virnastatud `<prefix>/<prefix>/<model>` ID-d.
 
-Kohandatud vestluse lõpuleviimise sõlmed kohandavad ülesvoolu taustaprogrammiga selgesõnalistest põhjendustest loobumisi. Edukas ühenduse test valib automaatselt vestlusmalli juhtelemendid iga täpse mudeli ID jaoks, mille `/models` kirje tõestab äratuntud `owned_by` väärtust: `vllm`, `sglang` või `llamacpp`. Läbipaistvad OpenAI-ga ühilduvad ümbrised võivad säilitada mudeli algse kirje pesastatud `openai` objektis; tuvastamine järgib kuni kolme sellist ümbrikut. Puuduva, tundmatu või vastuolulise omandiõigusega mudelid järgivad tavalist OpenAI käitumist. Tuvastamine kasutab olemasolevat kataloogipäringut uuesti, lõpetamismärke ei genereeri ja ühenduse lõpp-punkti muutumisel tühistatakse.
+Kohandatud vestluse lõpuleviimise sõlmed kohandavad ülesvoolu taustaprogrammiga selgesõnalistest põhjendustest loobumisi. Edukas ühenduse test valib automaatselt vestlusmalli juhtelemendid iga täpse mudeli ID jaoks, mille `/models` kirje tõestab äratuntud `owned_by` väärtust: `vllm`, `sglang` või `llamacpp`. Läbipaistvad OpenAI-ga ühilduvad ümbrised võivad säilitada mudeli algse kirje pesastatud `openai` objektis; tuvastamine järgib kuni kolme sellist ümbrikut. Puuduva, tundmatu või vastuolulise omandiõigusega mudelid säilitavad tavapärase OpenAI käitumise. Tuvastamine kasutab olemasolevat kataloogipäringut uuesti, lõpetamismärke ei genereeri ja ühenduse lõpp-punkti muutumisel tühistatakse.
 
-Sellise taustasüsteemi käitumise kinnitamiseks, mis neid metaandmeid ei avalda, kasutage olemasolevat osalise pakkuja värskendust API:
+Sellise taustaprogrammi käitumise kinnitamiseks, mis neid metaandmeid ei avalda, kasutage olemasolevat osalise pakkuja värskendust API:
 
 ```json
 {
@@ -1291,9 +1301,9 @@ Sellise taustasüsteemi käitumise kinnitamiseks, mis neid metaandmeid ei avalda
 }
 ```
 
-Saada see keha `PUT /api/providers/<connection-id>`. Selle ühenduse korral saadetakse `none` selgesõnaline arutluskäik kui `chat_template_kwargs.thinking=false` ja `chat_template_kwargs.enable_thinking=false`. Eksplitsiitsed natiivsed malliväärtused jäävad autoriteetseks, välja arvatud juhul, kui serveripoolne arutlusreegel sunnib pingutama. Säte kehtib ainult siis, kui kohandatud OpenAI-ga ühilduv ühendus saadab vestluse lõpuleviimise sisu; Vastusepäringud ja tavalised pakkujad hoiavad oma päringu vormi. Seadke `reasoningControl` väärtusele `openai`, et sundida tavalist OpenAI `reasoning_effort` läbipääsu, või jätke it/set välja väärtusele `null`, et kasutada automaatset tuvastamist.
+Saada see keha `PUT /api/providers/<connection-id>`. Selle ühenduse korral saadetakse `none` selgesõnaline arutluskäik kui `chat_template_kwargs.thinking=false` ja `chat_template_kwargs.enable_thinking=false`. Eksplitsiitsed natiivsed malliväärtused jäävad autoriteetseks, välja arvatud juhul, kui serveripoolne arutlusreegel sunnib pingutama. Säte kehtib ainult siis, kui kohandatud OpenAI-ga ühilduv ühendus saadab vestluse lõpuleviimise sisu; Vastusepäringud ja tavalised pakkujad hoiavad oma päringu vormi. Seadke `reasoningControl` väärtusele `openai`, et sundida tavalist OpenAI `reasoning_effort` läbipääsu, või jätke it/set välja väärtuseks `null`, et kasutada automaatset tuvastamist.
 
-Claude Code automaatrežiimi klassifikaator nõuab vaikepõhise mõtlemise keelamist, kui need ei sisalda selgesõnalisi arutlusseadiseid. Tuvastamine kasutab Claude-vormingus päringutes klassifikaatori süsteemimarkerit, mitte mudelinimesid ega lõpetamispiiranguid. Selged kehajuhtelemendid, toetatud effort/thinking päised, marsruutimise reeglid ja lahendatud mudelitöö säilitavad oma olemasoleva prioriteedi. Mõlemad klassifikaatori etapid säilitavad oma viibad, lõpetamispiirangud, stoppjärjestused ja tegelikud ülesvoolu loaotsused; teine etapp võib siiski esitada oma soovitud nähtava arutluskäigu tavalise tekstina.
+Claude Code automaatrežiimi klassifikaator nõuab vaikepõhise mõtlemise keelamist, kui need ei sisalda selgesõnalisi arutluselemente. Tuvastamine kasutab Claude-vormingus päringutes klassifikaatori süsteemimarkerit, mitte mudelinimesid ega lõpetamispiiranguid. Selgesõnalised kehajuhtelemendid, toetatud effort/thinking päised, marsruutimisreeglid ja lahendatud mudelitöö säilitavad oma olemasoleva prioriteedi. Mõlemad klassifikaatori etapid säilitavad oma viibad, lõpetamispiirangud, stoppjärjestused ja tegelikud ülesvoolu loaotsused; teine etapp võib siiski esitada oma soovitud nähtava arutluskäigu tavalise tekstina.
 
 ### OAuth Voolud
 
@@ -1303,14 +1313,14 @@ Claude Code automaatrežiimi klassifikaator nõuab vaikepõhise mõtlemise keela
 
 ### Marsruutimine ja konfigureerimine
 
-| Lõpp-punkt            | meetod   | Kirjeldus                              |
-| --------------------- | -------- | -------------------------------------- |
-| `/api/models`         | GET/PUT  | Mudelite loendi / varjunime värskendus |
-| `/api/models/alias`   | GET/POST | Mudelinimed                            |
-| `/api/models/catalog` | GET      | Kõik mudelid pakkuja + tüübi järgi     |
-| `/api/combos*`        | Erinevad | Kombineeritud juhtimine                |
-| `/api/keys*`          | Erinevad | API võtmehaldus                        |
-| `/api/pricing`        | GET      | Mudeli hinnakujundus                   |
+| Lõpp-punkt            | meetod         | Kirjeldus                              |
+| --------------------- | -------------- | -------------------------------------- |
+| `/api/models`         | GET/PUT        | Mudelite loendi / varjunime värskendus |
+| `/api/models/alias`   | GET/PUT/DELETE | Mudelinimed                            |
+| `/api/models/catalog` | GET            | Kõik mudelid pakkuja + tüübi järgi     |
+| `/api/combos*`        | Erinevad       | Kombineeritud juhtimine                |
+| `/api/keys*`          | Erinevad       | API võtmehaldus                        |
+| `/api/pricing`        | GET            | Mudeli hinnakujundus                   |
 
 #### Mudel piirab päritolu
 
@@ -1345,37 +1355,37 @@ Rakendamine: `getResolvedModelCapabilitiesWithLimitSources()` `src/lib/modelCapa
 
 `PATCH /api/keys/{id}` värskendab olemasoleva võtme õigusi. Nagu iga `/api/keys*` marsruut, vajab see haldusvolitust (vt [Halduse autentimine](../guides/MANAGEMENT-AUTH.md) ), mitte järeldusvõtit. Saatke ainult need väljad, mida soovite muuta; taotlus, milles ükski neist pole, lükatakse `No valid fields to update`-ga tagasi. Aktsepteeritud väljad on defineeritud `updateKeyPermissionsSchema` -ga `src/shared/validation/schemas/keys.ts`.
 
-| Väli                                        | Tüüp                                                                    | Märkmed                                                                                                                                                                                                                                                       |
-| ------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | string, 1-200 tähemärki                                                 |                                                                                                                                                                                                                                                               |
-| `isActive`                                  | tõeväärtus                                                              |                                                                                                                                                                                                                                                               |
-| `isBanned`                                  | tõeväärtus                                                              |                                                                                                                                                                                                                                                               |
-| `expiresAt`                                 | ISO 8601 datetime või `null`                                            | `null` kustutab aegumise                                                                                                                                                                                                                                      |
-| `modelAccessMode`                           | `all` \| `restricted`                                                   | `allowedModels` peab olema tühi, kui režiim on `all`                                                                                                                                                                                                          |
-| `allowedModels`, `blockedModels`            | stringide massiiv, kuni 1000                                            |                                                                                                                                                                                                                                                               |
-| `allowedCombos`                             | stringide massiiv, kuni 500                                             | Väravad, mille kombinatsioonid võti võib kutsuda; otseseid mudeleid juhib `modelAccessMode` / `allowedModels`. Väljaspool vestluse lõpp-punkte ei vabasta mudelist kombineeritud vastendamine mudelit `allowedModels`                                         |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                   | `allowedConnections` ei tohi olla tühi, kui `restricted` ja tühi, kui `all`                                                                                                                                                                                   |
-| `allowedConnections`                        | UUIDs massiiv, kuni 100                                                 |                                                                                                                                                                                                                                                               |
-| `allowAutoCombos`                           | tõeväärtus                                                              | `false` lükkab selle võtmega `auto/*` mudelite taotlused tagasi; võtmed, mis seda kunagi ei määra, on lubatud                                                                                                                                                 |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                           | Mida `GET /v1/models` selle võtme jaoks loeb (ainult kombinatsioonid, ainult mudelid või mõlemad); see ei muuda seda, mida võti võib kutsuda                                                                                                                  |
-| `forcedModel`                               | string kuni 300 tähemärki või `null`                                    | Suunab vestlustaotlused sellele model/combo-le `X-Route-Model` ja `body.model` kaudu; võtmepiirangud kehtivad endiselt                                                                                                                                        |
-| `noLog`, `autoResolve`                      | tõeväärtus                                                              |                                                                                                                                                                                                                                                               |
-| `throttleDelayMs`                           | täisarv, 0-300 000                                                      |                                                                                                                                                                                                                                                               |
-| `maxSessions`                               | täisarv, 0–10 000                                                       |                                                                                                                                                                                                                                                               |
-| `rateLimits`                                | `{ limit, window }` (positiivsed täisarvud, kuni 50) või `null` massiiv | `null` puhastab piirid                                                                                                                                                                                                                                        |
-| `accessSchedule`                            | ajakava objekt või `null`                                               | `null` puhastab ajakava                                                                                                                                                                                                                                       |
-| `scopes`                                    | stringide massiiv, kuni 32                                              |                                                                                                                                                                                                                                                               |
-| `allowedEndpoints`                          | stringide massiiv, kuni 20                                              |                                                                                                                                                                                                                                                               |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                      |                                                                                                                                                                                                                                                               |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                    | Vaadake [jaotist Vahemälu ümbersõit võtme kohta](#per-key-cache-bypass)                                                                                                                                                                                       |
-| `compressionEnabled`                        | tõeväärtus                                                              |                                                                                                                                                                                                                                                               |
-| `codexServiceMode`                          | üks Codex teenindusrežiimidest                                          |                                                                                                                                                                                                                                                               |
-| `disableNonPublicModels`                    | tõeväärtus                                                              |                                                                                                                                                                                                                                                               |
-| `allowUsageCommand`                         | tõeväärtus                                                              |                                                                                                                                                                                                                                                               |
-| `usageLimitEnabled`                         | tõeväärtus                                                              |                                                                                                                                                                                                                                                               |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 või `null`                                                  |                                                                                                                                                                                                                                                               |
-| `fiveHourUsageLimitUsd`                     | number >= 0 või `null`                                                  | Jooksev 5-tunnine USD eelarve, mida jõustatakse nagu päeva- ja nädalapiirangud (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` on siis, kui akna vanim kulu vananeb, mistõttu võib võti, mis ületab selle limiidi, endiselt blokeeritud. |
-| `chaosModeEnabled`                          | tõeväärtus                                                              |                                                                                                                                                                                                                                                               |
+| Väli                                        | Tüüp                                                                    | Märkmed                                                                                                                                                                                                                                                          |
+| ------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | string, 1-200 tähemärki                                                 |                                                                                                                                                                                                                                                                  |
+| `isActive`                                  | tõeväärtus                                                              |                                                                                                                                                                                                                                                                  |
+| `isBanned`                                  | tõeväärtus                                                              |                                                                                                                                                                                                                                                                  |
+| `expiresAt`                                 | ISO 8601 datetime või `null`                                            | `null` kustutab aegumise                                                                                                                                                                                                                                         |
+| `modelAccessMode`                           | `all` \| `restricted`                                                   | `allowedModels` peab olema tühi, kui režiim on `all`                                                                                                                                                                                                             |
+| `allowedModels`, `blockedModels`            | stringide massiiv, kuni 1000                                            |                                                                                                                                                                                                                                                                  |
+| `allowedCombos`                             | stringide massiiv, kuni 500                                             | Väravad, mille kombinatsioonid võti võib kutsuda; otseseid mudeleid juhib `modelAccessMode` / `allowedModels`. Väljaspool vestluse lõpp-punkte ei vabasta mudelist kombineeritud vastendamine mudelit `allowedModels`                                            |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                   | `allowedConnections` ei tohi olla tühi, kui `restricted` ja tühi, kui `all`                                                                                                                                                                                      |
+| `allowedConnections`                        | UUIDs massiiv, kuni 100                                                 |                                                                                                                                                                                                                                                                  |
+| `allowAutoCombos`                           | tõeväärtus                                                              | `false` lükkab selle võtmega `auto/*` mudelite taotlused tagasi; võtmed, mis seda kunagi ei määra, on lubatud                                                                                                                                                    |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                           | Mida `GET /v1/models` selle võtme jaoks loeb (ainult kombinatsioonid, ainult mudelid või mõlemad); see ei muuda seda, mida võti võib kutsuda                                                                                                                     |
+| `forcedModel`                               | string kuni 300 tähemärki või `null`                                    | Suunab vestlustaotlused sellele model/combo-le `X-Route-Model` ja `body.model` kaudu; võtmepiirangud kehtivad endiselt                                                                                                                                           |
+| `noLog`, `autoResolve`                      | tõeväärtus                                                              |                                                                                                                                                                                                                                                                  |
+| `throttleDelayMs`                           | täisarv, 0–300 000                                                      |                                                                                                                                                                                                                                                                  |
+| `maxSessions`                               | täisarv, 0–10 000                                                       |                                                                                                                                                                                                                                                                  |
+| `rateLimits`                                | `{ limit, window }` (positiivsed täisarvud, kuni 50) või `null` massiiv | `null` puhastab piirid                                                                                                                                                                                                                                           |
+| `accessSchedule`                            | ajakava objekt või `null`                                               | `null` puhastab ajakava                                                                                                                                                                                                                                          |
+| `scopes`                                    | stringide massiiv, kuni 32                                              |                                                                                                                                                                                                                                                                  |
+| `allowedEndpoints`                          | stringide massiiv, kuni 20                                              |                                                                                                                                                                                                                                                                  |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                      |                                                                                                                                                                                                                                                                  |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                    | Vaadake [jaotist Vahemälu ümbersõit võtme kohta](#per-key-cache-bypass)                                                                                                                                                                                          |
+| `compressionEnabled`                        | tõeväärtus                                                              |                                                                                                                                                                                                                                                                  |
+| `codexServiceMode`                          | üks Codex teenindusrežiimidest                                          |                                                                                                                                                                                                                                                                  |
+| `disableNonPublicModels`                    | tõeväärtus                                                              |                                                                                                                                                                                                                                                                  |
+| `allowUsageCommand`                         | tõeväärtus                                                              |                                                                                                                                                                                                                                                                  |
+| `usageLimitEnabled`                         | tõeväärtus                                                              |                                                                                                                                                                                                                                                                  |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 või `null`                                                  |                                                                                                                                                                                                                                                                  |
+| `fiveHourUsageLimitUsd`                     | number >= 0 või `null`                                                  | Jooksev 5-tunnine USD eelarve, mida jõustatakse nagu päeva- ja nädalapiirangud (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` on siis, kui vanim aknas kulutatud summa aegub, mistõttu võib võti, mis ületab limiidi, endiselt blokeerida. |
+| `chaosModeEnabled`                          | tõeväärtus                                                              |                                                                                                                                                                                                                                                                  |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1440,7 +1450,7 @@ GET päring: nõutav `handle`; valikuline `variant` (`preview`, `standard`, `det
 
 | Lõpp-punkt                  | meetod | Kirjeldus                                                                          |
 | --------------------------- | ------ | ---------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | Saadaolevate varukoopiate loend                                                    |
+| `/api/db-backups`           | GET    | Loetlege saadaolevad varukoopiad                                                   |
 | `/api/db-backups`           | PUT    | Looge käsitsi varukoopia                                                           |
 | `/api/db-backups`           | POST   | Taastamine konkreetsest varukoopiast                                               |
 | `/api/db-backups`           | PATCH  | Varukoopiate säilitamise seadete salvestamine (ainult operaatorile)                |
@@ -1449,11 +1459,11 @@ GET päring: nõutav `handle`; valikuline `variant` (`preview`, `standard`, `det
 | `/api/db-backups/import`    | POST   | Laadige andmebaasi asendamiseks üles .sqlite-fail (ainult `?dryRun=true` kinnitab) |
 | `/api/db-backups/exportAll` | GET    | Laadige alla täielik varukoopia .tar.gz arhiivina                                  |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` ja `/api/settings/export-json` jagavad välja kõik salvestatud mandaadid, nii et nende jaoks on vaja armatuurlaua seanssi või kohalikku CLI (või sisselogimine on keelatud). mis tahes ulatusega API võtmed ja `oma_` juurdepääsumärgid saavad `403`. Taastamistel on sama piir: `POST /api/db-backups/import` (kaasa arvatud `dryRun=true` ), `POST /api/db-backups` (taastamine ID järgi) ja `POST /api/settings/import-json` asendavad reaalajas andmebaasi või sätted, nii et masina mandaat saab ka sinna `403` ; `omniroute sync import` saadab kohaliku CLI mandaadi. Nii ka `DELETE /api/db-backups` (kärpige salvestatud varukoopiaid) ja `PATCH /api/db-backups` (säilitusseaded: püsivad väärtused juhivad automaatset pügamist pärast iga varukoopiat). Loetlemine (`GET`) ja käsitsi varukoopia loomine (`PUT`) säilitavad tavalise haldusautentimise.
+`/api/db-backups/export`, `/api/db-backups/exportAll` ja `/api/settings/export-json` jagavad välja kõik salvestatud mandaadid, nii et nende jaoks on vaja armatuurlaua seanssi või kohalikku CLI (või sisselogimine on keelatud). mis tahes ulatusega API võtmed ja `oma_` juurdepääsumärgid saavad `403`. Taastamistel on sama piir: `POST /api/db-backups/import` (kaasa arvatud `dryRun=true` ), `POST /api/db-backups` (taastamine ID järgi) ja `POST /api/settings/import-json` asendavad reaalajas andmebaasi või sätted, nii et masina mandaat saab ka sinna `403` ; `omniroute sync import` saadab kohaliku CLI mandaadi. Nii ka `DELETE /api/db-backups` (kärpige salvestatud varukoopiaid) ja `PATCH /api/db-backups` (säilitusseaded: püsivad väärtused juhivad automaatset pügamist pärast iga varukoopiat). Loetlemine (`GET`) ja käsitsi varukoopia loomine (`PUT`) säilitavad tavapärase haldusautentimise.
 
-Server valmistab ette ühe andmebaasi eksporti korraga. Kui `/api/db-backups/export` või `/api/db-backups/exportAll` jaoks valmistatakse ette koopiat, saab kummagi päring `429` koos `Retry-After: 60` ja kehaga `{ "error": "Another database export is already running" }`. Piirang lõpeb siis, kui fail on saatmiseks valmis, mitte allalaadimise lõppedes. `/api/settings/export-json` l sellist piirangut pole.
+Server valmistab ette ühe andmebaasi ekspordi korraga. Kui `/api/db-backups/export` või `/api/db-backups/exportAll` jaoks valmistatakse ette koopiat, saab kummagi päring `429` koos `Retry-After: 60` ja kehaga `{ "error": "Another database export is already running" }`. Limiit lõpeb siis, kui fail on saatmiseks valmis, mitte allalaadimise lõppedes. `/api/settings/export-json` l sellist piirangut pole.
 
-Üks erand "iga salvestatud mandaadist" on süsteemile kuuluva API -võtme (`source = "system"`) saladus: kaks andmebaasi allalaadimist asendavad selle mittesalajase markeriga ja sätted JSON eksport jätavad võtme välja. Allalaaditud faili taastamine jätab seetõttu süsteemivõtmed kasutuskõlbmatuks; serveri varukoopia taastamine ID (`POST /api/db-backups`) järgi jätab need alles.
+Üks erand "iga salvestatud mandaadist" on süsteemile kuuluva API -võtme (`source = "system"`) saladus: kaks andmebaasi allalaadimist asendavad selle mittesalajase markeriga ja sätted JSON eksport jätavad võtme välja. Allalaaditud faili taastamine jätab seetõttu süsteemivõtmed kasutuskõlbmatuks; serveri varukoopia taastamine id (`POST /api/db-backups`) järgi jätab need alles.
 
 ### Pilvesünkroonimine
 
@@ -1515,9 +1525,9 @@ GET vastus sisaldab `agents[]` (id, nimi, kahendkood, versioon, installitud, pro
 
 ### Eeskirjad
 
-| Lõpp-punkt      | meetod          | Kirjeldus                         |
-| --------------- | --------------- | --------------------------------- |
-| `/api/policies` | GET/POST/DELETE | Marsruutimise poliitika haldamine |
+| Lõpp-punkt      | meetod   | Kirjeldus                                                                                                                          |
+| --------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/policies` | GET/POST | Ebaõnnestunud katsete (GET) või luku avamise (POST `{action: "unlock", identifier}`) tõttu lukustatud identifikaatorite loetlemine |
 
 ### Vastavus
 
@@ -1600,7 +1610,7 @@ Kanalimudelit (`latest` = v3 kuni 4.0 GA, `next` = rc, `nightly` = `develop` jä
 
 ---
 
-## Audio transkriptsioon
+## Heli transkriptsioon
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1608,36 +1618,21 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transkribeerige helifaile mis tahes konfigureeritud STT-pakkuja abil. Esimene teeraja
-segment valib algse pakkuja (`openai/…`, `deepgram/…`). Lüüsid, mis
-ekspordivad teise tarnija mudelit, kasutavad kvalifitseeritud tunnust
-(`openrouter/deepgram/nova-3`).
+Transkribeerige helifaile mis tahes konfigureeritud STT pakkuja abil. Esimene teelõik valib kohaliku pakkuja (`openai/…`, `deepgram/…`). Lüüsid, mis reekspordivad teise hankija mudelit, kasutavad kvalifitseeritud ID-d (`openrouter/deepgram/nova-3`).
 
-Valige vahekaardil **Kõnest tekstiks** **Codex Transcribe (OAuth)** või saatke
-`model=cx/transcribe` (toimib ka `codex/transcribe`). OmniRoute kasutab olemasolevat
-Codex OAuth-ühendust ja saadab salvestise ChatGPT sisemisele transkriptsiooni
-lõpp-punktile.
+Valige**Codex Transkribeeri (OAuth)** aastal** Kõne tekstiks** vahekaarti või saatke `model=cx/transcribe` (töötab ka `codex/transcribe` ). OmniRoute kasutab uuesti olemasolevat Codex OAuth ühendust ja saadab salvestise ChatGPT sisemisse transkriptsiooni lõpp-punkti.
 
-> **Mitteametlik lõpp-punkt.** See ei ole dokumenteeritud OpenAI API. Heli saadetakse
-> OpenAI-le Codex OAuth-konto kaudu (ühenduses konfigureeritud puhverserveri kaudu) ning
-> lõpp-punkt võib ette teatamata muutuda või lakata töötamast. See on mudeli põhjal
-> lubatav: `cx/transcribe` ei valita kunagi automaatselt. Kasutage seda ainult heli puhul,
-> mille saatmiseks OpenAI-le on teil õigus.
+> **Mitteametlik lõpp-punkt.** See ei ole dokumenteeritud OpenAI API. Heli saadetakse OpenAI -sse Codex OAuth konto kaudu (ühenduse konfigureeritud puhverserveri kaudu) ja lõpp-punkt võib muutuda või töö lõpetada ilma ette teatamata. See on lubatud ainult mudeli järgi: `cx/transcribe` ei valita kunagi automaatselt. Kasutage seda ainult heli jaoks, mille saate OpenAI-le saata.
 
-See mudel aktsepteerib kuni 25 MiB ja 120 sekundi pikkust multipart-välja `file`. Valikuline
-`response_format` on `json` (vaikimisi, väljaga `text`) või `text`. Keelt,
-viipasid, ajatempleid ja subtiitrivorminguid ei toetata. FFmpeg teisendab heli
-kohapeal monoks 16 kHz PCM16 WAV-failiks. FFmpeg peab olema `PATH`-is: vaikimisi Dockeri
-tõmmis seda ei sisalda, seega looge tõmmis argumendiga `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Ilma FFmpegita nurjub päring olekuga 503.
+See mudel aktsepteerib mitmeosalist `file` kiirust kuni 25 MiB ja 120 sekundit. Valikuline `response_format` on `json` (vaikimisi, `text` väljaga) või `text`. Keelt, viipasid, ajatempleid ja subtiitrite vorminguid ei toetata. FFmpeg teisendab heli lokaalselt monoks 16 kHz PCM16 WAV. FFmpeg peab olema peal `PATH`: Docker vaikekujutis seda ei sisalda, seega ehita `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` abil. Ilma FFmpeg taotlus ebaõnnestub 503-ga.
 
-**Päring:**
+**Taotlus:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Vastus:**
@@ -1645,27 +1640,17 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Mudelite id-de näited:** `openai/whisper-1` (nõuab OpenAI võtit),
-`openrouter/deepgram/nova-3` (nõuab OpenRouteri võtit),
-`deepgram/nova-3` (nõuab algupärast DeepGrami võtit). Lihtne
-`deepgram/nova-3` päring **ei** kasuta OpenRouterit.
+**Mudeli ID-de näidised:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Eesliide valib pakkuja. Kui sellel pakkujal võtit pole, saadetakse taotlus esimesele ühendatud pakkujale, kes loetleb sama mudeli ja mida teie API võti ei blokeeri, seega läbib `deepgram/nova-3` OpenRouter kui võti on ainult OpenRouter. Kohandatud teenusepakkuja heli jääb selle teenusepakkuja juurde.
 
 **Toetatud vormingud:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** failirežiimis transkriptsioon Gemini Live'i
-WebSocketi kaudu (nõuab Gemini API võtit). Üleslaaditud fail teisendatakse `ffmpeg` abil
-16 kHz mono PCM-iks (see peab olema `PATH`-is, välja arvatud juhul, kui fail on juba
-16 kHz mono PCM WAV), voogedastatakse seanssi ja lõplik tekst tagastatakse kujul `{ "text": "..." }`.
-Valikulised vormiväljad `language` ja `prompt` edastatakse edasi. Piirangud: üle 25 MiB suurused
-üleslaadimised või üle 10 minuti pikkune dekodeeritud heli saavad vastuseks `413`; üle 60 sekundi
-kestev teisendus katkestatakse ja vastuseks saadetakse `504`. API-võti saadetakse ainult päises
-`x-goog-api-key`, mitte kunagi WebSocketi URL-is.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** kasutage koos `gpt-transcribe`-ga `json` vormingut. See võtab korduvad `languages[]` ja `keywords[]` vormiväljad; üksik `language` edastatakse kui `languages[]`. Ajatemplite `verbose_json`, `srt` või `vtt` jaoks kasutage `whisper-1`, mille OpenAI lülitub välja 2027-02-26 koos `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** failirežiimis transkriptsioon Gemini Live WebSocket kaudu (vaja on Gemini API võti). Üleslaadimine teisendatakse 16 kHz mono PCM koos `ffmpeg` (peab olema sisse lülitatud `PATH`, välja arvatud juhul, kui fail on juba 16 kHz mono PCM WAV), voogesitatakse seansi ja lõpetatud tekst tagastatakse kujul `{ "text": "..." }`. Valikulised `language` ja `prompt` vormiväljad edastatakse. Piirangud: üleslaadimine üle 25 MiB või dekodeeritud heli, mis on pikem kui 10 minutit, vastus `413`; konversioon, mis kestab kauem kui 60 sekundit, sureb ja vastab `504`. Klahv API saadetakse ainult `x-goog-api-key` päises, mitte kunagi WebSocket URL.
 
 ---
 
@@ -1766,6 +1751,8 @@ Content-Type: application/json
 ```
 
 > **Skeemi märkmed** (`setBudgetSchema`): `apiKeyId` on nõutav; vähemalt üks `dailyLimitUsd`, `weeklyLimitUsd` või `monthlyLimitUsd` peab olema suurem kui null. Valikulised väljad: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Pärand `{keyId, limit, period}` kujund tagastab `400 Bad Request`.
+
+<!-- -->
 
 > Iga nullist suurem limiit jõustatakse oma perioodi jooksul (päev, esmaspäevast algav nädal, kalendrikuu; UTC, nihutatud `resetTime` võrra). `resetInterval` valib perioodi, mille kohta kokkuvõte ja hoiatusaruanne esitatakse. Peal kehtib endiselt üks vanem reegel: kui `resetInterval` on `weekly` või `monthly` ja selle perioodi limiit on null, kontrollitakse `dailyLimitUsd` ka kogu perioodi kuludega. Tagasilükatud taotluse `Retry-After` on piirangu lähtestamine, mis keeldub sellest; kui mitu seda teevad, siis viimane.
 
@@ -1891,24 +1878,24 @@ curl -X POST http://localhost:20128/api/v1/agents/tasks \
 
 ---
 
-## Haldusproksid
+## Halduse puhverserverid
 
-Väljuvad HTTP(S)/SOCKS-puhverserverid, mida saab määrata pakkujatele, kontodele või globaalselt.
+Väljuvad HTTP(S)/SOCKS puhverserverid, mida saab määrata pakkujatele, kontodele või globaalselt.
 
-| Meetod | Tee                                          | Kirjeldus                                                                                                                                                      |
-| ------ | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/management/proxies`                 | Loetle puhverserverid (koos `?id=` tagastab ühe; koos `?id=&where_used=1` tagastab määrangute graafi)                                                          |
-| POST   | `/api/v1/management/proxies`                 | Loo puhverserver — keha valideeritakse `createProxyRegistrySchema` abil                                                                                        |
-| PATCH  | `/api/v1/management/proxies`                 | Uuenda puhverserverit — keha valideeritakse `updateProxyRegistrySchema` abil (nõuab `id`)                                                                      |
-| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Kustuta puhverserver (kasuta `force=1`, et määrangud eemaldada)                                                                                                |
-| GET    | `/api/v1/management/proxies/assignments`     | Loetle määrangud — filtreeritav `proxy_id`, `scope`, `scope_id` järgi; aktiivse puhverserveri lahendamiseks ühenduse jaoks edasta `resolve_connection_id=<id>` |
-| PUT    | `/api/v1/management/proxies/assignments`     | Määra — keha valideeritakse `proxyAssignmentSchema` abil (`{scope, scopeId?, proxyId?}`). Tühjendab dispetšeri vahemälu                                        |
-| PUT    | `/api/v1/management/proxies/bulk-assign`     | Määra hulgi — keha valideeritakse `bulkProxyAssignmentSchema` abil (`{scope, scopeIds[], proxyId?}`)                                                           |
-| GET    | `/api/v1/management/proxies/health?hours=24` | Puhverserverite koondtervis (õnnestumiste/ebaõnnestumiste arv, latentsus) ajavahemiku kohta                                                                    |
+| meetod | Tee                                          | Kirjeldus                                                                                                                                                   |
+| ------ | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/management/proxies`                 | Nimetage puhverserverid ( `?id=` korral tagastab ühe; `?id=&where_used=1` korral määramise graafiku)                                                        |
+| POST   | `/api/v1/management/proxies`                 | Looge `createProxyRegistrySchema` poolt kinnitatud puhverserveri — keha                                                                                     |
+| PATCH  | `/api/v1/management/proxies`                 | Värskenda `updateProxyRegistrySchema` poolt kinnitatud puhverserveri — keha (vaja on `id`)                                                                  |
+| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Puhverserveri kustutamine (ülesannete eraldamiseks kasutage `force=1` )                                                                                     |
+| GET    | `/api/v1/management/proxies/assignments`     | Loendi ülesanded — filtreeritavad `proxy_id`, `scope`, `scope_id` järgi; edastage `resolve_connection_id=<id>`, et lahendada ühenduse aktiivne puhverserver |
+| PUT    | `/api/v1/management/proxies/assignments`     | Määrake — keha, mille kinnitas `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Tühjendab dispetšeri vahemälu                                       |
+| PUT    | `/api/v1/management/proxies/bulk-assign`     | — keha hulgimääramine, mille kinnitas `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                                         |
+| GET    | `/api/v1/management/proxies/health?hours=24` | Puhverserveri koondseisund (success/fail loendused, latentsus) üle akna                                                                                     |
 
-**Autentimine:** iga marsruut nõuab haldusseanssi/API-võtit (`requireManagementAuth`).
+**Auth:** haldamise session/API klahv igal marsruudil (`requireManagementAuth`).
 
-> Ülesande kirjelduses olevad `POST /api/v1/management/proxies/[id]/assignments` ja `POST /api/v1/management/proxies/[id]/health` on teenindatud ülal näidatud lamedate `/assignments` ja `/health` marsruutide kaudu — koodibaasis ei ole ID-põhiseid alamarsruute.
+> Per-id alamliinid puuduvad. Kasutage ülaltoodud tasaseid `/assignments` ja `/health` marsruute.
 
 ---
 
@@ -1949,22 +1936,21 @@ Täieliku kontseptuaalse viite ja kaitselüliti vaikeväärtused leiate jaotiste
 
 ## Oskused
 
-Oskuste raamistik OmniRoute'i laiendamiseks kohandatud käivitatavate töötlejatega ning turuplatsi integratsioonid.
+Oskuste raamistik OmniRoute laiendamiseks kohandatud käivitatavate töötlejate ja turuintegratsioonidega.
 
-| Meetod | Tee                               | Kirjeldus                                                                                                                                    |
-| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/skills`                     | Paigaldatud oskuste loend — filtreeritav parameetritega `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, lehekülgede kaupa |
-| GET    | `/api/skills/[id]`                | Ühe oskuse hankimine                                                                                                                         |
-| PUT    | `/api/skills/[id]`                | Oskuse värskendamine (nimi, kirjeldus, režiim, skeem, töötleja, sildid)                                                                      |
-| DELETE | `/api/skills/[id]`                | Oskuse desinstallimine                                                                                                                       |
-| POST   | `/api/skills/install`             | Oskuse paigaldamine töötlemata manifestist — keha: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}`            |
-| GET    | `/api/skills/executions`          | Hiljutiste oskuste käivitamiste loend (sisendite/väljundite/kestuse auditijälg)                                                              |
-| GET    | `/api/skills/marketplace?q=...`   | SkillsMP turuplatsi otsingu-/populaarsete oskuste loend (nõuab seadistust `skillsmpApiKey`)                                                  |
-| POST   | `/api/skills/marketplace/install` | Oskuse paigaldamine SkillsMP ID järgi                                                                                                        |
-| GET    | `/api/skills/skillssh?q=&limit=`  | Oskuste registri skills.sh otsing                                                                                                            |
-| POST   | `/api/skills/skillssh/install`    | Oskuse paigaldamine skills.sh ID järgi                                                                                                       |
+| meetod | Tee                               | Kirjeldus                                                                                                                          |
+| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/skills`                     | Loetlege installitud oskused — filtreeritavad `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, lehekülgede kaupa |
+| PUT    | `/api/skills/[id]`                | Oskuste lubamine või keelamine või selle režiimi määramine (`enabled`, `mode`)                                                     |
+| DELETE | `/api/skills/[id]`                | Desinstallige oskus                                                                                                                |
+| POST   | `/api/skills/install`             | Installige oskus töötlemata manifesti — kehast: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}`     |
+| GET    | `/api/skills/executions`          | Loetlege hiljutised oskuste teostamised (kontrolljälg koos inputs/outputs/duration)                                                |
+| GET    | `/api/skills/marketplace?q=...`   | Search/popular loend SkillsMP turult (nõuab `skillsmpApiKey` seadistust)                                                           |
+| POST   | `/api/skills/marketplace/install` | Installige SkillsMP ID järgi oskus                                                                                                 |
+| GET    | `/api/skills/skillssh?q=&limit=`  | Otsige skills.sh registrist                                                                                                        |
+| POST   | `/api/skills/skillssh/install`    | Installige skills.sh ID järgi oskus                                                                                                |
 
-**Autentimine:** haldusseanss/API-võti. Turuplatsi otsingumarsruudid aktsepteerivad kas halduse autentimist või Beareri API-võtit (`isAuthenticated`).
+**Auth:** juhtimine session/API võti. Marketplace'i otsingumarsruudid aktsepteerivad kas haldamise autentimist või kandja API -võtit (`isAuthenticated`).
 
 ---
 
@@ -2061,22 +2047,24 @@ Tagastab avaliku A2A agendi kaardi (nime, kirjelduse, võimalused, oskuste katal
 
 ---
 
-## Pilv, eval'id ja hindamine
+## Pilv, Evals & Assess
 
-| Method | Path | Description |
+| meetod | Tee | Kirjeldus |
 | ------ | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| POST | `/api/cloud/auth` | Bearer-võtme kontrollimine ning maskeeritud teenusepakkuja ühenduste ja pilvesünkroonimise klientide mudelialiaste tagastamine |
-| POST | `/api/cloud/credentials/update` | Pilvega sünkroonitud teenusepakkuja krüptitud mandaatide uuendamine |
-| POST | `/api/cloud/model/resolve` | Loogilise mudeli ID lahendamine konkreetseks teenusepakkuja/mudeli kombinatsiooniks kohaliku marsruutimistabeli abil |
-| GET | `/api/cloud/models/alias` | Pilvesünkroonimisele avaldatud mudelialiaste loendi tagastamine |
-| GET | `/api/assess` | Viimaste hindamiskategooriate lugemine (teenusepakkuja/mudeli kaupa) |
-| POST | `/api/assess` | Hindamise käivitamine — keha: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
-| GET | `/api/evals` | Sisseehitatud eval-komplektide ja viimatiste käivituste loendi tagastamine |
-| POST | `/api/evals` | Eval-käivituse alustamine |
-| POST | `/api/evals/suites` | Kohandatud eval-komplekti loomine — keha valideeritakse skeemi `evalSuiteSaveSchema` abil |
-| GET | `/api/evals/suites/[id]` | Kohandatud eval-komplekti toomine |
+| POST | `/api/cloud/auth` | Kinnitage kandja võti ja tagastage maskeeritud teenusepakkuja ühendused + mudeli varjunimed pilvesünkroonimise klientidele |
+| PUT | `/api/cloud/credentials/update` | Värskendage pilvesünkroonitud teenusepakkuja krüpteeritud mandaate |
+| POST | `/api/cloud/model/resolve` | Lahendage kohaliku marsruutimistabeli abil konkreetse provider/model loogilise mudeli ID |
+| GET | `/api/cloud/models/alias` | Loetlege mudeli pseudonüümid pilvsünkroonimisele avatud olevatena |
+| GET | `/api/assess` | Lugege viimaseid hinnangute kategooriaid (per-provider/model) |
+| POST | `/api/assess` | Käivitage hindamine — body: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
+| GET | `/api/evals` | Loetlege sisseehitatud eval suites + viimased käitused |
+| POST | `/api/evals` | Käivitage eval jooks |
+| POST | `/api/evals/suites` | Looge kohandatud eval suite — keha, mille on kinnitanud `evalSuiteSaveSchema` |
+| GET | `/api/evals/suites/[id]` | Hankige kohandatud eval komplekt |
 
-**Autentimine:** `/api/cloud/auth` valideerib Bearer-võtme otse ning tagastab iga ühenduse maskeeritud võtme ja `projectId`-i ainult võtme puhul, millel on ulatus `manage` / `admin`; teised marsruudid `/api/cloud/*`, `/api/evals/*` ja `/api/assess` nõuavad halduse seanssi/API-võtit. `/api/assess` POST kasutab funktsiooniga `validateBody` eristatud liidu ulatuse skeemi.
+**Auth:** `/api/cloud/auth` kinnitab kandjavõtme otse ja tagastab iga ühenduse maskeeritud võtme ja `projectId` ainult `manage` / `admin` ulatusega võtme puhul; teised `/api/cloud/*`, `/api/evals/*` ja `/api/assess` marsruudid nõuavad haldusklahvi session/API. `/api/assess` POST kasutab `validateBody` diskrimineeritud ühenduse ulatuse skeemiga.
+
+---
 
 ## ACP (Agent Client Protocol) haldus
 
@@ -2231,41 +2219,39 @@ Ainult administraatoritele mõeldud lõpp-punktid operatiivseks halduseks.
 
 ---
 
-## CLI-tööriistade haldus
+## CLI tööriistade haldus
 
-Halda CLI-tööriistu, mis integreeruvad OmniRoute'iga (antigravity, commandCode,
-devin-cli jne). Täielikku loendit vaata [pakkujate viitest](./PROVIDER_REFERENCE.md).
+Hallake CLI tööriistu, mis integreeritakse OmniRoute (antigravitatsioon, commandCode, devin-cli jne). Täieliku loendi leiate [teenusepakkuja viidetest](./PROVIDER_REFERENCE.md).
 
-| Meetod | Tee                                     | Kirjeldus                                                                                                                                                                            |
-| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/cli-tools/all-statuses`           | Kõigi CLI-tööriistade olek (installitud, versioon, viimati nähtud)                                                                                                                   |
-| GET    | `/api/cli-tools/status`                 | Ühe CLI-tööriista oleku üksikasjad (`?tool=` päring)                                                                                                                                 |
-| POST   | `/api/cli-tools/apply`                  | Tööriista genereeritud konfiguratsiooni kirjutamine (`dryRun` kuvab eelvaate; konteineris käitamisel `422` + `containerEphemeralTarget`; `migration` märgib pärandatud Codex YAML-i) |
-| GET    | `/api/cli-tools/backups`                | CLI-tööriista konfiguratsioonide varukoopiate loend                                                                                                                                  |
-| POST   | `/api/cli-tools/backups`                | Kõigi CLI-tööriistade konfiguratsioonide varukoopia loomine                                                                                                                          |
-| POST   | `/api/cli-tools/backups`                | Taastamine: sama lõpp-punkt koos kehas oleva `{tool, backupId}` taastab selle varukoopia                                                                                             |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Antigravity MITM-puhverserveri olek (CLI-tööriist „antigravity-mitm“)                                                                                                                |
-| POST   | `/api/cli-tools/antigravity-mitm/alias` | antigravity-mitm-i aliaste konfigureerimine                                                                                                                                          |
+| meetod | Tee                                     | Kirjeldus                                                                                                                                                           |
+| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/cli-tools/all-statuses`           | Kõigi CLI tööriistade olek (installitud, versioon, viimati nähtud)                                                                                                  |
+| GET    | `/api/cli-tools/status`                 | Ühe CLI tööriista oleku üksikasjad (`?tool=` päring)                                                                                                                |
+| POST   | `/api/cli-tools/apply`                  | Kirjutage tööriista loodud konfiguratsioon (`dryRun` eelvaated; `422` + `containerEphemeralTarget` konteinerisse paigutatuna; `migration` märgib pärand Codex YAML) |
+| GET    | `/api/cli-tools/backups`                | Loetlege CLI tööriista konfiguratsiooni varukoopiad                                                                                                                 |
+| POST   | `/api/cli-tools/backups`                | Looge kõigist CLI tööriista konfiguratsioonidest varukoopia                                                                                                         |
+| POST   | `/api/cli-tools/backups`                | Taastamine: sama lõpp-punkt, mille kehas on `{tool, backupId}`, taastab selle varukoopia                                                                            |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Antigravity MITM puhverserveri olek ("antigravitatsiooni-mitm" CLI tööriist)                                                                                        |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Loetlege antigravity-mitm varjunimed (`?tool=` piirab need ühe tööriistaga)                                                                                         |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Antigravity-mitm varjunimede seadistamine                                                                                                                           |
 
-**Autentimine:** Nõuab haldusseanssi.
+**Auth:** Nõuab juhtimisseanssi.
 
 ---
 
 ## Agendi oskused
 
-Halda tehisintellekti agentide oskusi (sarnaselt OpenAI kohandatud GPT-dega, kuid agentidele).
+`SKILL.md` failide kataloog, mis õpetab välisagentidele OmniRouteREST API ja CLI kasutamist. Kataloog on kirjutuskaitstud API kaudu: siin ei saa oskusi luua, redigeerida ega kustutada. OmniRoute s kasutatavate oskuste kohta vaadake jaotist [Oskused](#skills). Juhend: [Agendioskuste kataloog](../frameworks/AGENT-SKILLS.md).
 
-| Meetod | Tee                          | Kirjeldus                                                                                    |
-| ------ | ---------------------------- | -------------------------------------------------------------------------------------------- |
-| GET    | `/api/agent-skills`          | Kõigi agendi oskuste loend (sisseehitatud + kohandatud)                                      |
-| GET    | `/api/agent-skills/[id]`     | Konkreetse agendi oskuse hankimine                                                           |
-| POST   | `/api/agent-skills`          | Kohandatud agendi oskuse loomine — keha: `{name, description, prompt, model?, temperature?}` |
-| PUT    | `/api/agent-skills/[id]`     | Kohandatud agendi oskuse värskendamine                                                       |
-| DELETE | `/api/agent-skills/[id]`     | Kohandatud agendi oskuse kustutamine                                                         |
-| GET    | `/api/agent-skills/[id]/raw` | Töötlemata viiba + metaandmete hankimine (ilma käivitamiseta)                                |
-| POST   | `/api/agent-skills/generate` | Uue oskuse genereerimine tehisintellekti abil loomulikus keeles kirjeldusest                 |
+| meetod | Tee                          | Kirjeldus                                                                                                                                                                                                                                                           |
+| ------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/agent-skills`          | Loetlege kataloog. Filtrid: `?category=api\|cli\|config`, `?area=`                                                                                                                                                                                                  |
+| GET    | `/api/agent-skills/[id]`     | Ühe oskuse metaandmed                                                                                                                                                                                                                                               |
+| GET    | `/api/agent-skills/[id]/raw` | Oskus on `SKILL.md` kui `text/markdown`                                                                                                                                                                                                                             |
+| GET    | `/api/agent-skills/coverage` | Mitu kataloogioskust omab selles serveris `SKILL.md` faili                                                                                                                                                                                                          |
+| POST   | `/api/agent-skills/generate` | Taasgenereerige `SKILL.md` failid. Kere: `{dryRun?, prune?, onlyIds?}`. `dryRun` vaikeseade on `true`; `prune: true` koos `dryRun: false` kustutab väljundkataloogis kõik kaustad, mille nimi ei ole kataloog ID, koos `SKILL.md` või ilma; `onlyIds` ei piira seda |
 
-**Autentimine:** Nõuab haldusseanssi või haldusskoobiga API-võtit.
+**Auth:** Haldusseanss, haldusulatusega API võti või CLI pääsuluba. Kui armatuurlauale sisselogimine on välja lülitatud, on neli GET marsruuti avatud. `generate` nõuab seda alati.
 
 ---
 
@@ -2288,38 +2274,40 @@ Halda semantilist vahemälu ja arutluse vahemälu.
 
 ## Mälusüsteem
 
-Halda püsivat mälu (FTS5 + vektormanused).
+Püsimälu haldamine (FTS5 + vektormanused).
 
-| Meetod | Tee                | Kirjeldus                                                                |
-| ------ | ------------------ | ------------------------------------------------------------------------ |
-| GET    | `/api/memory`      | Mälukirjete loend (filtreerimine ulatuse, tüübi ja otsingupäringu järgi) |
-| POST   | `/api/memory`      | Uue mälukirje loomine — sisu: `{scope, type, content, metadata?}`        |
-| GET    | `/api/memory/[id]` | Konkreetse mälukirje hankimine                                           |
-| PUT    | `/api/memory/[id]` | Mälukirje värskendamine                                                  |
-| DELETE | `/api/memory/[id]` | Mälukirje kustutamine                                                    |
-| GET    | `/api/memory?q=`   | Mälu otsimine (FTS5 + vektor) — statistika sisaldub samas vastuses       |
+| meetod | Tee                | Kirjeldus                                                          |
+| ------ | ------------------ | ------------------------------------------------------------------ |
+| GET    | `/api/memory`      | Mälukirjete loend (filtreeri ulatuse, tüübi, otsingupäringu järgi) |
+| POST   | `/api/memory`      | Looge uus mälukirje — keha: `{scope, type, content, metadata?}`    |
+| GET    | `/api/memory/[id]` | Hankige konkreetne mälukirje                                       |
+| PUT    | `/api/memory/[id]` | Värskendage mälukirjet                                             |
+| DELETE | `/api/memory/[id]` | Kustutage mälukirje                                                |
+| GET    | `/api/memory?q=`   | Otsingumälu (FTS5 + vektor) — statistika sisaldub samas vastuses   |
 
-**Autentimine:** nõuab haldussessiooni või haldusskoobiga API-võtit.
+**Auth:** Nõuab haldusseanssi või haldusulatusega API võtit.
 
 ---
 
-## Veebikonksud
+<a id="webhooks-1"></a>
 
-Halda sündmuste veebikonksude tellimusi.
+## Veebihaagi tellimused ja tarned
 
-| Meetod | Tee                             | Kirjeldus                                                                 |
-| ------ | ------------------------------- | ------------------------------------------------------------------------- |
-| GET    | `/api/webhooks`                 | Kõigi veebikonksude tellimuste loend                                      |
-| POST   | `/api/webhooks`                 | Veebikonksu tellimuse loomine — sisu: `{url, events[], secret?, active?}` |
-| GET    | `/api/webhooks/[id]`            | Konkreetse veebikonksu tellimuse hankimine                                |
-| PUT    | `/api/webhooks/[id]`            | Veebikonksu tellimuse värskendamine                                       |
-| DELETE | `/api/webhooks/[id]`            | Veebikonksu tellimuse kustutamine                                         |
-| GET    | `/api/webhooks/[id]/deliveries` | Veebikonksu edastamisajaloo loend (õnnestumiste ja tõrgete logi)          |
-| POST   | `/api/webhooks/[id]/test`       | Testisündmuse saatmine veebikonksule                                      |
+Hallake sündmuste veebihaagi tellimusi.
 
-**Autentimine:** nõuab haldussessiooni.
+| meetod | Tee                             | Kirjeldus                                                             |
+| ------ | ------------------------------- | --------------------------------------------------------------------- |
+| GET    | `/api/webhooks`                 | Loetlege kõik veebihaagi tellimused                                   |
+| POST   | `/api/webhooks`                 | Looge veebihaagi tellimus — body: `{url, events[], secret?, active?}` |
+| GET    | `/api/webhooks/[id]`            | Hankige konkreetne veebihaagi tellimus                                |
+| PUT    | `/api/webhooks/[id]`            | Veebihaagi tellimuse värskendamine                                    |
+| DELETE | `/api/webhooks/[id]`            | Kustutage veebihaagi tellimus                                         |
+| GET    | `/api/webhooks/[id]/deliveries` | Loetlege veebihaagi kohaletoimetamise ajalugu (success/failure log)   |
+| POST   | `/api/webhooks/[id]/test`       | Testsündmuse saatmine veebihaaki                                      |
 
-Täielikke sündmusetüüpe vaadake jaotisest [veebikonksude raamistik](../frameworks/WEBHOOKS.md).
+**Auth:** Nõuab juhtimisseanssi.
+
+Täielike sündmuste tüüpide kohta vaadake [Webhooksi raamistikku](../frameworks/WEBHOOKS.md).
 
 ---
 

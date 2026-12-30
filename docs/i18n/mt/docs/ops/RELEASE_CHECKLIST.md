@@ -175,11 +175,11 @@ Breaking changes: żid `BREAKING CHANGE:` footer jew `!` wara l-ambitu (eż. `fe
 
 ### i18n
 
-- [ ] `npm run i18n:check` joħroġ mill-istat tat-traduzzjoni — 0 (`.i18n-state.json`) f'sinkronizzazzjoni mad-dokument tas-sors (l-ebda sorsi drifted fil-modalità stretta; parir tal-modalità ta' twissija huwa aċċettabbli għal touch-ups tad-dok tal-aħħar minuta, iżda għandu jkun 0 qabel it-tikkettar)
+- [ ] `npm run i18n:check` joħroġ mill-istat tat-traduzzjoni — 0 (`.i18n-state.json`) f'sinkronizzazzjoni mad-dokumenti tas-sors (l-ebda sorsi drifted f'modalità stretta; parir tal-modalità ta' twissija huwa aċċettabbli għal touch-ups tad-dok tal-aħħar minuta, iżda għandu jkun 0 qabel it-tikkettar)
 - [ ] `npm run i18n:check-ui-coverage` joħroġ 0 — kull lokal UI fi jew 'il fuq mill-art ta' kopertura ta' 80%
 - [ ] `npm run i18n:sync-ui:dry` tirrapporta 0 ċwievet nieqsa fis-66 lokalità fil-mira kollha (kull lokalità ħlief is-sors `en` )
 - [ ] Jekk is-sors tad-dokumenti bl-Ingliż inbidel, mexxi `npm run i18n:run` (jeħtieġ `OMNIROUTE_TRANSLATION_API_KEY` `.env`) qabel ttikkettar
-- [ ] Il-kontribuzzjonijiet tat-traduzzjoni jistgħu jiġu differiti għar-rilaxx li jmiss jekk minuri (track fi CHANGELOG)
+- [ ] Il-kontribuzzjonijiet tat-traduzzjoni jistgħu jiġu differiti għar-rilaxx li jmiss jekk minuri (track in CHANGELOG)
 
 ### Database Migrazzjonijiet
 
@@ -251,6 +251,7 @@ Do NOT run `npm run build` segwit minn `npm run build:cli` separat għal deploy 
   - Jiftaħ GitHub Release bil-korp changelog
   - Jwaħħal stallaturi Electron (jekk mibni)
 - [ ] Jew manwalment:
+
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
@@ -335,34 +336,25 @@ Qabel tippubblika kwalunkwe rilaxx li jinkludi bidliet fis-servizzi inkorporati,
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` jirritorna `403 LOCAL_ONLY`
 - [ ] It-tweġibiet ta’ żball minn `/api/services/*` ma jkunx fihom `err.stack` jew mogħdijiet assoluti ta’ fajls
 
-## Kontrolli għal v3.8.0+
+## v3.8.0 + checks
 
-Qabel tippubblika kwalunkwe rilaxx v3.8.x, ivverifika wkoll dawn il-punti:
+Qabel ma tibgħat kwalunkwe rilaxx v3.8.x, ivverifika dawn l-oġġetti addizzjonali:
 
-- [ ] `omniroute --tray` jitnieda fuq macOS (systray2 installat f’`~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` jitnieda fuq Linux (jeħtieġ DISPLAY; żball ġestit b’mod xieraq jekk ma jkunx issettjat)
-- [ ] `omniroute --tray` jitnieda fuq Windows (PowerShell NotifyIcon, mingħajr binarji addizzjonali)
-- [ ] `omniroute config tray enable` joħloq entrata ta’ tnedija awtomatika; disable ineħħiha
-- [ ] `npm install -g omniroute@<this-version>` iħaddem postinstall mingħajr ħruġ fatali
-- [ ] Il-mogħdija tal-aġġornament iżżomm id-dipendenzi fakultattivi: `omniroute update --apply` u l-aġġornatur awtomatiku
-      iħaddmu `npm install -g … --include=optional` sabiex `optionalDependencies` (better-sqlite3,
-      keytar, tls-client, u l-munzell SLM ta’ llmlingua: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) jibqgħu preżenti wara aġġornament. Il-livell SLM ultra `modelPath` jeħtieġ ukoll il-
-      mudell tinybert, li jitniżżel awtomatikament f’`${DATA_DIR}/models/llmlingua` mal-ewwel użu. Imbagħad postinstall
-      (`scripts/build/colocateOptionals.mjs`) iqiegħed flimkien il-closure fakultattiva tal-SLM ġewwa
-      `dist/node_modules` sabiex il-worker jirriżolvi istanza WAĦDA ta’ `@huggingface/transformers` ^4.2.0
-      — it-trace awtonoma tinkludi biss transformers, mhux l-elementi fakultattivi importati dinamikament,
-      għalhekk mingħajr dan il-worker jgħabbi llmlingua-2 kontra t-transformers tar-root
-      u l-livell SLM ifalli b’mod sieket u jkompli mingħajr kompressjoni.
-- [ ] `omniroute status` jaħdem mingħajr `.env` (mogħdija tat-token tas-CLI, loopback biss)
+- [ ] `omniroute --tray` boots fuq macOS (systray2 installat `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` boots fuq Linux (jeħtieġ DISPLAY; żball graceful jekk mhux issettjat)
+- [ ] `omniroute --tray` boots fuq Windows (PowerShell NotifyIcon, l-ebda binarji żejda)
+- [ ] `omniroute config tray enable` joħloq dħul awtostart; tiddiżattiva tneħħiha
+- [ ] `npm install -g omniroute@<this-version>` runs postinstall mingħajr ħruġ fatali
+- [ ] It-triq tal-aġġornament iżomm deps fakultattivi: `omniroute update --apply` u l-awto-updater run `npm install -g … --include=optional` hekk `optionalDependencies` (better-sqlite3, keytar, u l-munzell llmlingua SLM : `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) jgħix aġġornament. Il-livell ultra `modelPath` SLM jeħtieġ ukoll il-mudell tinybert, imniżżel awtomatikament fuq `${DATA_DIR}/models/llmlingua` mal-ewwel użu. Postinstall (`scripts/build/colocateOptionals.mjs`) imbagħad jillokalizza l-għeluq fakultattiv SLM `dist/node_modules` sabiex il-ħaddiem isolvi SINGLE `@huggingface/transformers` ^4.3.2 istanza — it-traċċa waħedha tiġbor biss transformers, mhux l-optionals importati b'mod dinamiku, għalhekk mingħajr dan il-ħaddiem jgħabbi llmlingua-2 kontra t-transformers SLM peno silenzjużi tal-għeruq.
+- [ ] `omniroute status` jaħdem mingħajr `.env` (mogħdija tat-token CLI, loopback biss)
 - [ ] `curl http://localhost:20128/api/shutdown` jirritorna 401 (rotta dejjem protetta)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` jirritorna 401 (protezzjoni tal-loopback)
-- [ ] Ir-runtime ta’ SQLite jirriżolvi għal `bundled` mal-ewwel tħaddim (binarju inkluż validu għall-pjattaforma)
-- [ ] Ir-runtime ta’ SQLite jaqleb għal `runtime` meta `node_modules/better-sqlite3` jitħassar
-- [ ] Il-filtru intelliġenti tal-MCP jikkompressa output reali ta’ `playwright-mcp browser_snapshot` (tnaqqis ta’ ≥50%)
-- [ ] L-10 fajls `skills/omniroute*/SKILL.md` kollha jistgħu jiġu aċċessati pubblikament permezz ta’ URL raw ta’ GitHub
-- [ ] Il-wizard tal-onboarding juri l-pass tal-preżentazzjoni tal-livelli "Kif Jaħdem" waqt konfigurazzjoni ġdida
-- [ ] Il-widget tal-kopertura tal-livelli fid-dashboard prinċipali juri l-għadd ikkonfigurat/attiv
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` jirritorna 401 (loopback guard)
+- [ ] SQLite runtime jirrisolvi għal `bundled` fl-ewwel run (binarju miġbur validu għall-pjattaforma)
+- [ ] SQLite runtime jaqa' lura għal `runtime` meta `node_modules/better-sqlite3` jitħassar
+- [ ] Il-filtru MCP intelliġenti jikkompressa l-output reali `playwright-mcp browser_snapshot` (tnaqqis ≥ 50%)
+- [ ] L-10 fajls `skills/omniroute*/SKILL.md` kollha jistgħu jinġiebu pubblikament permezz ta' URLGitHub mhux maħdum
+- [ ] Wizard ta 'l-onboarding juri pass tat-tur tal-livell "Kif Taħdem" fuq setup ġdid
+- [ ] Il-widget tal-kopertura tal-livell tad-dashboard tad-dar juri l-għadd ta configured/active
 
 ---
 

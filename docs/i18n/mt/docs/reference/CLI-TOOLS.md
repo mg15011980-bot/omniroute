@@ -8,7 +8,7 @@ OmniRoute jintegra ma' tliet kategoriji ta' għodod CLI mifruxa fuq tliet paġni
 
 | Paġna          | Rotta                   | Kunċett                                                                                     | Għadd        |
 | -------------- | ----------------------- | ------------------------------------------------------------------------------------------- | ------------ |
-| **CLI Code's** | `/dashboard/cli-code`   | Għodod tal-kodifikazzjoni li tipponta lejn OmniRoute (Klijent → CLI → OmniRoute → Fornitur) | 26           |
+| **CLI Code's** | `/dashboard/cli-code`   | Għodod tal-kodifikazzjoni li tipponta lejn OmniRoute (Klijent → CLI → OmniRoute → Fornitur) | 25           |
 | **CLI Aġenti** | `/dashboard/cli-agents` | Aġenti awtonomi li inti tipponta lejn OmniRoute (l-istess fluss, ambitu usa')               | 11           |
 | **ACP Aġenti** | `/dashboard/acp-agents` | CLIs li OmniRoute ibid bħala backend permezz ta stdio/ACP (fluss invers)                    | ara reġistru |
 
@@ -105,7 +105,7 @@ wiċċ wieħed mingħajr l-oħrajn twassal biex is-sett tat-testijiet ifalli min
 
 ---
 
-## 1. Il-Katalgu tal-Kodiċi CLI (28 għodda)
+## 1. Il-Katalgu tal-Kodiċi CLI (30 għodda)
 
 L-għodda kollha li jidhru fiz `/dashboard/cli-code`. Dawk `baseUrlSupport: none` huma bil-fili permezz ta' MITM jew gwida manwali minflok bażi tad-dwana URL:
 
@@ -133,6 +133,8 @@ L-għodda kollha li jidhru fiz `/dashboard/cli-code`. Dawk `baseUrlSupport: none
 | tfarrak       | Għaffeġ                               | OSS (Charm)         | sħiħa          | drawwa           | falza        |
 | qwen          | Qwen Code                             | Alibaba             | sħiħa          | gwida            | veru         |
 | openclaude    | OpenClaude                            | Gitlawb (OSS)       | sħiħa          | gwida            | falza        |
+| atomcode      | AtomCode                              | AtomGit (OSS)       | sħiħa          | gwida            | falza        |
+| mistral-vibe  | Mistral Vibe CLI                      | Mistral AI          | sħiħa          | drawwa           | veru         |
 | zed           | Zed                                   | Zed Industries      | sħiħa          | gwida            | falza        |
 | cursor        | Cursor                                | Anysphere           | xejn           | gwida            | falza        |
 | antigravità   | Antigravity                           | Google              | xejn           | mitm             | falza        |
@@ -140,7 +142,8 @@ L-għodda kollha li jidhru fiz `/dashboard/cli-code`. Dawk `baseUrlSupport: none
 | kiro          | Kiro AI                               | Amazon              | xejn           | mitm             | falza        |
 | drawwa        | Custom CLI                            | —                   | sħiħa          | bennej tad-dwana | falza        |
 
-Għodod bi `baseUrlSupport: "partial"` juru badge "⚠ Base URL parcial " fil-kard tad-dashboard.
+Għodod bi `baseUrlSupport: "partial"` juru badge "⚠ Base URL parzjali" fil-kard tad-dashboard.
+
 ---
 
 ## 2. CLI Agents Catalog (11-il għodda)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` huma l-ewwel API u għalhekk jaħdmu kontra l-kuntest lokali jew remot attiv. Id-dħul tal-kredenzjali għandu juża `--credential-stdin` jew `--credential-env`; `--dry-run --json` jirrapporta biss redat presence/shape. `providers available` jaqra l-katalgu OmniRoute ; `providers list/test/test-all/validate` iżommu l-imġieba SQLite lokali tagħhom u ma jeħtiġux li s-server ikun qed jaħdem.
+`providers add/import/auth/edit/remove` huma l-ewwel API u għalhekk jaħdmu kontra l-kuntest lokali jew remot attiv. Id-dħul tal-kredenzjali għandu juża `--credential-stdin` jew `--credential-env`; `--dry-run --json` jirrapporta biss redat presence/shape. `providers available` jaqra l-katalgu OmniRoute ; `providers list/test/test-all/validate` aqra d-database ta 'din il-magna u ma jeħtiġux li s-server ikun qed jaħdem. Għal server remot, ara [Kmandi li jibqgħu fuq il-magna tiegħek](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Għal node tad-dwana kompatibbli mal-OpenAI jew kompatibbli mal-Antropiku, waħħal il-kredenzjali man-node ID mibgħut lura minn `omniroute nodes add`, billi tuża `omniroute keys add "$NODE_ID" --stdin`. Dan jeħtieġ server li jaħdem u awtentikazzjoni tal-ġestjoni għall-kuntest attiv. L- CLI juża `POST /api/providers`, li jivvalida n-nodu u jikkopja s-settings tal-endpoint tiegħu fil-konnessjoni. Nodu nieqes, nuqqas ta' awtorizzazzjoni, jew server mhux disponibbli jirritorna żball mingħajr ma toħloq kredenzjali ta' riżerva lokali.
 
@@ -748,7 +751,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` is** lokali biss** (diret SQLite jinqara, l-ebda rotta HTTP ) u intenzjonalment prints/writes** test sempliċi** `apiKey`/`accessToken`/`refreshToken`/`idToken` valuri — li hija l-karatteristika, mhux bug. Xejn ma jinqara mid-database, u xejn ma huwa decrypted, mingħajr `--force`. Banner ta' twissija stderr dejjem jistampa qabel ma joħroġ kwalunkwe test ċar. Jeħtieġ li `STORAGE_ENCRYPTION_KEY` jiġi stabbilit. Qasam li jonqos milli jiddekofra (ċavetta stale, ċifrat korrott) huwa rrapportat bħala `<field>DecryptFailed: true` minflok ma twaqqaf l-esportazzjoni kollha jew tnixxi l-iżball sottostanti.
+`auth export` is** lokali biss** (diret SQLite jinqara, l-ebda rotta HTTP ) u intenzjonalment prints/writes** test sempliċi** `apiKey`/`accessToken`/`refreshToken`/`idToken` valuri — li hija l-karatteristika, mhux bug. Xejn ma jinqara mid-database, u xejn ma huwa decrypted, mingħajr `--force`. Banner ta' twissija stderr dejjem jistampa qabel ma joħroġ kwalunkwe test ċar. Jeħtieġ li `STORAGE_ENCRYPTION_KEY` jiġi stabbilit. Qasam li jonqos milli jiddekofra (ċavetta stale, ċifrat korrott) huwa rrapportat bħala `<field>DecryptFailed: true` minflok ma jħassar l-esportazzjoni kollha jew inixxi l-iżball sottostanti.
 
 ### Sottokmandi oħra
 
@@ -793,7 +796,7 @@ omniroute completion                   # Generate shell completion
 | Bandiera            | Deskrizzjoni                                               |
 | ------------------- | ---------------------------------------------------------- |
 | `--no-open`         | Tiftaħx il-browser awtomatikament mal-bidu                 |
-| `--port <n>`        | Ikkalkola l-port API (default 20128)                       |
+| `--port <n>`        | Ibdel il-port API (default 20128)                          |
 | `--mcp`             | Mexxi bħala server MCP fuq stdio (għal IDEs)               |
 | `--non-interactive` | Modalità CI (l-ebda prompts; jaqra minn env/flags)         |
 | `--json`            | Output JSON li jinqara mill-magna (tabib, fornituri, eċċ.) |

@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-स्थानीय, जनरेट किए गए या निजी पथ (सभी gitignored, कभी प्रतिबद्ध नहीं, आगे वर्णित नहीं):
+स्थानीय, उत्पन्न या निजी पथ (सभी gitignored, कभी प्रतिबद्ध नहीं, आगे वर्णित नहीं):
 
 ```
 node_modules/            # npm dependencies
@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | फ़ाइल        | उद्देश्य                                                               |
 | ----------- | ------------------------------------------------------------------- |
 | `AGENTS.md` | प्रत्येक AI सहायक के लिए सत्य का एकल स्रोत: सम्मेलन, गुणवत्ता द्वार, कठिन नियम |
-| `CLAUDE.md` | क्लाउड कोड-विशिष्ट डेल्टा; `AGENTS.md` आयात करता है                      |
+| `CLAUDE.md` | Claude कोड-विशिष्ट डेल्टा; आयात `AGENTS.md`                            |
 | `GEMINI.md` | मिथुन-विशिष्ट डेल्टा; `AGENTS.md` पर वापस इंगित करता है                   |
 
 नेस्टेड गाइड उनके द्वारा वर्णित कोड के बगल में भी मौजूद हैं: `open-sse/services/AGENTS.md` और `src/lib/db/AGENTS.md`।
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | केवल कोर `complexity` + `max-lines-per-function` के साथ स्टैंडअलोन कॉन्फ़िगरेशन (परीक्षणों द्वारा प्रयुक्त) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier नियम और बहिष्करण                                                                      |
 | `.editorconfig`                           | संपादक डिफ़ॉल्ट (2-स्पेस इंडेंटेशन)                                                                    |
-| `.markdownlint.json`                      | सलाहकार मार्कडाउन लिंट (`npm run lint:md`)                                                      |
+| `.markdownlint.json`                      | सलाहकार मार्कडाउन लिंट (`npm run lint:md`), फ़ाइलें इसे `.markdownlint-cli2.jsonc` में छोड़ देती हैं      |
 | `.vale.ini`                               | सलाहकार गद्य लिंट (`npm run lint:prose`), `.vale/` में शब्दावली                                    |
 
 ### परीक्षण, मूल्यांकन और कवरेज
@@ -278,7 +278,7 @@ API मार्ग `Route → CORS → Zod validation → optional auth → pol
 | `domain/policyEngine.ts`                                       | नीति इंजन                                                                                                                                       |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | फ़ॉलबैक निर्णय, तालाबंदी नीति, लागत नियम                                                                                                           |
 | `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | कोटा कैश और स्नैपशॉट दृढ़ता                                                                                                                         |
-| `domain/assessment/`                                           | मॉडल मूल्यांकन (मूल्यांकनकर्ता, वर्गीकरणकर्ता, स्व-उपचारक)                                                                                               |
+| `domain/assessment/`                                           | मॉडल मूल्यांकन (मूल्यांकनकर्ता, वर्गीकरणकर्ता, स्व-उपचारकर्ता)                                                                                            |
 | `server/authz/`                                                | प्राधिकरण पाइपलाइन और रूट गार्ड (`routeGuard.ts`) — देखें [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS मूल रिज़ॉल्यूशन और CORS — [CORS.md](../security/CORS.md) देखें                                                                          |
 | `server/ws/`                                                   | लाइव डैशबोर्ड WebSocket सर्वर                                                                                                                     |
@@ -560,8 +560,9 @@ scripts/
 | पथ                                                 | उद्देश्य                                                                                        |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | हेल्म चार्ट (`Chart.yaml`, `values.yaml`, परिनियोजन के लिए टेम्पलेट, सेवा, प्रवेश, PVC, गुप्त, कॉन्फिगमैप) |
-| `deploy/kubernetes/base/`                          | आधार को अनुकूलित करें (नेमस्पेस, परिनियोजन, सेवा, PVC, कॉन्फिगमैप, `secret.example.yaml`)              |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | क्लस्टर-विशिष्ट ओवरले (प्रवेश, भंडारण वर्ग, संसाधन, जांच)                                              |
+| `deploy/kubernetes/base/`                          | आधार को अनुकूलित करें (नेमस्पेस, परिनियोजन, सेवा, PVC, कॉन्फिगमैप, नेटवर्क नीति, `secret.example.yaml`)  |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | क्लस्टर-विशिष्ट ओवरले (भंडारण वर्ग, संसाधन, जांच)                                                    |
+| `deploy/kubernetes/components/`                    | इनग्रेस-एनगिनएक्स या ट्रैफिक के लिए ऑप्ट-इन इनग्रेस, प्रत्येक अपने NetworkPolicy अनुमति नियम के साथ         |
 
 [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) देखें।
 

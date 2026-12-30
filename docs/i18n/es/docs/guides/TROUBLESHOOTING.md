@@ -148,23 +148,18 @@ El pago bloquea los enlaces del ciclo de vida de forma predeterminada. `setup:de
 
 ## Gemini Web y Playwright Chromium
 
-Si una solicitud de Gemini Web devuelve `503` con un mensaje que indica que Playwright Chromium
-no está instalado, el paquete npm está presente, pero falta el binario del navegador.
-Playwright mantiene deliberadamente las descargas de navegadores separadas de la
-instalación del paquete npm, por lo que esta respuesta es normal hasta que se instale el navegador.
+Para `gemini-web` y `gweb`, OmniRoute asigna un esfuerzo de razonamiento efectivo de `xhigh` o `max` a `high` después de aplicar las reglas de presupuesto de pensamiento y carga útil. Si esas configuraciones reducen o eliminan el esfuerzo, esa elección aún tiene prioridad. Otros controles no compatibles aún pueden producir `400 unsupported_control_for_provider`.
 
-Para una instalación global de npm, instale Chromium desde el directorio del paquete
-OmniRoute para que la caché del navegador pertenezca a la misma instalación de Playwright:
+Si una solicitud web Gemini devuelve `503` con un mensaje de que Playwright Chromium no está instalado, el paquete npm está presente pero falta el binario del navegador. Playwright mantiene deliberadamente las descargas del navegador separadas de la instalación del paquete npm, por lo que se espera esta respuesta hasta que se instale el navegador.
+
+Para una instalación global de npm, instale Chromium desde el directorio del paquete OmniRoute para que la caché del navegador pertenezca a la misma instalación Playwright :
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Reinicie OmniRoute después de la instalación y vuelva a intentar la solicitud de Gemini Web. Si
-ejecuta OmniRoute desde una imagen de Docker, utilice la imagen `-web` (o el objetivo de compilación
-`runner-web`), que incluye Chromium y sus dependencias; la imagen base no
-los incluye.
+Reinicie OmniRoute después de la instalación y luego vuelva a intentar la solicitud web Gemini. Si ejecuta OmniRoute desde una imagen Docker, use la imagen `-web` (o el objetivo de compilación `runner-web` ), que incluye Chromium y sus dependencias; la imagen base no.
 
 ---
 
@@ -202,7 +197,7 @@ El archivo es documentación inerte sin contenido ejecutable. Puede restaurarlo 
 
 **Qué hacer:**
 
-1. **detener las notificaciones** — excluye el directorio de instalación en su antivirus (Avast: Configuración de excepciones → ), agregando su ruta global `node_modules` and/or el directorio de datos OmniRoute (`~/.omniroute/`).
+1. **detener las notificaciones** — excluye el directorio de instalación en su antivirus (Avast: Configuración de excepciones → ), agregando su ruta `node_modules` global and/or el directorio de datos OmniRoute (`~/.omniroute/`).
 2. **Reportar el falso positivo** — <https://www.avast.com/false-positive-file-form.php>, adjuntando el `README.md` en cuarentena. Esta es la solución que ayuda a todos, ya que es la reacción heurística exagerada del proveedor ante un archivo de texto.
 
 **Por qué no "arreglamos" esto de nuestra parte:** todos los ejemplos son `http://localhost` y localhost no puede ser `https` sin fricción de certificado autofirmado. Destrozar los documentos para eludir la heurística de un proveedor perjudicaría a todos los lectores para satisfacer un error del escáner.
@@ -221,12 +216,15 @@ Los archivos que marca son partes almacenadas de dependencias de código abierto
 **Qué hacer:**
 
 1. **Verifica tu descarga primero** (descarta un archivo manipulado). Cada versión publica `latest.yml`, cuyo campo `sha512` (base64) cubre el instalador `OmniRoute.Setup.<version>.exe`. En PowerShell, desde la carpeta que contiene el instalador:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    La salida debe coincidir `latest.yml` → `sha512`. Si no es así, elimine el archivo y vuelva a descargarlo solo desde la [página de lanzamientos GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Restaurar + excluir** — restaure los elementos revertidos de la cuarentena y agregue una exclusión para `%LOCALAPPDATA%\Programs\OmniRoute` (Configuración de Kaspersky → → Amenazas y exclusiones), luego reinstale.
 3. **Reportar el falso positivo** — <https://opentip.kaspersky.com/>. Los informes FP enviados por los usuarios realmente aceleran la inclusión en las listas de permitidos.
 
@@ -249,10 +247,12 @@ Los archivos que marca son partes almacenadas de dependencias de código abierto
 **Arreglar:**
 
 1. Instale una versión Node.js LTS compatible (recomendado: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Verifique su versión: `node --version` debería mostrar `v24.0.0` o más reciente en la línea 24.x LTS
 3. Reinstale OmniRoute: `npm install -g omniroute`
 4. Reiniciar: `omniroute`
@@ -286,7 +286,7 @@ npm install -g --ignore-scripts --include=optional omniroute
 omniroute runtime check
 ```
 
-Si el paquete SQLite esperado está presente y el enlace aún falla en su consulta, instale las herramientas de línea de comandos de Xcode y ejecute `omniroute runtime repair`.
+Si el paquete SQLite esperado está presente y el enlace aún falla en su consulta, instale las herramientas de línea de comandos Xcode y ejecute `omniroute runtime repair`.
 
 ---
 
@@ -394,36 +394,38 @@ consulte [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Problemas de Docker
+## Problemas Docker
 
-### Restablecimiento de conexión/IPv6 de Docker
+### Docker IPv6 / Restablecimiento de conexión
 
 <a name="docker-ipv6"></a>
 
-**Síntomas:** `curl http://localhost:20128/v1/models` devuelve `curl: (56) Recv failure: Connection reset by peer`. El panel y los endpoints sin autenticación funcionan, pero los endpoints autenticados fallan; parece un problema de autenticación, pero no lo es.
+**Síntomas:** `curl http://localhost:20128/v1/models` devuelve `curl: (56) Recv failure: Connection reset by peer`. El panel y los puntos finales no autenticados funcionan, pero los puntos finales autenticados fallan — Parece un problema de autenticación, pero no lo es.
 
-**Causa:** `docker run -p 20128:20128` publica tanto en `0.0.0.0` (IPv4) como en `::` (IPv6), pero el proceso dentro del contenedor solo escucha en IPv4. En los hosts donde `localhost` se resuelve primero como `::1`, la conexión llega al puerto IPv6 publicado sin ningún proceso escuchando detrás → restablecimiento de la conexión.
+**Causa:** `docker run -p 20128:20128` publica tanto en `0.0.0.0` (IPv4) como `::` (IPv6), pero el proceso dentro del contenedor escucha solo en IPv4. En los hosts donde `localhost` se resuelve primero en `::1`, la conexión aterriza en el puerto publicado IPv6 sin ningún oyente detrás del restablecimiento de la conexión →.
 
-**Solución:**
+**Arreglar:**
 
-1. **Diagnóstico rápido:** Ejecute `curl -4 http://localhost:20128/v1/models`. Si funciona con `-4`, pero falla sin esa opción, tiene una incompatibilidad de enlace IPv6.
-2. **Solución permanente:** Enlace explícitamente a IPv4 usando `-p 127.0.0.1:20128:20128` en su comando `docker run`:
+1. **Diagnóstico rápido:** Ejecute `curl -4 http://localhost:20128/v1/models`. Si funciona con `-4` pero falla sin él, tiene una discrepancia en el enlace IPv6.
+2. **Solución permanente:** Enlace a IPv4 explícitamente usando `-p 127.0.0.1:20128:20128` en su comando `docker run` :
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
+
    Esto fuerza el enlace IPv4 y también evita exponer el proxy en todas las interfaces del host.
 
 ---
 
-### La herramienta CLI aparece como no instalada
+### La herramienta CLI muestra que no está instalada
 
-1. Compruebe los campos del entorno de ejecución: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Para el modo portátil: use el objetivo de imagen `runner-cli` (CLI incluidas)
-3. Para el modo de montaje del host: configure `CLI_EXTRA_PATHS` y monte el directorio de binarios del host como solo lectura
-4. Si `installed=true` y `runnable=false`: se encontró el binario, pero falló la comprobación de estado
+1. Verifique los campos de tiempo de ejecución: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Para el modo portátil: utilice la imagen de destino `runner-cli` (incluido CLIs)
+3. Para el modo de montaje de host: configure `CLI_EXTRA_PATHS` y monte el directorio bin del host como de solo lectura
+4. Si `installed=true` y `runnable=false`: se encontró el binario pero falló la verificación de estado
 
-### Validación rápida del entorno de ejecución
+### Validación rápida en tiempo de ejecución
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -500,18 +502,18 @@ Si un proveedor entra repetidamente en estado OPEN:
 
 ---
 
-## Problemas con la transcripción de audio
+## Problemas de transcripción de audio
 
-### Error "Modelo no compatible"
+### Error "modelo no compatible"
 
-- Utilice un id de modelo cuyo primer segmento corresponda a un proveedor para el que tenga credenciales (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Usar únicamente `deepgram/nova-3` requiere una clave nativa de Deepgram.
-- Verifique que el proveedor esté conectado en **Panel de control → Proveedores**
+- Utilice una identificación de modelo cuyo primer segmento sea un proveedor para el que tenga credenciales (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), o uno que también incluya otro proveedor conectado.
+- Verifique que el proveedor esté conectado en** Panel de control → Proveedores**
 
-### La transcripción devuelve un resultado vacío o falla
+### La transcripción vuelve vacía o falla
 
-- Compruebe los formatos de audio compatibles: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Verifique que el tamaño del archivo esté dentro de los límites del proveedor (normalmente < 25MB)
-- Compruebe la validez de la clave de API del proveedor en la tarjeta correspondiente
+- Verifique los formatos de audio compatibles: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Verifique que el tamaño del archivo esté dentro de los límites del proveedor (normalmente < 25 MB)
+- Verifique la validez de la clave API del proveedor en la tarjeta del proveedor
 
 ---
 

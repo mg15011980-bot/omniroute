@@ -146,24 +146,20 @@ Ibi isanwo ṣe idinamọ awọn kio igbesi aye nipasẹ aiyipada. `setup:dev` m
 
 <a id="gemini-web-and-playwright-chromium"></a>
 
-## Gemini Web àti Playwright Chromium
+## Gemini Web ati Playwright Chromium
 
-Tí ìbéèrè Gemini Web kan bá dá `503` padà pẹ̀lú ìfiránṣẹ́ pé a kò fi Playwright Chromium
-sórí ẹrọ, package npm náà wà ṣùgbọ́n binary aṣàwákiri náà kò sí.
-Playwright mọ̀ọ́mọ̀ ya àwọn ìgbàsílẹ̀ aṣàwákiri sọ́tọ̀ kúrò nínú fífi package npm
-sórí ẹrọ, nítorí náà ìdáhùn yìí ni a ń retí títí tí a ó fi fi aṣàwákiri náà sórí ẹrọ.
+Fun `gemini-web` ati `gweb`, OmniRoute maapu igbiyanju ero ti o munadoko ti `xhigh` tabi `max` si `high` lẹhin lilo isuna ero ati awọn ofin isanwo. Ti awọn eto yẹn ba dinku tabi yọ igbiyanju naa kuro, yiyan yẹn tun gba iṣaaju. Awọn idari miiran ti ko ni atilẹyin tun le gbejade `400 unsupported_control_for_provider`.
 
-Fún fífi npm sórí ẹrọ káàkiri, fi Chromium sórí ẹrọ láti inú directory package
-OmniRoute kí cache aṣàwákiri náà lè jẹ́ ti fífi Playwright kan náà sórí ẹrọ:
+Ti ibeere wẹẹbu Gemini ba da `503` pada pẹlu ifiranṣẹ ti ko fi Playwright Chromium sori ẹrọ, package npm wa ṣugbọn alakomeji ẹrọ aṣawakiri ti nsọnu. Playwright mọọmọ tọju awọn igbasilẹ aṣawakiri lọtọ lati fifi sori package npm, nitorinaa a nireti esi yii titi ti ẹrọ aṣawakiri yoo fi sori ẹrọ.
+
+Fun fifi sori ẹrọ npm agbaye kan, fi Chromium sori ẹrọ lati inu itọsọna package OmniRoute nitorinaa kaṣe aṣawakiri jẹ ti fifi sori Playwright kanna:
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Tun OmniRoute bẹ̀rẹ̀ lẹ́yìn fífi í sórí ẹrọ, lẹ́yìn náà tún ìbéèrè Gemini Web náà gbìyànjú. Tí o bá
-ń ṣiṣẹ́ OmniRoute láti inú image Docker kan, lo image `-web` (tàbí target build `runner-web`),
-èyí tí ó ti ní Chromium àti àwọn dependency rẹ̀ nínú; image ìpìlẹ̀ kò ní wọn.
+Tun OmniRoute bẹrẹ lẹhin fifi sori ẹrọ, lẹhinna tun gbiyanju ibeere wẹẹbu Gemini. Ti o ba ṣiṣẹ OmniRoute lati aworan Docker, lo aworan `-web` (tabi ibi-afẹde kọ `runner-web` ), eyiti o ṣepọ Chromium ati awọn igbẹkẹle rẹ; aworan ipilẹ ko ṣe.
 
 ---
 
@@ -220,12 +216,15 @@ Awọn faili ti o ṣe asia jẹ awọn apakan iṣura ti ikede, awọn igbẹk�
 **Kin ki nse:**
 
 1. **Jẹrisi igbasilẹ rẹ ni akọkọ** (ofin jade a tampered faili). Gbogbo itusilẹ ṣe atẹjade `latest.yml`, eyiti aaye `sha512` (base64) ni wiwa insitola `OmniRoute.Setup.<version>.exe`. Ni PowerShell, lati folda ti o ni insitola ninu:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    Iṣẹjade gbọdọ baramu `latest.yml` → `sha512`. Ti ko ba ṣe bẹ, paarẹ faili naa ki o tun ṣe igbasilẹ nikan lati [oju-iwe awọn idasilẹ GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Mu pada + ifesi** — mu pada awọn nkan ti a ti yiyi pada lati ipinya ati ṣafikun iyasoto fun `%LOCALAPPDATA%\Programs\OmniRoute` (Awọn Eto Kaspersky → → Awọn Irokeke ati Awọn imukuro), lẹhinna tun fi sii.
 3. **Jabo awọn eke rere** — <https://opentip.kaspersky.com/>. Awọn ijabọ FP ti olumulo ti fi silẹ ni tootọ mu kikojọ gbigba laaye.
 
@@ -248,10 +247,12 @@ Awọn faili ti o ṣe asia jẹ awọn apakan iṣura ti ikede, awọn igbẹk�
 **Ṣe atunṣe:**
 
 1. Fi itusilẹ Node.js LTS ti o ni atilẹyin sii (a ṣeduro: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Jẹrisi ẹya rẹ: `node --version` yẹ ki o ṣafihan `v24.0.0` tabi tuntun lori laini 24.x LTS
 3. Tun OmniRoute: `npm install -g omniroute` sori ẹrọ
 4. Tun bẹrẹ: `omniroute`
@@ -393,36 +394,38 @@ wo [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Àwọn Ìṣòro Docker
+## Docker awon oran
 
-### Docker IPv6 / Àtúnṣètò Ìsopọ̀
+### Docker IPv6 / Asopọmọra Tun
 
 <a name="docker-ipv6"></a>
 
-**Àwọn àmì:** `curl http://localhost:20128/v1/models` dá `curl: (56) Recv failure: Connection reset by peer` padà. Dashboard àti àwọn endpoint tí kò nílò ìfàṣẹsí ń ṣiṣẹ́, ṣùgbọ́n àwọn endpoint tí ó nílò ìfàṣẹsí ń kùnà — ó dà bí ìṣòro ìfàṣẹsí, ṣùgbọ́n kì í ṣe bẹ́ẹ̀.
+**Awọn aami aisan:** `curl http://localhost:20128/v1/models` pada `curl: (56) Recv failure: Connection reset by peer`. Dasibodu ati awọn aaye ipari ti ko ni ijẹrisi ṣiṣẹ, ṣugbọn awọn aaye ipari ti o jẹri kuna — o dabi iṣoro auth ṣugbọn kii ṣe.
 
-**Ìdí:** `docker run -p 20128:20128` ń ṣe àtẹ̀jáde lórí `0.0.0.0` (IPv4) àti `::` (IPv6), ṣùgbọ́n process inú container ń tẹ́tí sí IPv4 nìkan. Lórí àwọn host níbi tí `localhost` ti kọ́kọ́ resolve sí `::1`, ìsopọ̀ náà yóò dé sí port IPv6 tí a tẹ̀jáde láìsí listener lẹ́yìn rẹ̀ → ìsopọ̀ yóò túnṣe.
+**Nitori:** `docker run -p 20128:20128` ṣe atẹjade lori mejeeji `0.0.0.0` (IPv4) ati `::` (IPv6), ṣugbọn ilana inu apoti naa ngbọ lori IPv4 nikan. Lori awọn ogun nibiti `localhost` pinnu lati `::1` ni akọkọ, asopọ naa de lori ibudo IPv6 ti a tẹjade laisi olutẹtisi lẹhin rẹ atunto asopọ →.
 
-**Àtúnṣe:**
+**Ṣe atunṣe:**
 
-1. **Àyẹ̀wò kíákíá:** Ṣiṣe `curl -4 http://localhost:20128/v1/models`. Tí ó bá ṣiṣẹ́ pẹ̀lú `-4` ṣùgbọ́n tí ó kùnà láìsí i, ìwọ ní àìbáramu bind IPv6.
-2. **Àtúnṣe títí láé:** Ṣe bind sí IPv4 ní tààrà nípa lílo `-p 127.0.0.1:20128:20128` nínú àṣẹ `docker run` rẹ:
+1. **Ṣiṣe ayẹwo ni kiakia:** Ṣiṣe `curl -4 http://localhost:20128/v1/models`. Ti o ba ṣiṣẹ pẹlu `-4` ṣugbọn kuna laisi, o ni aiṣedeede dipọ IPv6.
+2. **Atunṣe to yẹ:** Di mọ IPv4 ni gbangba nipa lilo `-p 127.0.0.1:20128:20128` ninu aṣẹ `docker run` rẹ:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Èyí ń fi agbára mú bind IPv4, ó sì tún ń dènà fífi proxy hàn lórí gbogbo interface host.
+
+   Eyi fi agbara mu asopọ IPv4 ati tun yago fun ṣiṣafihan aṣoju lori gbogbo awọn atọkun agbalejo.
 
 ---
 
-### Irinṣẹ́ CLI Ṣàfihàn Pé A Kò Fi Sórí Ẹ̀rọ
+### Awọn Fihan Ọpa CLI Ko Fi sori ẹrọ
 
-1. Ṣàyẹ̀wò àwọn field runtime: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Fún mode portable: lo target image `runner-cli` (àwọn CLI wà nínú rẹ̀)
-3. Fún mode mount host: ṣètò `CLI_EXTRA_PATHS`, kí o sì mount directory bin host gẹ́gẹ́ bí read-only
-4. Tí `installed=true` àti `runnable=false`: a rí binary náà, ṣùgbọ́n ó kùnà healthcheck
+1. Ṣayẹwo awọn aaye akoko ṣiṣe: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Fun ipo gbigbe: lo ibi-afẹde aworan `runner-cli` (sopọ CLIs)
+3. Fun ipo igbega agbalejo: ṣeto `CLI_EXTRA_PATHS` ati mount host bin directory bi kika-nikan
+4. Ti `installed=true` ati `runnable=false`: alakomeji ni a rii ṣugbọn ṣiṣe ayẹwo ilera kuna
 
-### Ìfọwọ́sí Runtime Kíákíá
+### Awọn ọna ṣiṣe afọwọsi
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -499,18 +502,18 @@ Tí olùpèsè kan bá ń wọ ipò OPEN léraléra:
 
 ---
 
-## Àwọn Ìṣòro Ìkọ̀wé Ohùn sí Ọ̀rọ̀
+## Awọn ọrọ Igbasilẹ ohun
 
-### Àṣìṣe "Àwòṣe tí kò ní àtìlẹ́yìn"
+### "Awoṣe ti ko ni atilẹyin" aṣiṣe
 
-- Lo model id kan tí abala àkọ́kọ́ rẹ̀ jẹ́ olùpèsè tí o ní ẹ̀rí ìfàṣẹ̀sí fún (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` lásán nílò kọ́kọ́rọ́ Deepgram àbínibí.
-- Rí i dájú pé olùpèsè náà ti sopọ̀ ní **Dashboard → Providers**
+- Lo id awoṣe kan ti apakan akọkọ jẹ olupese ti o ni awọn iwe-ẹri fun (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), tabi ọkan ti olupese ti o ni asopọ miiran tun ṣe atokọ.
+- Rii daju pe olupese ti sopọ ni** Dasibodu → Awọn olupese**
 
-### Ìkọ̀wé ohùn sí ọ̀rọ̀ dá àbájáde òfo padà tàbí ó kùnà
+### Transcription pada sofo tabi kuna
 
-- Ṣàyẹ̀wò àwọn fọ́ọ̀mù fáìlì ohùn tó ní àtìlẹ́yìn: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Rí i dájú pé ìwọ̀n fáìlì náà wà láàárín àwọn òpin olùpèsè (ní ọ̀pọ̀ ìgbà < 25MB)
-- Ṣàyẹ̀wò ìmúlòye kọ́kọ́rọ́ API olùpèsè nínú káàdì olùpèsè náà
+- Ṣayẹwo awọn ọna kika ohun ti o ni atilẹyin: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Daju iwọn faili wa laarin awọn opin olupese (ni deede < 25MB)
+- Ṣayẹwo ifọwọsi bọtini API olupese ninu kaadi olupese
 
 ---
 

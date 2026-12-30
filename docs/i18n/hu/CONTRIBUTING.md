@@ -166,7 +166,7 @@ Hatókörök (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,7 +224,7 @@ Fedezeti megjegyzések:
 
 A PR megnyitása előtt használja a [Hozzájárulás Golden Path funkcióját](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) a módosított hurok futtatásához. A CI felelőssége a teljes egységcsomag ( CI-ben feldarabolva, lásd: [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, a lefedettségi padló és a racsnis (lásd fent a PR Lefedettségi megjegyzések #8084), valamint a termelési build a — felelőssége
 
-- Futtassa a módosítást lefedő tesztfájlokat: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Futtassa a módosítást lefedő tesztfájlokat: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Fuss `npm run lint`
 - Vegye fel vagy frissítse az automatikus teszteket ugyanabban a PR ban, amikor a gyártási kód megváltozik
 - `node:test` fájlokban minden legfelső szintű `await` (például `await import(...)`) tegyen az első `test()` / `describe()` elé: `--test-force-exit` alatt az utána regisztrált tesztek csendben soha nem futhatnak le (#18045; kényszeríti `npm run check:test-tla-order`)
@@ -236,7 +236,7 @@ Jelenlegi tesztállapot:** 122 egységnyi tesztfájl** borítás:
 - Szolgáltató fordítók és formátumkonverzió
 - Sebességkorlátozás, megszakító és rugalmasság
 - Szemantikus gyorsítótár, idempotencia, folyamatkövetés
-- Adatbázis műveletek és séma (21 DB modul)
+- Adatbázis műveletek és séma
 - OAuth folyamatok és hitelesítés
 - API végpont ellenőrzése (Zod v4)
 - MCP szervereszközök és hatókör érvényesítése
@@ -294,7 +294,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -312,7 +312,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -399,12 +399,12 @@ Adja hozzá a modelldefiníciókat az `open-sse/config/providerRegistry.ts` fáj
 
    Adja hozzá a JSON a `evidence` tömbhöz `config/quality/free-catalog-evidence.json` ben, lecserélve az adott sor bármely bejegyzését. Töltsön ki minden `TODO` a forráskivonattal, ha kérik, egy összefoglalóval, a korlátozásokkal és az Ön nevével vagy GitHub azonosítójával. Távolítsa el a sor régi kulcsát `debt` ből, ha van. Távolítsa el IDs modell elavult rekordjait, amelyeket eltávolítottak, átneveztek vagy megjelöltek `discontinued`.
 
-4. Ugyanabban a PR frissítse a szolgáltató próbáját a `scripts/quality/catalog-drift/manifest.json`. Frissítse a várt kifejezést vagy JSON állítást, `excerpt.sha256_16` és `backs`, ha szükséges. Adjon hozzá egy szondát, ha a szolgáltatónak nincs ilyen. Használjon nyilvános GET egy oldalhoz vagy API a szolgáltató saját domainjén. Ha a mai forrás ellentmond a katalógusnak, és a javításnak várnia kell, ne módosítsa `backs`, hogy elrejtse azt. Mondja el ezt a számban és a PR leírásában. Ha a szonda a probléma lezárása után is ugyanazt a változást észleli, az érzékelő azt jelzi, hogy a szonda még mindig a régi alapvonalat látja.
+4. Ugyanabban a PR frissítse a szolgáltató próbáját a `scripts/quality/catalog-drift/manifest.json`. Frissítse a várt kifejezést vagy JSON állítást, `excerpt.sha256_16` és `backs`, ha szükséges. Adjon hozzá egy szondát, ha a szolgáltatónak nincs ilyen. Használjon nyilvános GET egy oldalhoz vagy API a szolgáltató saját domainjén. Ha a mai forrás ellentmond a katalógusnak, és a javításnak várnia kell, ne módosítsa `backs`, hogy elrejtse azt. Mondja el ezt a számban és a PR leírásában. Ha a szonda a probléma lezárása után is ugyanazt a változást észleli, az érzékelő azt jelzi, hogy a szonda továbbra is a régi alapvonalat látja.
 5. Futtassa mindkét ellenőrzést.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Nyissa meg a PR, és adja hozzá `Closes #<issue>` a leírásához.

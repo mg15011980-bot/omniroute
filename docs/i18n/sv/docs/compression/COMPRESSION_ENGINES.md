@@ -77,7 +77,7 @@ Utöver Caveman, RTK och LLMLingua-2 skickar registret flera specialiserade för
 | session-dedup | `session-dedup`  | Innehållsadresserad deduplicering av tvärsväng (TokenMizer-inspirerad): eliminerar text som redan setts i tidigare svängar av samma session.                                                                                    |
 | läs-livscykel | `read-lifecycle` | Opt-in, standard av. Komprimerar ett läsverktygsresultat till en kort stubb en gång en strikt senare Read/Write rör samma väg. Förlustig och semantisk: den skriver om ett meddelande en tidigare sväng som redan har skickats. |
 
-**CCR retrieve-protocol instruktion (#8033):** första gången CCR ersätter ≥ 1 block i en förfrågan lägger motorn ett enda, idempotent `system` -meddelande (som leder med `[CCR protocol]` vaktposten) som lär den som ringer markören → verktygskontraktet: vad en `[CCR retrieve hash=<24hex> chars=N]` markör betyder, att hashen måste kopieras ordagrant (alla 24 hex-tecken — misshes är troligen orsaken till miss-kopierade) `[dedup:ref sha=...]` markör betyder "titta tillbaka i historien", inte "ringa upp verktyget". Sedeln är injicerad** endast när uppringarens annonserade `tools[]` bevisar att den faktiskt kan nå `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — en vanlig OpenAI-kompatibel anropare utan det verktyget får aldrig en instruktion att anropa något den inte kan nå. Idempotens upprätthålls genom att skanna meddelandehistoriken för vaktposten innan injicering, så flervändningsförfrågningar (som spelar om tidigare meddelanden) staplar inte sedeln en gång per tur.
+**CCR retrieve-protocol instruktion (#8033):** när komprimering lämnar en markör i en begäran, i ett meddelande eller inuti en Claude `tool_result`, lägger pipelinen till en enda, idempotent systemanteckning (som leder med `[CCR protocol]` sentinel). En Claude Messages-kropp får den i slutet av `system` -fältet på översta nivån; andra kroppar får ett ledande `system` meddelande. Den första markören i en konversation ändrar därför starten på prompten och kostar en prompt-cache miss. Anteckningen lär den som ringer markörens → verktygskontrakt: vad en `[CCR retrieve hash=<24hex> chars=N]` markör betyder, att hashen måste kopieras ordagrant (alla 24 hexadecken — felkopierade hash är den sannolika orsaken till att "block not found" missar), och att en `[dedup:ref sha=...]` markör betyder "titta tillbaka i historien", inte "ringa verktyget". Sedeln är injicerad** endast när uppringarens annonserade `tools[]` bevisar att den faktiskt kan nå `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — en vanlig OpenAI-kompatibel anropare utan det verktyget får aldrig en instruktion att anropa något den inte kan nå. Idempotens upprätthålls genom att skanna meddelandehistoriken för vaktposten innan injicering, så flervändningsförfrågningar (som spelar om tidigare meddelanden) staplar inte sedeln en gång per tur.
 
 ### Relevans
 
@@ -134,20 +134,23 @@ Standardmodellen är**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~
 
 ### Valfria beroenden och installation på begäran
 
-Den beskärbara LLMLingua runtime peer-stacken är** frivillig** . Två paket deklareras som `optionalDependencies` i `package.json` och behålls** extern** av produktionsbygget (`scripts/build/prepublish.ts` paketerar dem inte):
+LLMLingua runtime-stacken är** frivillig** . Tre paket deklareras som `optionalDependencies` i `package.json` och behålls** extern** av produktionsbygget (`scripts/build/prepublish.ts` paketerar dem inte):
 
-| Paket                | Version (stift) | Anteckningar                                 |
-| -------------------- | --------------- | -------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`         | Entrépaket; förklarar de andra som jämnåriga |
-| `js-tiktoken`        | `^1.0.20`       | Tokenizer                                    |
+| Paket                       | Version   | Anteckningar                                 |
+| --------------------------- | --------- | -------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Entrépaket; förklarar de andra som jämnåriga |
+| `@huggingface/transformers` | `^4.3.2`  | Laddar och kör ONNX modellen                 |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                    |
 
-`@huggingface/transformers` är fäst vid `^4.2.0` (delas med den lokala inbäddningsvägen och spåras även in i det fristående paketet); `@atjsh/llmlingua-2@2.0.5` pekar på den med `"^3.5.2 || ^4.0.0"`, så både Transformers.js v3 och v4 stöds. Sedan 2.0.4 kräver `@atjsh/llmlingua-2` inte längre `@tensorflow/tfjs`, vilket tog bort den största enskilda bidragsgivaren (TensorFlow.js) från SLM stacken. Endast de två paketen ovan är beskärbara SLM kamrater. En standard `npm install` (dev) installerar den valfria stacken automatiskt om inte valfria beroenden utelämnas.
+`@huggingface/transformers` delas med den lokala inbäddningsvägen och spåras även in i det fristående paketet. `@atjsh/llmlingua-2@3.0.0` pekar på den med `^4.2.0`, så den stöder inte längre Transformers.js v3. Sedan 2.0.4 kräver `@atjsh/llmlingua-2` inte längre `@tensorflow/tfjs`, vilket tog bort den största enskilda bidragsgivaren (TensorFlow.js) från SLM stacken. En standard `npm install` (dev) installerar den valfria stacken automatiskt om inte valfria beroenden utelämnas.
 
-**Varför på begäran:** det npm-publicerade paketet, det fristående paketet och Docker bildskeppet** utan** dessa deps för att hålla sig smal. När de är frånvarande, misslyckas arbetarens beroendeport (en `@atjsh/llmlingua-2` resolve probe i `worker.ts`) och motorn** fail-öppnar tyst** — att välja LLMLingua blir en no-op (text returneras oförändrad, inget fel loggas). För att aktivera den i en beskuren miljö, installera den valfria stacken:
+**Var kommer de ifrån:** den publicerade Docker bilden innehåller dessa paket. npm-paketet tar inte med dem inuti: npm installerar dem bredvid OmniRoute, om inte valfria beroenden utelämnas. En fristående build kopierar dem från roten `node_modules` när de är installerade där.
+
+När de är frånvarande, misslyckas arbetarens beroendeport (en `@atjsh/llmlingua-2` resolve-sond i `worker.ts`) och motorn** fail-öppnar tyst** — att välja LLMLingua blir en no-op (texten returneras oförändrad, inget fel loggas). För att aktivera den i en beskuren miljö, installera den valfria stacken:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs` borttagningen (2.0.4 +) eliminerar den tidigare dominerande ~ 800 MB -bidragsgivaren — det återstående fotavtrycket är transformers.js + onnxruntime-nodens körtider, plus TinyBERT modellen (~ 57 MB) som laddades ner vid första användningen (inte via npm).
@@ -156,7 +159,7 @@ Per miljö:
 
 - **Dev / `npm install`** — installeras automatiskt om du inte klarat `--omit=optional` (eller `--no-optional`). Ingen åtgärd behövs.
 - **Global npm (`npm i -g omniroute`) / fristående** — kör installationskommandot ovan i den installerade paketkatalogen, eller installera om utan att utelämna valfria deps.
-- **Docker** — lägg till kommandot installation i ett härlett bildlager; den publicerade bilden levereras smal till sin design.
+- **Docker** — den publicerade bilden innehåller paketen, så det finns inget att installera. Modellen laddas fortfarande ner från HuggingFace Hub vid första användningen, såvida inte `modelPath` pekar på en lokal kopia.
 - **VPS (PM2)** — installera i appens `node_modules`, starta sedan om processen så att arbetaren undersöker porten igen.
 - **Next.js fristående (`npm run build` → `.build/next/standalone/server.js`)** . Kommandot kontrollerar inbyggda beroenden, bygger Next.js och kör sedan `scripts/build/colocate-standalone.mjs` efter att bygget har lyckats. Samlokaliseringsskriptet paketerar arbetaren med esbuild och kopierar dess valfria beroenden till det fristående trädet eftersom Next.js spåret utelämnar dem. Colocation är idempotent och motorn misslyckas när dess beroenden saknas.
 

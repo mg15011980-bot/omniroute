@@ -55,7 +55,7 @@ Nova kartica za izdvajanje sadržaja iz URL putem `POST /v1/web/fetch` (kreirano
 - Pošalji → dohvati → render `ScrapeResult.tsx`.
 - `ScrapeResult` renderira markdown pregled + sirovi prekidač.
 - Cap: ako tijelo odgovora >** 256 KB** , UI prikazuje `(truncated, view raw)` i otvara se u sirovom obliku u Monaco modalu (D21).
-- Ploča metapodataka: pružatelj (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latencija, cijena, veličina odgovora, broj veza.
+- Ploča metapodataka: pružatelj (jedan od `WEB_FETCH_PROVIDERS` u `open-sse/config/webFetchProviders.ts`), latencija, cijena, veličina odgovora, broj veza.
 - Koristi `useScrapeFetch.ts` kuku.
 
 ### Usporedi tab
@@ -118,7 +118,7 @@ Svaki uspješan neprazan uzvodni zahtjev košta** 0,00075 dolara** , neovisno o 
 
 `ProviderCatalog.tsx` izlaže potpuni popis pružatelja iz `GET /api/search/providers` (proširen u F4 da uključuje pružatelje dohvaćanja):
 
-| `kind` | `"search"` (24 pružatelja) ili `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` u `open-sse/config/searchRegistry.ts`) ili `"fetch"` (`WEB_FETCH_PROVIDERS` u `open-sse/config/webFetchProviders.ts`) |
 
 Status je** izvedeno u trenutku zahtjeva** provjerom postoje li vjerodajnice i jesu li svi ključevi trenutno u hlađenju.
 
@@ -142,7 +142,7 @@ Za ovu značajku bila je potrebna samo jedna promjena pozadine:
 
 `src/app/api/search/providers/route.ts` je proširen na:
 
-- Uključite svakog dobavljača dohvaćanja (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) u polje.
+- Uključite svakog dobavljača dohvaćanja (`WEB_FETCH_PROVIDERS` u `open-sse/config/webFetchProviders.ts`) u polje.
 - Dodajte `kind: "search" | "fetch"` svakoj stavci.
 - Dodajte `status: "configured" | "missing" | "rate_limited"` izveden iz stanja vjerodajnica uživo.
 - Održavajte postojeća polja — kompatibilnosti sa prethodnim verzijama (`id`, `name`, itd.) nepromijenjena.

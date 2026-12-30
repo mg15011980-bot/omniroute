@@ -77,7 +77,7 @@ Okrem Caveman, RTK a LLMLingua-2, register dodáva niekoľko špecializovaných 
 | session-dedup          | `session-dedup`  | Deduplikácia krížového obratu adresovaná podľa obsahu (inšpirovaná TokenMizer): odstraňuje text, ktorý ste už videli v predchádzajúcich častiach tej istej relácie.                              |
 | životný cyklus čítania | `read-lifecycle` | Prihlásiť sa, predvolene vypnuté. Zbalí výsledok nástroja čítania do krátkej časti, keď sa Read/Write dotkne rovnakej cesty. Stratové a sémantické: prepíše správu, ktorá už bola odoslaná skôr. |
 
-**CCR inštrukcia protokolu načítania (#8033):** pri prvom CCR nahradí ≥ 1 blok v požiadavke, engine pridá jednu, idempotentnú `system` správu (vedúcu so `[CCR protocol]` sentinelom), ktorá volajúceho naučí značku → tool kontrakt: čo značka `[CCR retrieve hash=<24hex> chars=N]` znamená, že hash musí byť skopírovaný doslovne (všetkých 24 hexadecimálnych znakov `[dedup:ref sha=...]` — „obzri sa do histórie“, nie „zavolaj nástroj“. Poznámka je vstreknutá** len vtedy, keď inzerovaný `tools[]` volajúceho dokáže, že skutočne môže dosiahnuť `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — obyčajný volajúci kompatibilný s OpenAI bez tohto nástroja nikdy nedostane pokyn na zavolanie niečoho, čo nemôže dosiahnuť. Idempotencia je vynútená skenovaním histórie správ pre sentinel pred podaním injekcie, takže viackolové požiadavky (ktoré prehrávajú predchádzajúce správy) neukladajú poznámku raz za kolo.
+**CCR inštrukcia protokolu načítania (#8033):** keď kompresia zanechá značku v požiadavke, v správe alebo vo vnútri Claude `tool_result`, kanál pridá jedinú, idempotentnú systémovú poznámku (vedúcu so `[CCR protocol]` sentinelom). Telo správ Claude ho dostane na koniec poľa `system` najvyššej úrovne; ostatné telá dostanú úvodnú správu `system`. Prvá značka v konverzácii preto zmení začiatok výzvy a stojí jedno zmeškanie výzvy na uloženie do vyrovnávacej pamäte. V poznámke sa volajúceho dozviete o zmluve o nástroji → značky: čo znamená značka `[CCR retrieve hash=<24hex> chars=N]`, že hash sa musí skopírovať doslovne (všetkých 24 hexadecimálnych znakov — nesprávne skopírovaných hashov je pravdepodobnou príčinou vynechania „blok sa nenašiel“) a že značka `[dedup:ref sha=...]` znamená „pozrieť sa späť do histórie“, nie „zavolať nástroj“. Poznámka je vstreknutá** len vtedy, keď inzerovaný `tools[]` volajúceho dokáže, že skutočne môže dosiahnuť `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — obyčajný volajúci kompatibilný s OpenAI bez tohto nástroja nikdy nedostane pokyn na zavolanie niečoho, čo nemôže dosiahnuť. Idempotencia je vynútená skenovaním histórie správ pre sentinel pred podaním injekcie, takže viackolové požiadavky (ktoré prehrávajú predchádzajúce správy) neukladajú poznámku raz za kolo.
 
 ### Relevantnosť
 
@@ -134,20 +134,23 @@ Predvolený model je**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~
 
 ### Voliteľné závislosti a inštalácia na požiadanie
 
-Orezávateľný LLMLingua runtime peer stack je** voliteľné** . Dva balíky sú deklarované ako `optionalDependencies` v `package.json` a uchovávané** externé** podľa produkčnej zostavy (`scripts/build/prepublish.ts` ich nespája):
+Runtime zásobník LLMLingua je** voliteľné** . Tri balíky sú deklarované ako `optionalDependencies` v `package.json` a uchovávané** externé** podľa produkčnej zostavy (`scripts/build/prepublish.ts` ich nespája):
 
-| Balíček              | Verzia (pin) | Poznámky                                       |
-| -------------------- | ------------ | ---------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`      | Vstupný balík; vyhlási ostatných za rovesníkov |
-| `js-tiktoken`        | `^1.0.20`    | Tokenizer                                      |
+| Balíček                     | Verzia    | Poznámky                                       |
+| --------------------------- | --------- | ---------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Vstupný balík; vyhlási ostatných za rovesníkov |
+| `@huggingface/transformers` | `^4.3.2`  | Načíta a spustí model ONNX                     |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                      |
 
-`@huggingface/transformers` je pripnutý na `^4.2.0` (zdieľaný s miestnou cestou vloženia a tiež sledovaný v samostatnom balíku); `@atjsh/llmlingua-2@2.0.5` sa na ňom zhoduje so `"^3.5.2 || ^4.0.0"`, takže sú podporované Transformers.js v3 aj v4. Od verzie 2.0.4 už `@atjsh/llmlingua-2` nevyžaduje `@tensorflow/tfjs`, čím sa zo zásobníka SLM odstránil najväčší samostatný prispievateľ (TensorFlow.js). Iba dva vyššie uvedené balíky sú orezané SLM peermi. Štandardný `npm install` (dev) nainštaluje voliteľný zásobník automaticky, pokiaľ nie sú vynechané voliteľné závislosti.
+`@huggingface/transformers` je zdieľaná s miestnou cestou vloženia a je tiež sledovaná do samostatného balíka. `@atjsh/llmlingua-2@3.0.0` sa na ňom zhoduje so `^4.2.0`, takže už nepodporuje Transformers.js v3. Od 2.0.4 už `@atjsh/llmlingua-2` nevyžaduje `@tensorflow/tfjs`, čím sa zo zásobníka SLM odstránil najväčší samostatný prispievateľ (TensorFlow.js). Štandardné `npm install` (dev) nainštaluje voliteľný zásobník automaticky, pokiaľ nie sú vynechané voliteľné závislosti.
 
-**Prečo na požiadanie:** balík publikovaný npm, samostatný balík a obrazová loď Docker** bez** tieto deps zostať štíhly. Keď chýbajú, brána závislosti pracovníka (sonda rozlíšenia `@atjsh/llmlingua-2` v `worker.ts`) zlyhá a motor** zlyhanie - otvára sa ticho** — výber LLMLingua sa stane nefunkčným (text sa vráti nezmenený, nezaznamená sa žiadna chyba). Ak ho chcete aktivovať v orezanom prostredí, nainštalujte voliteľný zásobník:
+**Odkiaľ pochádzajú:** zverejnený obrázok Docker obsahuje tieto balíčky. Balík npm ich nenesie vo vnútri: npm ich nainštaluje vedľa OmniRoute, pokiaľ nie sú vynechané voliteľné závislosti. Samostatná zostava ich skopíruje z koreňového `node_modules` keď sú tam nainštalované.
+
+Keď chýbajú, brána závislosti pracovníka (sonda rozlíšenia `@atjsh/llmlingua-2` v `worker.ts`) zlyhá a motor** zlyhanie - otvára sa ticho** — výber LLMLingua sa stane nefunkčným (text sa vráti nezmenený, nezaznamená sa žiadna chyba). Ak ho chcete aktivovať v orezanom prostredí, nainštalujte voliteľný zásobník:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Odstránenie `@tensorflow/tfjs` (2.0.4 +) eliminuje predtým dominantného prispievateľa ~ 800 MB — zostávajúca stopa je transformers.js + onnxruntime-node runtime plus model TinyBERT (~ 57 MB) stiahnutý pri prvom použití (nie cez npm).
@@ -156,7 +159,7 @@ Na prostredie:
 
 - **Dev / `npm install`** — sa nainštaluje automaticky, pokiaľ neprejdete `--omit=optional` (alebo `--no-optional`). Nie je potrebná žiadna akcia.
 - **Globálne npm (`npm i -g omniroute`) / samostatné** — spustite príkaz install uvedený vyššie v adresári nainštalovaného balíka alebo preinštalujte bez vynechania voliteľných deps.
-- **Docker** — pridajte príkaz install do odvodenej vrstvy obrazu; zverejnený obrázok dodáva tenký dizajn.
+- **Docker** — zverejnený obrázok obsahuje balíčky, takže nie je čo inštalovať. Model sa pri prvom použití stále sťahuje z rozbočovača HuggingFace, pokiaľ `modelPath` neukazuje na lokálnu kópiu.
 - **VPS (PM2)** — nainštalujte do `node_modules` aplikácie, potom reštartujte proces, aby pracovník znova otestoval bránu.
 - **samostatný Next.js (`npm run build` → `.build/next/standalone/server.js`)** . Príkaz skontroluje natívne závislosti, zostaví Next.js a po úspešnom zostavení spustí `scripts/build/colocate-standalone.mjs`. Skript kolokácie spojí pracovníka s esbuild a skopíruje jeho voliteľné závislosti do samostatného stromu, pretože stopa Next.js ich vynecháva. Kolokácia je idempotentná a motor zlyhá, keď chýbajú jeho závislosti.
 

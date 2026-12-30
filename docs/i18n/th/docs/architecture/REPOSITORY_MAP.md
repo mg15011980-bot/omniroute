@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ไฟล์         | วัตถุประสงค์                                                    |
 | ----------- | ------------------------------------------------------------ |
 | `AGENTS.md` | แหล่งความจริงแหล่งเดียวสำหรับผู้ช่วย AI ทุกคน: แบบแผน ประตูคุณภาพ กฎยาก |
-| `CLAUDE.md` | สันดอนเฉพาะของรหัส Claude; นำเข้า `AGENTS.md`                   |
+| `CLAUDE.md` | เดลต้าเฉพาะของโค้ด Claude ; นำเข้า `AGENTS.md`                  |
 | `GEMINI.md` | สันดอนเฉพาะราศีเมถุน ชี้กลับไปที่ `AGENTS.md`                        |
 
 คำแนะนำแบบซ้อนยังมีอยู่ถัดจากโค้ดที่อธิบาย: `open-sse/services/AGENTS.md` และ `src/lib/db/AGENTS.md`
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | การกำหนดค่าแบบสแตนด์อโลนที่มีเฉพาะคอร์ `complexity` + `max-lines-per-function` (ใช้โดยการทดสอบ)    |
 | `prettier.config.mjs` / `.prettierignore` | กฎและข้อยกเว้นของ Prettier                                                                    |
 | `.editorconfig`                           | ค่าเริ่มต้นของตัวแก้ไข (การเยื้อง 2 ช่องว่าง)                                                         |
-| `.markdownlint.json`                      | คำแนะนำ markdown ผ้าสำลี (`npm run lint:md`)                                                  |
+| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`) ไฟล์ที่ข้ามไปใน `.markdownlint-cli2.jsonc`           |
 | `.vale.ini`                               | ที่ปรึกษาร้อยแก้วผ้าสำลี (`npm run lint:prose`) คำศัพท์ใน `.vale/`                                   |
 
 ### การทดสอบ การประเมินผล และความครอบคลุม
@@ -560,8 +560,9 @@ PR เพิ่มหนึ่งแฟรกเมนต์แทนการ�
 | เส้นทาง                                             | วัตถุประสงค์                                                                                             |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | แผนภูมิ Helm (`Chart.yaml`, `values.yaml`, เทมเพลตสำหรับการปรับใช้, บริการ, ทางเข้า, PVC, ความลับ, configmap) |
-| `deploy/kubernetes/base/`                          | ปรับแต่งฐาน (เนมสเปซ, การปรับใช้, บริการ, PVC, configmap, `secret.example.yaml`)                           |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | การซ้อนทับเฉพาะคลัสเตอร์ (ทางเข้า คลาสพื้นที่เก็บข้อมูล ทรัพยากร โพรบ)                                             |
+| `deploy/kubernetes/base/`                          | ปรับแต่งฐาน (เนมสเปซ, การนำไปใช้งาน, บริการ, PVC, configmap, นโยบายเครือข่าย, `secret.example.yaml`)        |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | การซ้อนทับเฉพาะคลัสเตอร์ (คลาสหน่วยเก็บข้อมูล ทรัพยากร โพรบ)                                                   |
+| `deploy/kubernetes/components/`                    | เลือกใช้ Ingress สำหรับ ingress-nginx หรือ Traefik โดยแต่ละรายการมีกฎการอนุญาต NetworkPolicy                 |
 
 ดูที่ [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)
 

@@ -10,13 +10,12 @@ OmniRoute提供了一系列`setup-*`命令，这些命令配置编码CLI （Code
 
 目录和自动化命令涵盖不同的工具集：
 
-| 表面                           | 数数             | 这意味着什么                                                                                                             |
-| ------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 工具目录                       | 39               | 记录的编码工具和代理，包括手动和IDE集成                                                                                  |
-| `omniroute setup-omp`          | 噢我的派 (`omp`) | `~/.omp/agent/models.yml` (`providers.omniroute`, key via env-var NAME) +可选`modelRoles`合并到`~/.omp/agent/config.yml` | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup` | 两个都 |
-| `omniroute run <target>`       | 8                | 启动提供目标端点、凭证和模型的适配器                                                                                     |
-| `omniroute configure <target>` | 12               | `setup-*`命令支持的交互式配置配方                                                                                        |
-| `setup-*`命令                  | 16               | 注册的设置命令，包括guided/manual编辑器设置                                                                              |
+| 表面                           | 数数 | 这意味着什么                                |
+| ------------------------------ | ---- | ------------------------------------------- |
+| 工具目录                       | 39   | 记录的编码工具和代理，包括手动和IDE集成     |
+| `omniroute run <target>`       | 8    | 启动提供目标端点、凭证和模型的适配器        |
+| `omniroute configure <target>` | 12   | `setup-*`命令支持的交互式配置配方           |
+| `setup-*`命令                  | 16   | 注册的设置命令，包括guided/manual编辑器设置 |
 
 计数反映了 2026 年 11 月 17 日的[工具清单](../../config/cli-tools-manifest.json)和[命令注册表](../../bin/cli/commands/registry.mjs)。目录条目并不意味着启动适配器。请参阅[CLI工具目录](../reference/CLI-TOOLS.md)以获取完整清单。
 
@@ -67,6 +66,7 @@ omniroute providers remove <connection-id> --yes
 | `omniroute setup-gemini`   | Gemini CLI （原生Gemini API） | `~/.gemini/settings.json` — auth选择和模型； `~/.gemini/.env` —密钥、服务器根和Gemini环境                                                       | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | 两个都     |
 | `omniroute setup-5dive`    | 5dive（代理舰队）             | `$HOME` —下什么都没有写5dive**身份验证配置文件**（`/var/lib/5dive/auth-profiles/<name>/`）通过`5dive agent auth set`；仅 root，在舰队主机上运行 | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | 两个都     |
 | `omniroute setup-whycodes` | WhyCodes                      | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`);路径是`$WHYCODES_HOME/config.toml`或`~/.whycodes/config.toml`              | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | 两个都     |
+| `omniroute setup-omp`      | 噢我的派 (`omp`)              | `~/.omp/agent/models.yml` (`providers.omniroute`, key via env-var NAME) +可选`modelRoles`合并到`~/.omp/agent/config.yml`                        | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup`          | 两个都     |
 | `omniroute run <target>`   | 运行时启动（通用）            | —没有使用正确的 env 和 args 生成`claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` ； Qwen和Gemini使用临时隔离住所          | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | 两个都     |
 | `omniroute launch`         | Claude代码                    | 没有—生成`claude`并注入`ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN`                                                                              | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | 两个都     |
 | `omniroute launch <tool>`  | 任何可启动的工具              | 您自己的配置中没有任何内容：私有临时目录中的每次启动配置、会话令牌                                                                              | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | 两个都     |
@@ -95,7 +95,7 @@ omniroute configure whycodes
 omniroute configure omp          # per-role model picker, then delegates to setup-omp
 ```
 
-`configure`目前委托给`codex`、 `claude`、 `opencode`、 `qwen`、 `gemini`、 `aider`、 `goose`、 `cline`、 `continue`、 `kilo`、 `5dive`、 `whycodes`和`omp`的测试配方。仅 IDE、 MITM和仅指南目录条目保留显式`setup-*`/手动流程，并且不作为可启动目标呈现。
+`configure`目前委托给`codex`、 `claude`、 `opencode`、 `qwen`、 `gemini`、 `aider`、 `goose`、 `cline`、 `continue`、 `kilo`、 `5dive`、 `whycodes`和`omp`的测试配方。仅 IDE、 MITM和仅指南目录条目仍然显式`setup-*` /manual流，并且不作为可启动目标呈现。
 
 > `setup-opencode`是**轻量级 openai 兼容**OpenCode整合。还有一个更丰富的插件集成— `omniroute setup opencode` —可以安装`@omniroute/opencode-plugin`。它们是不同的命令；上表记录了`setup-opencode`。
 >
@@ -112,7 +112,7 @@ OpenCode 2.x（在 2.4.5 上检查）读取每个模型上的可选`compatibilit
 | `reasoningField: "reasoning_content"` | 需要将其推理返回的思维模型，例如DeepSeek、 Kimi | OpenCode sends the reasoning field on every earlier assistant message. This also turns on `requireReasoning`, which OpenCode already turns on for DeepSeek model ids. OmniRoute keeps `reasoning_content` on earlier tool-call turns for providers that need it. |
 | `supportsPromptCacheKey: true`        | 上游接受`prompt_cache_key`的模型                | OpenCode然后发送一个稳定的`prompt_cache_key`。 OmniRoute保留客户端发送的密钥而不是创建自己的密钥，当组合订购缓存命中目标时将其用作亲和密钥，并将其保留在 OpenAI 格式主体中。它会删除NVIDIA NIM的密钥。当上游拒绝未知的主体字段时，将其保留为未设置。             |
 
-`cacheFormat`对于默认模式下OmniRoute提供的Claude模型没有影响。 OmniRoute在Claude请求上放置自己的缓存断点，并删除OpenCode添加的`cache_control`标记，因为它仅为Claude代码（以及DigitalOcean目标上的显式标记）保留客户端标记。 `Always Preserve Client Cache`设置更改了接受 OpenAI 格式标记的提供者的设置。
+`cacheFormat`对于默认模式下OmniRoute提供的Claude模型没有影响。 OmniRoute在Claude请求上放置自己的缓存断点，并删除OpenCode添加的`cache_control`标记，因为在 Claude 格式的目标上，它仅保留Claude代码的客户端标记（以及DigitalOcean目标上的显式标记）。接受 OpenAI 格式标记的目标（例如 Bedrock 和OpenRouter `anthropic/*`模型）会保留每个客户端的标记。
 
 ```json
 {

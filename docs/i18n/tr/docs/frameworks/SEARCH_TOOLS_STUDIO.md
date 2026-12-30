@@ -54,7 +54,7 @@ Mevcut `SearchForm` + `ResultsPanel` + `RerankPanel` bir sekmeye dönüştürür
 - → gönder → render `ScrapeResult.tsx` getir.
 - `ScrapeResult` markdown önizlemesini oluşturur + ham geçiş.
 - Cap: if yanıt gövdesi >** 256 KB** , UI, `(truncated, view raw)` gösterir ve Monako modunda (D21) ham olarak açılır.
-- Meta veri paneli: sağlayıcı (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), gecikme, maliyet, yanıt boyutu, bağlantı sayısı.
+- Meta veri paneli: sağlayıcı ( `open-sse/config/webFetchProviders.ts` `WEB_FETCH_PROVIDERS` biri), gecikme, maliyet, yanıt boyutu, bağlantı sayısı.
 - `useScrapeFetch.ts` kancasını kullanır.
 
 ### Karşılaştır Sekmesi
@@ -117,7 +117,7 @@ Boş olmayan her başarılı yukarı akış isteğinin maliyeti** 0,00075$** , s
 
 `ProviderCatalog.tsx` `GET /api/search/providers` tam sağlayıcı listesini gösterir (F4'te getirme sağlayıcılarını içerecek şekilde genişletilmiştir):
 
-| `kind` | `"search"` (24 sağlayıcı) veya `"fetch"` (firecrawl, jina-okuyucu, tavily-arama, minik balık, çevik arama, herhangi bir arama-arama, paralel arama, keskinleştirilebilir arama) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` `open-sse/config/searchRegistry.ts`) veya `"fetch"` ( `open-sse/config/webFetchProviders.ts` `WEB_FETCH_PROVIDERS` ) |
 
 Durum:** istek zamanında türetilmiştir** kimlik bilgilerinin mevcut olup olmadığını ve tüm anahtarların şu anda beklemede olup olmadığını kontrol ederek.
 
@@ -135,16 +135,16 @@ API anahtarı yer tutucusu her zaman `$OMNIROUTE_API_KEY` şeklindedir (D11, Pla
 
 ## Arka Uç Değişiklikleri
 
-Bu özellik için yalnızca bir arka uç değişikliğine ihtiyaç vardı:
+Bu özellik için yalnızca bir arka uç değişikliği gerekliydi:
 
 ### Genişletilmiş `GET /api/search/providers`
 
 `src/app/api/search/providers/route.ts` şu şekilde genişletildi:
 
-- Dizideki her getirme sağlayıcısını (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) ekleyin.
+- Dizideki her getirme sağlayıcısını ( `open-sse/config/webFetchProviders.ts` `WEB_FETCH_PROVIDERS` ) ekleyin.
 - Her öğeye `kind: "search" | "fetch"` ekleyin.
 - Canlı kimlik bilgisi durumundan türetilen `status: "configured" | "missing" | "rate_limited"` ekleyin.
-- Mevcut alanların ( —, `name`, vb `id`) değişmeden geriye dönük uyumluluğunu koruyun.
+- — alanların (`id`, `name`, vb.) geriye dönük uyumluluğunu değiştirmeden koruyun.
 
 ---
 

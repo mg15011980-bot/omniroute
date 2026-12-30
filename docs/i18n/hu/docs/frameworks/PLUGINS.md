@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` és `--api-key` a `omniroute` opciói. Ne jelentse ki őket újra a parancsban: olvassa el őket `cmd.optsWithGlobals()` ből, a fentiek szerint.
+
 ## Bővítménykörnyezet API-ja
 
 A `register(program, ctx)` függvénynek átadott `ctx` objektum:

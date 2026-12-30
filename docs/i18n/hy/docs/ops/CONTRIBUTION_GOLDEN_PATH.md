@@ -40,20 +40,20 @@
 - Մատակարարի սահմանումը `src/shared/constants/providers/` ում և դրա կազմը `src/shared/constants/providers.ts` ում:
 - Մոդելներ և հնարավորություններ `open-sse/config/providerRegistry.ts` ում կամ դրա արդյունահանված ռեեստրի ֆայլերում:
 - Executor/translator ընտրություն, OAuth կամ API ստեղնի կազմաձևում և վահանակի ակտիվներ: Մի կատարեք վերականգնված `docs/reference/PROVIDER_REFERENCE.md` կամ README դիագրամները. թողարկման թարմացումը վերագրում է դրանք (`check:pr-derived-paths` ձախողում է PR հատկանիշը, որը կրում է դրանք):
-- Հանրային հավատարմագրերը պետք է օգտագործեն `resolvePublicCred()`; սխալների պատասխանները պետք է օգտագործեն ընդհանուր ախտահանված սխալի օգնականները: Տես `docs/security/PUBLIC_CREDS.md` (git; չի կազմվել `/docs`) և [Սխալների մաքրում](../security/ERROR_SANITIZATION.md) :
+- Հանրային հավատարմագրերը պետք է օգտագործեն `resolvePublicCred()`; սխալի պատասխանները պետք է օգտագործեն ընդհանուր ախտահանված սխալի օգնականները: Տես `docs/security/PUBLIC_CREDS.md` (git; չի կազմված `/docs`) և [Սխալների մաքրում](../security/ERROR_SANITIZATION.md) :
 
 **Կենտրոնացված հանգույց**
 
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
 
-Նաև փորձարկեք յուրաքանչյուր ազդակիր հարցումների ընտանիք՝ զրույց, պատասխաններ, պատկերներ, ներկառուցումներ, աուդիո կամ վիդեո: Ստուգեք ստեղծված կատալոգը և ոսկե տարբերությունները՝ որպես պայմանագրային փոփոխություններ; մի ընդունեք դրանք կուրորեն:
+Փորձարկեք նաև յուրաքանչյուր ազդակիր հարցումների ընտանիք՝ զրույց, պատասխաններ, պատկերներ, ներկառուցումներ, աուդիո կամ վիդեո: Ստուգեք ստեղծված կատալոգը և ոսկե տարբերությունները՝ որպես պայմանագրային փոփոխություններ; մի ընդունեք դրանք կուրորեն:
 
 ### Երթուղիավորում
 
@@ -62,12 +62,12 @@ npm run lint
 - Հանրային ռազմավարության արժեքները և UI մետատվյալները `src/shared/constants/routingStrategies.ts` ում:
 - Առաքում և պատվիրում `open-sse/services/combo.ts` և `open-sse/services/combo/` ներքո:
 - Համակցված սխեմաներ, համառություն, ճկունության վիճակ, մոդելի հնարավորություններ և API/UI հսկողություններ:
-- [Auto-Combo Շարժիչի](../routing/AUTO-COMBO.md) և ճկունության փաստաթղթեր, երբ վարքագիծը փոխվում է:
+- [Auto-Combo Շարժիչի](../routing/AUTO-COMBO.md) և ճկունության փաստաթղթեր, երբ փոխվում է վարքագիծը:
 
 **Կենտրոնացված հանգույց**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ npm run lint
 **Կենտրոնացված հանգույց**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -102,7 +102,7 @@ npm run lint
 - CLI կատալոգները ապրում են առանձին `bin/cli/locales/` տակ:
 - Հստակ պահպանեք ICU տեղապահներն ու պիտակները: Մի թարգմանեք product/provider/model անունները, արձանագրությունների և վերնագրերի անունները, հրամանները, code/JSON նույնացուցիչները, URLs, շրջակա միջավայրի փոփոխականները կամ պաշտպանված տերմինները, ինչպիսիք են `OmniRoute`, `OAuth`, `MCP` և `A2A`: Ներկայիս աղբյուրի ցանկը `scripts/i18n/glossary/protected-terms.json` է:
 
-PR հատկանիշը խմբագրում է միայն `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); մյուս տեղանքները լրացվում են յուրաքանչյուր թողարկման մեկ անգամ՝ թողարկման թարմացման կամ թարգմանական ալիքի միջոցով (`docs/guides/I18N.md` → «Հատկանիշը PRs հպում `en.json` միայն»): `npm run check:pr-derived-paths` ձախողում է PR ֆունկցիան, որը խմբագրում է մեկ այլ տեղային կատալոգ:
+PR հատկանիշը խմբագրում է միայն `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); մյուս տեղանքները լրացվում են յուրաքանչյուր թողարկման մեկ անգամ՝ թողարկման թարմացման կամ թարգմանական ալիքի միջոցով (`docs/guides/I18N.md` → «Հատկանիշը PRs հպում `en.json` միայն»): `npm run check:pr-derived-paths` ձախողում է PR հատկանիշը, որը խմբագրում է մեկ այլ տեղային կատալոգ:
 
 **Կենտրոնացված հանգույց**
 
@@ -131,7 +131,7 @@ npm run lint
 **Կենտրոնացված հանգույց**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,12 +153,12 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
-Փորձարկեք և՛ թարմ տվյալների բազան, և՛ թարմացրեք նախորդ սխեմայից՝ միգրացիա ավելացնելիս: Տվյալների բազայի թեստերը պետք է փակեն բռնակները և զանգահարեն `resetDbInstance()` մաքրման ժամանակ: Գործարկեք `npm run test:bun:db` միայն այն ժամանակ, երբ փոխվում է լավագույն ջանքերը Bun ադապտերների ուղին. Հանգույցը մնում է հեղինակավոր:
+Փորձարկեք և՛ թարմ տվյալների բազան, և՛ արդիականացրեք նախորդ սխեմայից՝ միգրացիա ավելացնելիս: Տվյալների բազայի թեստերը պետք է փակեն բռնակները և զանգահարեն `resetDbInstance()` մաքրման ժամանակ: Գործարկել `npm run test:bun:db` միայն այն ժամանակ, երբ լավագույն ջանքերը Bun ադապտեր ուղին փոխվում է. Հանգույցը մնում է հեղինակավոր:
 
 ### Կառուցել / տեղակայել
 
@@ -171,7 +171,7 @@ npm run lint
 **Կենտրոնացված հանգույց**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes

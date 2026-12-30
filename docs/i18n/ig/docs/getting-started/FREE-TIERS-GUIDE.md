@@ -27,26 +27,26 @@ Ndị na-enye ndị a nwere ụzọ nnweta ugboro ugboro, enweghị isi, ma ọ 
 | **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, na ndị ọzọ                            | Katalọgụ edeziri ahazi na-eme atụmatụ ọdọ mmiri na-ekekọrịta 25K kwa ọnwa                                    | OAuth/account eruba; ToS nwere akara `avoid` na katalọgụ |
 | **Mgbasa ozi**    | Ihe nlereanya enweghị igodo dị ugbu a; Akwụsịla ma ọ bụ igodo achọrọ ụfọdụ ụdị mbụ | Enweghị igodo; enweghị okpu akara ebipụtara                                                                  | Enweghị nzere onye na-eweta maka ụdị enweghị igodo       |
 | **Cloudflare AI** | Ndị ọrụ AI katalọgụ                                                                | Ọdọ mmiri agbadoro atụmatụ ~ 23M tokens/month sitere na nkeji ojiji ebipụtara (katalọgụ nyochara 2026-11-23) | akaụntụ Cloudflare na nzere API                          |
-| **Gemini**        | Gemini Flash ezinụlọ                                                               | Oke ọnụego project/model mgbanwe; ọnweghị ego akara ngosi ọnwa ọ bụla etinyere na isi okwu                   | Google AI Studio API igodo; lelee oke ọrụ nke oru ngo    |
+| **Gemini**        | Gemini Flash ezinụlọ                                                               | Oke ọnụego project/model na-agbanwe agbanwe; ọnweghị ego akara ngosi ọnwa ọ bụla etinyere na isi okwu        | Google AI Studio API igodo; lelee oke ọrụ nke oru ngo    |
 | **Groq**          | Llama, GPT-OSS, na ụdị Qwen                                                        | Atụmatụ ọdọ mmiri agbadoro ~ 24M tokens/month (okpu 4 kwa ụdị, katalọgụ nyochara 2026-11-23)                 | API Groq emetụta oke ọnụego                              |
 
 ### Onyinye ndebanye aha na kredit akọwapụtara nke onye na-eweta ya
 
 Ndị na-enye ndị a na-enye onyinye ndebanye aha ma ọ bụ kredit nkwado, dabere na iwu ntozu ha. Dịka akwadoro na 2026-10-08, [ọnụahịa Cerebras](https://www.cerebras.ai/pricing) chọrọ usoro ịkwụ ụgwọ maka kredit $5 otu oge ga-agwụ mgbe ụbọchị 30 gachara; ọ bụghị oke akara ngosi ugboro ugboro. [Oke ọnụego Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) dịgasị iche site na oru ngo, ihe nlere na ọkwa, yabụ na agbanweghị ha ka ọ bụrụ onyinye akara ngosi kwa ọnwa ekwenyere.
 
-| Onye na-enye  | Ebe E Si Nweta efu                                                   | Ụdị                        | Otu esi enweta                                                    |
-| ------------- | -------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------- |
-| **Cerebras**  | Otu oge $5 kredit nkwado; kubie ume mgbe ụbọchị iri atọ gachara      | Katalọgụ ntinye aka ugbu a | Akaụntụ na ụzọ ịkwụ ụgwọ dị irè                                   |
-| **DeepSeek**  | 5M akara ngosi efu                                                   | DeepSeek V4                | Debanye aha na platform.deepseek.com                              |
-| **LongCat**   | Onyinye otu oge 10M-token                                            | LongCat 2.0                | API igodo + KYC; kwụọ ụgwọ-dị ka ị na-aga mgbe onyinye ahụ gasịrị |
-| **Vertex AI** | $300 ndebanye aha na-anọchi anya dị ka ~ 300M token na ụdị mmefu ego | Gemini na ụdị mmekọ        | Google Cloud akaụntụ; iwu ịgba ụgwọ na ntozu dị                   |
+| Onye na-enye  | Ebe E Si Nweta efu                                                   | Ụdị                        | Otu esi enweta                                                 |
+| ------------- | -------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------- |
+| **Cerebras**  | Otu oge $5 kredit nkwado; kubie ume mgbe ụbọchị iri atọ gachara      | Katalọgụ ntinye aka ugbu a | Akaụntụ na ụzọ ịkwụ ụgwọ dị irè                                |
+| **DeepSeek**  | 5M akara ngosi efu                                                   | DeepSeek V4                | Debanye aha na platform.deepseek.com                           |
+| **LongCat**   | Onyinye otu oge 10M-token                                            | LongCat 2.0                | API igodo + KYC; kwụọ ụgwọ-ka ị na-aga mgbe onyinye ahụ gasịrị |
+| **Vertex AI** | $300 ndebanye aha na-anọchi anya dị ka ~ 300M token na ụdị mmefu ego | Gemini na ụdị mmekọ        | Google Cloud akaụntụ; iwu ịgba ụgwọ na ntozu dị                |
 
 ### Nweta ndị ọzọ nwere oke
 
 Ndị na-enye ndị a nwere** ọkwa efu** nwere oke oke:
 
-| Onye na-enye            | Oke efu                                                                                              | Ụdị                             | Kachasị mma maka |
-| ----------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------- | ---------------- |
+| Onye na-enye            | Oke efu                                                                                              | Kachasị mma maka                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------- |
 | **GitHub Model**        | Atụmatụ ọdọ mmiri ekekọrịtara audited ~ 18M tokens/month                                             | Nlele ihe nlereanya sara mbara  |
 | **Ihu ịmakụ**           | Obere ọdọ mmiri na-emegharị kwa ọnwa                                                                 | Nlele na ụdị dị iche iche       |
 | **OpenRouter free ụdị** | ọdọ mmiri nwere oke arịrịọ nkekọrịta; Nhọrọ nke otu oge na-ebuli elu na-abawanye ohere ugboro ugboro | Katalọgụ ọdịda ọdịda sara mbara |

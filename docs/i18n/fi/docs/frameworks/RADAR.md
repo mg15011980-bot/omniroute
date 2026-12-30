@@ -288,7 +288,7 @@ Mainoskampanjat edellyttävät `live` otsikossa ja palauttavat `wrong_tier` mink
 
 Syötteen `GET /health` raportoi `starGate` kanssa `mode` (`off` tai `enforce`) ja `enforceAfter` (aikaleima tai `null`). Käyttöoikeus muuttuu vain, kun syötepalvelin asettaa `mode` arvoksi `enforce` ja mikä tahansa `enforceAfter` -aikaleima on saavutettu. Kun `enforceAfter` on asetettu arvoon `null`, täytäntöönpano alkaa välittömästi.
 
-Kun täytäntöönpano alkaa, live-luettelopäivitykset, tarjoukset, tarjoukset ja Intel vaativat tähden [OmniRoute GitHub -tietovarastoon](https://github.com/cheaper-inference/OmniRoute). Julkiset sivut, luetteloiden kokonaismäärät ja menetelmät, viittaukset ja syötteen terveys ovat avoinna ilman tähteä. Julkaisuluettelo on myös saatavilla. Reititys, `/v1/models` ja `auto` käyttävät julkaisuluetteloa.
+Kun täytäntöönpano alkaa, reaaliaikaiset luettelopäivitykset, tarjoukset, tarjoukset ja Intel vaativat tähden [OmniRoute GitHub -tietovarastoon](https://github.com/cheaper-inference/OmniRoute). Julkiset sivut, luetteloiden kokonaismäärät ja menetelmät, viittaukset ja syötteen terveys ovat avoinna ilman tähteä. Julkaisuluettelo on myös saatavilla. Reititys, `/v1/models` ja `auto` käyttävät julkaisuluetteloa.
 
 ### Valtuuta ja vahvista
 
@@ -296,7 +296,9 @@ Kun täytäntöönpano alkaa, live-luettelopäivitykset, tarjoukset, tarjoukset 
 2. Syötä näytetty koodi osoitteessa [github.com/login/device](https://github.com/login/device) ja valtuuta laite. GitHub -laitevuo ei pyydä OAuth skooppia.
 3. OmniRoute lähettää tunnuksen tutkan syötepalvelimelle. Tutka tarkistaa tähtesi ja palauttaa allekirjoitetun passin. Kojelauta yrittää synkronoida uudelleen, kun tarkistus onnistuu ja synkronointi on käytössä. Jos tutka ei löydä tähteä, merkitse arkisto tähdellä ja valitse** Tarkista uudelleen** tai käytä `--recheck` tä tallennetun tunnuksen uudelleenkäyttöön.
 
-OmniRoute kutsuu `POST https://github.com/login/device/code` pyytääkseen koodin ja `POST https://github.com/login/oauth/access_token` pyytääkseen tunnuksen. Tutka hoitaa arkiston tähden tarkistuksen syötepalvelimellaan. Synkronoinnin aikana OmniRoute yrittää uusia passin vanhentuessa tai syöteraportin jälkeen.
+Kun viimeinen `GET /health` ilmoitti, että `mode` on `off`, tähteä ei tarvita. `omniroute radar star` ja `--recheck` sanovat niin ja poistuvat koodilla 0 ilman GitHub kirjautumista tai pyyntöä tutkalle.
+
+OmniRoute kutsuu `POST https://github.com/login/device/code` pyytääkseen koodin ja `POST https://github.com/login/oauth/access_token` pyytääkseen tunnuksen. Tutka hoitaa arkiston tähden tarkistuksen syötepalvelimellaan. Synkronoinnin aikana OmniRoute yrittää uusia passin vanhenemisen lähellä tai sen jälkeen, kun syöte ilmoittaa sen vanhentuneen.
 
 ### Säilytys ja poisto
 
@@ -325,6 +327,8 @@ Nämä reitit vaativat todennuksen ja käytössä olevan `RADAR_ENABLED` -lipun.
 | `POST`    | `/api/radar/star/poll`    | Pyydä valtuutusta ja vahvista tähti.                   |
 | `POST`    | `/api/radar/star/recheck` | Vahvista tähti käyttämällä tallennettua merkkiä.       |
 | `DELETE`  | `/api/radar/star`         | Tyhjennä tallennettu valtuutus.                        |
+
+`start` ja `recheck` vastaavat `409` koodilla `star_not_required` kun viimeinen raportoitu `mode` on `off`.
 
 ---
 

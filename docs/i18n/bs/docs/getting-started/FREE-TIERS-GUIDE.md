@@ -45,8 +45,8 @@ Ovi provajderi nude grantove za registraciju ili promotivne kredite, u skladu sa
 
 Ovi provajderi imaju** slobodni nivoi** sa određenim ograničenjima:
 
-| Provajder                       | Free Limit                                                                                           | Modeli                                 | Najbolje za |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------- |
+| Provajder                       | Free Limit                                                                                           | Najbolje za                            |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | **GitHub Models**               | Revidirani zajednički fond procjenjuje ~ 18M tokens/month                                            | Široka evaluacija modela               |
 | **Hugging Face**                | Mali periodični mjesečni bazen                                                                       | Eksperimenti i raznolikost modela      |
 | **OpenRouter besplatni modeli** | Zajednički bazen ograničen na zahtjeve; opciono jednokratno dopunjavanje povećava periodični dodatak | Široki rezervni katalog                |

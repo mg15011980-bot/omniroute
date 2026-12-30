@@ -378,11 +378,11 @@ Datele de utilizare cresc ~ 1-10 KB per solicitare. La scară, acest lucru poate
 
 ### Setări de păstrare
 
-Reținerea istoricului utilizării este configurată prin Setările bazei de date din UI sau prin `/api/settings/database`.
+Reținerea istoricului de utilizare este configurată prin Setările bazei de date din UI sau prin `/api/settings/database`.
 
 În mod implicit, istoricul utilizării este păstrat pentru** 90 de zile** .
 
-Instantaneele cotei furnizorilor sunt analizate separat, cu o limită încorporată de 90 de zile. O valoare salvată o înlocuiește:** Instantanee de cotă (zile)** în Setările bazei de date acceptă de la 1 la 365, iar `retention.quotaSnapshots` în API acceptă de la 1 la 3650. Orice salvare pe pagina respectivă de tablou de bord stochează și valoarea afișată în câmp.
+Instantaneele cotei furnizorilor sunt analizate separat, cu o limită încorporată de 90 de zile. O valoare salvată o înlocuiește:** Instantanee de cotă (zile)** în Setările bazei de date acceptă de la 1 la 365, iar `retention.quotaSnapshots` în API acceptă de la 1 la 3650. Salvarea setărilor bazei de date în tabloul de bord stochează și valoarea afișată în acel câmp.
 
 ### Curăță
 

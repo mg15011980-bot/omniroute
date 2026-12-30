@@ -181,19 +181,18 @@ Se Stacked:         10K-2.5K tokenů odeslaných     (způsobilý rozsah RTK+Cav
 
 ## Konfigurace
 
-### Řídicí panel
+### Dashboard
 
-Přejděte na `Dashboard → Context & Cache`:
+Přejít na `Dashboard → Context & Cache`:
 
-- **Caveman** — výběr režimu, jazykové balíčky, náhled a globální výchozí hodnoty
-- **RTK** — náhled filtrování příkazů, nastavení bezpečnosti RTK a katalog filtrů
-- **Compression Combos** — pojmenované pipelines enginů přiřazené k routingovým kombinacím
-- **Auto-Trigger Threshold** — automaticky aktivuje kompresi, když počet tokenů překročí práh
+- **Barbar** Výběr režimu —, jazykové balíčky, náhled a globální výchozí hodnoty
+- **RTK** Náhled příkazu-filtru —, bezpečnostní nastavení RTK a katalog filtrů
+- **Kompresní kombinace** — pojmenované engin pipelines přiřazené ke kombám směrování
+- **Práh automatického spouštění** — automaticky aktivuje kompresi, když počet tokenů překročí práh
 
-### Přepsání pro jednotlivou kombinaci
+### Přepsání podle kombinace
 
-V `Dashboard → Context & Cache → Compression Combos` přiřaďte kompresní kombinaci k routingové
-kombinaci:
+V `Dashboard → Context & Cache → Compression Combos` přiřaďte komba komprese kombu směrování:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -204,69 +203,49 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-To vám umožní používat vrstvenou kompresi u bezplatných poskytovatelů a poskytovatelů pro kódování
-a zároveň zachovat odlehčený režim u placených předplatných.
+To vám umožní používat skládanou kompresi u poskytovatelů free/coding a zároveň zachovat zjednodušený režim u placených předplatných.
 
-Toto přiřazení „Per-Combo Override“ je odlišné nastavení od přepsání **režimu komprese routingové
-kombinace** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — schéma tohoto pole přijímá
-také `rtk`, `stacked` a `omniglyph`) — toto přepsání nevybírá pojmenovanou pipeline kompresní
-kombinace; pouze nastavuje pole `compressionMode`, ke kterému přistupuje
-`resolveCompressionPlan`. Lze ho nastavit buď na kartě kombinace (`Dashboard → Combos`), nebo od
-`#6760` pro jednotlivou routingovou kombinaci v seznamu „Assign to routing“ na
-`Dashboard → Context & Cache → Compression Combos`, hned vedle výše popsaného zaškrtávacího políčka
-pro přiřazení pipeline. Obě rozhraní ukládají data prostřednictvím stejného koncového bodu
-`PUT /api/combos/{id}`.
+Toto přiřazení "Per-Combo Override" je jiný ovládací prvek než** routing-combo kompresní režim** override (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Odpovídá — schéma pole také akceptuje `rtk`, `stacked` a `omniglyph`) — to override nevybírá pojmenované kompresní kombinované potrubí; pouze nastaví pole `compressionMode` konzultované `resolveCompressionPlan`. Lze jej nastavit buď na kartě se seznamem (`Dashboard → Combos`), nebo, od #6760, na kombo směrování v seznamu "Přiřadit směrování" na `Dashboard → Context & Cache → Compression Combos`, hned vedle zaškrtávacího políčka přiřazení potrubí zdokumentovaného výše. Oba povrchy přetrvávají přes stejný koncový bod `PUT /api/combos/{id}`.
 
-### Přepsání pro jednotlivý požadavek
+### Přepsání podle požadavku
 
-Odešlete hlavičku požadavku `x-omniroute-compression` a přepište tak plán komprese pro jediný
-požadavek. Má nejvyšší prioritu — přebíjí přepsání routingové kombinace, aktivní profil,
-automatickou aktivaci i výchozí hodnotu panelu. Neznámé hodnoty se ignorují (požadavek se nikdy
-neodmítne) a globální hlavní přepínač stále řídí vše: když je komprese globálně vypnutá, hlavička ji
-nemůže zapnout. Hodnoty:
+Odesláním záhlaví požadavku `x-omniroute-compression` přepíšete plán komprese pro jeden požadavek. Má nejvyšší prioritu — která překonává přepis routing-combo, aktivní profil, automatické spouštění a výchozí panel. Neznámé hodnoty jsou ignorovány (žádost není nikdy odmítnuta) a globální hlavní přepínač stále vše hradí: když je komprese globálně vypnutá, hlavička ji nemůže zapnout. Hodnoty:
 
-| Hodnota       | Efekt                                                                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `off`         | Pro tento požadavek se nepoužije žádná komprese.                                                                         |
-| `default`     | Panelový profil Default (odvozený z panelu; aktivní profil se ignoruje). Ztrátové enginy zůstanou vypnuté.               |
-| `safe`        | Stejné jako při vynechání hlavičky.                                                                                      |
-| `allow-lossy` | Zachová plán operátora pro tento požadavek včetně souhrnů, filtrů relevance a přepisů stylu.                             |
-| `engine:<id>` | Jeden engin, pokud je povolen, například `engine:rtk`. Jde o přihlášení k použití tohoto enginu pro konkrétní požadavek. |
-| `<combo>`     | Pojmenovaná kombinace, nejprve porovnaná podle názvu (bez rozlišení velikosti písmen), poté podle ID.                    |
+| Hodnota       | Účinek                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| `off`         | Žádná komprese pro tento požadavek.                                                              |
+| `default`     | Výchozí profil odvozený z panelu (ignoruje aktivní profil). Ztrátové motory jsou vyřazeny.       |
+| `safe`        | Stejně jako vynechání hlavičky.                                                                  |
+| `allow-lossy` | Zachovejte plán operátora této žádosti, včetně souhrnů, filtrů relevance a přepisů stylů.        |
+| `engine:<id>` | Jediný engine, když je povolen, např. `engine:rtk`. Toto je přihlášení na žádost pro daný motor. |
+| `<combo>`     | Pojmenované kombo, shodné nejprve podle názvu (nerozlišují se malá a velká písmena) a poté id.   |
 
-Bez `allow-lossy`, `engine:<id>` nebo pojmenované kombinace se ztrátové enginy nepoužijí. Když je
-ztrátový režim Default, automatická aktivace nebo přepsání routingu sníženo, OmniRoute zachová
-rozpoznané bezztrátové kroky z nakonfigurované vrstvené pipeline v nakonfigurovaném pořadí. Na
-`session-dedup → lite` přejde pouze v případě, že nepřežije žádný nakonfigurovaný bezztrátový krok.
+Bez `allow-lossy`, `engine:<id>` nebo pojmenovaného komba se ztrátové motory nepoužívají. Když se ztrátové výchozí nastavení, automatické spouštění nebo přepis směrování sníží, OmniRoute zachová rozpoznané bezeztrátové kroky z nakonfigurovaného složeného potrubí v nakonfigurovaném pořadí. K `session-dedup → lite` se vrátí pouze tehdy, když nepřežije žádný nakonfigurovaný bezztrátový krok.
 
-Náhled **Effective pipeline** na panelu Settings zobrazuje běžný plán uložený v konfiguraci. Když
-lze spustit automatickou aktivaci, stejný náhled zobrazí také její podmíněnou efektivní pipeline,
-aby rozlišení v panelu i běhové rozlišení bez hlavičky zůstaly synchronizované.
+Panel Nastavení** Efektivní potrubí** náhled ukazuje běžný klidový plán. Když lze spustit automatické spouštění, stejný náhled také zobrazí jeho podmíněně efektivní potrubí, takže rozlišení panelu a bez záhlaví zůstane zarovnané.
 
-Použitý plán se vrací v hlavičce odpovědi `X-OmniRoute-Compression: <mode>; source=<source>`, kde
-`<source>` je jedna z hodnot `request-header`, `routing-override`, `active-profile`,
-`auto-trigger`, `default` nebo `off`.
+Použitý plán se odráží zpět v hlavičce odpovědi `X-OmniRoute-Compression: <mode>; source=<source>`, kde `<source>` je jedno z `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` nebo `off`.
 
 ### API
 
 ```bash
-# Získat nastavení komprese
+# Get compression settings
 curl http://localhost:20128/api/settings/compression
 
-# Aktualizovat nastavení komprese
+# Update compression settings
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Zobrazit náhled konkrétního payloadu RTK/stacked
+# Preview a specific RTK/stacked payload
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# Vypsat balíčky filtrů RTK
+# List RTK filter packs
 curl http://localhost:20128/api/context/rtk/filters
 
-# Otestovat RTK přímo s volitelnými metadaty příkazu
+# Test RTK directly with optional command metadata
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -375,7 +354,7 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 Komprese s vědomím mezipaměti je** vždy zapnuto** — není potřeba žádná konfigurace. Spustí se vždy, když je zapnutá komprese a cílový poskytovatel podporuje rychlé ukládání do mezipaměti (Anthropic, OpenAI atd.); explicitní značky `cache_control` nejsou vyžadovány — downgrade spouští sám poskytovatel mezipaměti a samotné značky nikdy ne (detekce značek dodává telemetrii mezipaměti, nikoli rozhodnutí o strategii).
 
-OpenRouter se počítá jako poskytovatel mezipaměti pouze pro modely `anthropic/*` : požadavky na kód Claude si zachovávají své zarážky `cache_control` (nejvýše 4) a strážce chrání předponu, zatímco každá druhá rodina OpenRouter (`openai/`, `google/`, `qwen/`, …) zůstává zbavena a nechráněna.
+OpenRouter se počítá jako poskytovatel mezipaměti pouze pro modely `anthropic/*` : požadavky si zachovávají body přerušení `cache_control`, které klient odeslal (maximálně 4) a strážce chrání předponu, zatímco každá druhá rodina OpenRouter (`openai/`, `google/`, `qwen/`, …) zůstává zbavena a nestřežena.
 
 #### Stabilita předpony (rotační body)
 
@@ -476,7 +455,7 @@ Každý styl dodává tři úrovně intenzity — `lite`, `full`, `ultra` — a 
 
 `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) řeší výběr podle katalogu (neznámá id a styly neshodující se s národním prostředím jsou vynechány, nikdy se nejedná o chybu; výběr, který nevyřeší žádný styl, ponechá tělo beze změny, přeskočeno jako `no_styles`), zřetězí vybrané instrukce v pořadí katalogu, připojí klauzuli hranic** jednou** (plus bezpečnostní klauzuli, `SAFETY_BOUNDARIES` nebo její překlad, když je vybráno `less-code` nebo `ponytail` ), a zahájí blok s jedinou značkou idempotence (`[OmniRoute Output Styles]`), takže opětovné použití je ne-op. Když má vyřešený jazyk (viz Výběr jazyka níže) překlad, místo angličtiny se vloží lokalizovaná instrukce.
 
-Kontrola idempotence probíhá před vynecháním obsahu. Pokud se značka `[OmniRoute Output Styles]` již objevuje v poli `system` nejvyšší úrovně, systémové zprávě s obsahem řetězce nebo v poli Responses `instructions` pro odpovídající formát požadavku, tělo zůstane nezměněno jako `already_applied`. The** Auto-Clarity Bypass** toggle (`cavemanOutputMode.autoClarity`, ve výchozím nastavení zapnuto) kontroluje bezpečnost, nevratnou akci, objasnění nebo klíčová slova citlivá na pořadí v textu lidského uživatele. Přeskočí odpovědi asistenta, výstup nástroje a spojí segmenty `<system-reminder>` uvnitř uživatelského textu. Původní text připomenutí se stále dostane k modelu. Ve výchozím nastavení rozhoduje o každém tahu nejnovější lidský text. Je-li `cavemanOutputMode.cacheStableDecision` zapnuto (ve výchozím nastavení vypnuto; nastavte jej pomocí `PUT /api/settings/compression`), požadavek, jehož cíl podporuje rychlé ukládání do mezipaměti nebo který nese značku mezipaměti, umožňuje prvnímu lidskému výzvě nastavit volbu pro konverzaci. Pozdější textové výzvy si pak ponechají stejnou systémovou předponu a stávající bezpečnostní hranice stylu. Vypnutím funkce Auto-Clarity přeskočíte kontrolu klíčových slov. Požadavky nesoucí média stále přeskakují vkládání stylu, aby se zachovalo multimodální uzemnění.
+Kontrola idempotence probíhá před vynecháním obsahu. Pokud se značka `[OmniRoute Output Styles]` již objevuje v poli `system` nejvyšší úrovně, systémové zprávě s obsahem řetězce nebo v poli Responses `instructions` pro odpovídající formát požadavku, tělo zůstane nezměněno jako `already_applied`. The** Auto-Clarity Bypass** toggle (`cavemanOutputMode.autoClarity`, ve výchozím nastavení zapnuto) kontroluje bezpečnost, nevratnou akci, objasnění nebo klíčová slova citlivá na pořadí. Přeskočí odpovědi asistenta, výstup nástroje a spojí segmenty `<system-reminder>` uvnitř uživatelského textu. Původní text připomenutí se stále dostane k modelu. Ve výchozím nastavení rozhoduje o každém tahu nejnovější lidský text. Je-li `cavemanOutputMode.cacheStableDecision` zapnuto (ve výchozím nastavení vypnuto; nastavte jej pomocí `PUT /api/settings/compression`), požadavek, jehož cíl podporuje rychlé ukládání do mezipaměti nebo který nese značku mezipaměti, umožňuje prvnímu lidskému výzvě nastavit volbu pro konverzaci. Pozdější textové výzvy si pak ponechají stejnou systémovou předponu a stávající bezpečnostní hranice stylu. Vypnutím funkce Auto-Clarity přeskočíte kontrolu klíčových slov. Požadavky nesoucí média stále přeskakují vkládání stylu, aby se zachovalo multimodální uzemnění.
 
 Když obchvat umožňuje odbočit se zprávami, `placeSystemInstruction()` použije první odpovídající místo:
 
@@ -504,19 +483,19 @@ Na palubní desce:** Kontext komprese → Nastavení komprese** (`/dashboard/con
 
 Back-compat: zatímco `outputStyles` je prázdné, původní nastavení `cavemanOutputMode.enabled` se mapuje na `terse-prose` na `cavemanOutputMode.intensity`. Blok pak začíná značkou `[OmniRoute Output Styles]`, kde starší injektor `applyCavemanOutputMode()` napsal `[OmniRoute Caveman Output Mode]`. Pod značkou se text shoduje se starší injekcí v en, pt-BR, es, de, fr, it, ru, id a vi; v ja a zh nese jednu mezeru navíc před klauzulí hranic. `terse-prose` se překládá do pt-BR, es, de, fr, it, ru, zh, ja, id a vi, takže požadavek, jehož vyřešený jazyk je `hu` získá anglický text, kde původní vstřikovač použil svůj maďarský.
 
-Výběr jazyka ve stylu výstupu (`resolveOutputStyleLanguage()` v `outputStyles/apply.ts`): se zapnutým `languageConfig.enabled` `autoDetect` vzorkuje text lidského uživatele z `messages` nebo odpovědí `input` a spustí detektor jazyka enginu Caveman (`detectCompressionLanguage()`). Přečte nejnovější uživatelskou výzvu nesoucí text nebo první výzvu k uložení do mezipaměti, když je zapnuto `cavemanOutputMode.cacheStableDecision`. Detektor vrací `zh` pro text se znaky Han a bez kana; v opačném případě vrátí to, které ze `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` a `id` má nejvíce shod nápověd, a `en` pokud se žádný neshoduje s textem — který nelze klasifikovat, získá angličtinu, nikdy `defaultLanguage` a `vi` není nikdy detekován, ačkoli styly dodávají text `vi`. Pokud požadavek neobsahuje žádný lidský uživatelský text nebo je-li `autoDetect` vypnuto, použije se `defaultLanguage` a poté angličtina. Při vypnutém `languageConfig.enabled` je jazykem angličtina —, pokud se na požadavek nevztahuje kompresní kombo (kombo přiřazené k směrovacímu kombu požadavku nebo výchozí kompresní kombo chatCore spadá zpět na vestavěný skládaný kanál): použití komba zapne `languageConfig.enabled` pro tento požadavek a nastaví `defaultLanguage` z jazykových balíčků komba, jinak uložená hodnota, pokud je to combo pack, výchozí kombo je jeden z balíčků na `en`), zatímco uložené `autoDetect` (ve výchozím nastavení zapnuto) stále platí. Vstupní modul Caveman vybírá svůj jazyk sady pravidel odlišně — na textovou část a s vypnutou automatickou detekcí zapíná `enabledPacks`.
+Výběr jazyka ve stylu výstupu (`resolveOutputStyleLanguage()` v `outputStyles/apply.ts`): se zapnutým `languageConfig.enabled` `autoDetect` vzorkuje text lidského uživatele z `messages` nebo odpovědí `input` a spustí detektor jazyka enginu Caveman (`detectCompressionLanguage()`). Přečte nejnovější uživatelskou výzvu nesoucí text nebo první výzvu k uložení do mezipaměti, když je zapnuto `cavemanOutputMode.cacheStableDecision`. Detektor vrací `zh` pro text se znaky Han a bez kana; v opačném případě vrátí to, které ze `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` a `id` má nejvíce shod nápověd, a `en` pokud se žádný neshoduje s textem — který nelze klasifikovat, získá angličtinu, nikdy `defaultLanguage` a `vi` není nikdy detekován, ačkoli styly dodávají text `vi`. Pokud požadavek neobsahuje žádný lidský uživatelský text nebo je-li `autoDetect` vypnuto, použije se `defaultLanguage` a poté angličtina. Při vypnutém `languageConfig.enabled` je jazykem angličtina —, pokud se na požadavek nevztahuje kompresní kombo (kombo přiřazené k směrovacímu kombu požadavku nebo výchozí kompresní kombo chatCore spadá zpět na vestavěný skládaný kanál): použití komba zapne `languageConfig.enabled` pro tento požadavek a nastaví `defaultLanguage` z jazykových balíčků komba, jinak uložená hodnota, pokud je to combo pack, výchozí kombo je jeden z balíčků na `en`), zatímco uložené `autoDetect` (ve výchozím nastavení zapnuto) stále platí. Vstupní modul Caveman vybírá svůj jazyk sady pravidel odlišně — na textovou část a s vypnutou automatickou detekcí je nastaven na `enabledPacks`.
 
-Jazyková matice stylu × je připnuta pomocí `tests/unit/compression/output-styles-i18n-matrix.test.ts`: každý styl katalogu potřebuje záznam v `BASELINE_LANGUAGES` testu; styl, který není locale-gated, musí dodávat překlad pt-BR (locale-gated `terse-cjk` je z tohoto pravidla vyjmuto), pokud není uveden v `KNOWN_ENGLISH_ONLY`, který může obsahovat pouze styly bez jakýchkoli překladů — uvedený styl, který má jakýkoli překlad, v testu neprojde; a styl v testu neprojde, když ztratí jazyk, který obsahuje jeho položka `BASELINE_LANGUAGES`. Chcete-li přidat styl, viz [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
+Jazyková matice stylu × je připojena pomocí `tests/unit/compression/output-styles-i18n-matrix.test.ts`: každý styl katalogu potřebuje záznam v `BASELINE_LANGUAGES` testu; styl, který není locale-gated, musí dodávat překlad pt-BR (locale-gated `terse-cjk` je z tohoto pravidla vyjmuto), pokud není uveden v `KNOWN_ENGLISH_ONLY`, který může obsahovat pouze styly bez jakýchkoli překladů — uvedený styl, který má jakýkoli překlad, v testu neprojde; a styl v testu neprojde, když ztratí jazyk, který obsahuje jeho položka `BASELINE_LANGUAGES`. Chcete-li přidat styl, viz [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
 ### Komprese výsledku nástroje
 
 `compressToolResult()` v `open-sse/services/compression/toolResultCompressor.ts` komprimuje text výsledku nástroje pomocí** 5 strategií** . Zkouší je v tomto pořadí a první povolená strategie, jejíž kontrola odpovídá obsahu, rozhodne o výsledku:
 
-1. **`fileContent`** : obsah 3 nebo více řádků, ve kterých alespoň jeden řádek, bez ohledu na odsazení na začátku, začíná na `import `, `export `, `function `, `class `, `const `, `let `, `var ` nebo `return ` (klíčové slovo plus mezera), nebo na `if`, `for` nebo `while` následovaný `(` nebo ` (` 5 řádky uprostřed a zachovává se jako poslední 5 řádků se znaménkem 2 a zachovává se.
+1. **`fileContent`** : obsah 3 nebo více řádků, ve kterých alespoň jeden řádek, bez ohledu na odsazení na začátku, začíná na `import`, `export`, `function`, `class`, `const`, `let`, `var` nebo `return` (klíčové slovo plus mezera), nebo na `if`, `for` nebo `while` následuje `(` nebo mezera, po `(` následuje poslední 2 a 5 čárek. označeno.
 2. **`grepSearch`** : obsah s alespoň jedním řádkem ve tvaru `<path>:<digits>:`, kde text před první dvojtečkou neobsahuje mezery, ponechá pouze tyto řádky, maximálně 30, za nimiž následuje počet případných dalších shod a seznam odpovídajících souborů; každý druhý řádek je vypuštěn. Jeden takový řádek stačí ke spuštění strategie, takže se počítá i řádek protokolu začínající časovým razítkem, jako je `12:30:45`.
 3. **`shellOutput`** : výstup, který obsahuje sekvenci ANSI CSI (`ESC[` pak číslice nebo středníky a potom písmeno, jako v barevných kódech) nebo `$` následované mezerami kdekoli v textu, tyto sekvence ztratí (jiné únikové cesty, jako je `ESC[?25l` nebo sekvence názvu okna OSC, jsou zachovány) a ponechá si posledních 50 řádků se sbalenými po sobě jdoucími opakovanými řádky. Protože tato kontrola probíhá před `json` a `errorMessage`, JSON nebo chybový výstup, který takové `$` obsahuje, je nikdy nedosáhne, když je `shellOutput` zapnuté.
 4. **`json`** : je shrnuta užitečná zátěž JSON větší než 2 000 znaků, která začíná `{` nebo `[` (po volitelných mezerách) a analyzuje: pole více než 7 položek si uchovává prvních 5 a poslední 2 položky a svůj celkový počet a objekt si uchovává svých prvních 20 klíčů, přičemž každý vnořený objekt nebo hodnota pole je nahrazena značkou `{…N keys}`, první zástupný znak `_remaining_<N>_keys` je jeho délka za polem (za pole) 20. Skalární hodnoty jsou zkopírovány celé, takže objekt s 20 nebo méně klíči bez vnořených hodnot je pouze přesazen — minifikovaný získá znaky a zůstane nezměněn.
-5. **`errorMessage`** : výstup, který obsahuje kdekoli a v libovolné velikosti písmen, `error:`, `error ` (slovo následované mezerou, jako v `no error found`), `[error]`, `exception:`, `exception `, `[exception]` nebo `traceback` si ponechává svůj první řádek, dalších 10 řádků a poslední 3 se značkou `… [N frames elided] …` na místě řádků mezi nimi. Značka se objeví pouze tehdy, když za prvním řádkem následuje více než 13 řádků, takže chybový výstup 14 řádků nebo méně není zkrácen (při 12 nebo 13 řádcích jsou již zachovány poslední 3 opakující se řádky).
+5. **`errorMessage`** : výstup, který obsahuje kdekoli a v libovolné velikosti písmen, `error:`, `error` (slovo následované mezerou, jako v `no error found`), `[error]`, `exception:`, `exception` následované mezerou, `[exception]` nebo `traceback` zachovává svůj první řádek, dalších 10 řádků a poslední 3 se značkou `… [N frames elided] …` na místě řádků mezi nimi. Značka se objeví pouze tehdy, když za prvním řádkem následuje více než 13 řádků, takže chybový výstup 14 řádků nebo méně není zkrácen (při 12 nebo 13 řádcích jsou již zachovány poslední 3 opakující se řádky).
 
 After a strategy matches, even one that saves nothing, the later strategies are not tried. When the matching strategy saves no estimated tokens (length ÷ 4, rounded up) — for example a code-like file of 25 lines or fewer, or a JSON array over 2,000 characters with 7 items or fewer — the aggressive engine keeps the original tool result: both callers (`compressAggressive()` and `compressAnthropicToolResultBlock()`) keep the original when `saved` is 0 or below, while `compressToolResult()` itself still returns that strategy's output. The tool-result step is not the last word: the engine's fallback summarizer can still shorten a `tool` or `function` message longer than 8,192 characters (`maxTokensPerMessage`, 2,048, times 4).
 

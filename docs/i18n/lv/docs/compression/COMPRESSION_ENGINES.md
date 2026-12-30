@@ -52,7 +52,7 @@ to nepaplašinot aiz OmniRoute mērītajām kvītīm.
 Reģistrs dzīvo `open-sse/services/compression/engines/registry.ts`. Dzinēji pakļauj kopīgu līgumu:
 
 - `id`: stabils dzinēja ID, piemēram `caveman` vai `rtk`
-- `apply(text, config)`: mantotais izpildes ceļš, ko izmanto stacked cauruļvadi
+- `apply(text, config)`: mantotais izpildes ceļš, ko izmanto stacked konveijeri
 - `compress(input, config)`: primārais izpildes ceļš, kas atgriež tekstu + stats
 - `getConfigSchema()`: atgriež derīgas konfigurācijas JSON shēmai līdzīgu formu
 - `validateConfig(config)`: atgriež `{ valid, errors[] }`
@@ -77,11 +77,11 @@ Papildus Caveman, RTK un LLMLingua-2 reģistrā tiek piegādāti vairāki specia
 | session-dedup          | `session-dedup`  | Saturam adresēta pārrobežu kārtu dedublikācija (TokenMizer iedvesmota): izslēdz tekstu, kas jau ir redzams tās pašas sesijas iepriekšējos posmos.                                                                           |
 | lasīšanas dzīves cikls | `read-lifecycle` | Izvēlēties, pēc noklusējuma izslēgts. Sakļauj nolasīšanas rīka rezultātu uz īsu stublu, kad stingri vēlāk Read/Write pieskaras tam pašam ceļam. Zaudējums un semantisks: tas pārraksta ziņojumu, kas jau ir nosūtīts agrāk. |
 
-**CCR izguves protokola instrukcija (#8033):** Pirmo reizi, kad CCR pieprasījumā aizstāj ≥ 1 bloku, dzinējs pievieno vienu idempotentu `system` ziņojumu (sākot ar `[CCR protocol]` sentinel), mācot zvanītājam marķiera → rīka līgumu: ko nozīmē `[CCR retrieve hash=<24hex> chars=N]` marķieris, ka jaucējkods ir jākopē burtiski (visi 24 hex bloķēšanas rakstzīmes, iespējams, ir — rakstzīmes. nav atrasts" nepalaiž garām), un ka `[dedup:ref sha=...]` marķieris nozīmē "atskatīties vēsturē", nevis "izsaukt rīku". Piezīme tiek injicēta** tikai tad, kad zvanītāja reklamētais `tools[]` pierāda, ka tas faktiski var sasniegt `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — vienkāršs ar OpenAI saderīgs zvanītājs bez šī rīka nekad nesaņem norādījumu izsaukt kaut ko tādu, ko tas nevar sasniegt. Idempotence tiek nodrošināta, pirms injicēšanas pārbaudot ziņojumu vēsturi, lai atrastu uzraugu, tāpēc vairāku gājienu pieprasījumi (kas atkārto iepriekšējos ziņojumus) nesaliek piezīmi vienu reizi gājienā.
+**CCR izguves protokola instrukcija (#8033):** kad saspiešana atstāj marķieri pieprasījumā, ziņojumā vai Claude `tool_result` iekšpusē, konveijers pievieno vienu idempotentu sistēmas piezīmi (vadošā ar `[CCR protocol]` sentinel). Claude Messages pamatteksts to iegūst augstākā līmeņa `system` lauka beigās; citas struktūras saņem vadošo `system` ziņojumu. Tāpēc pirmais marķieris sarunā maina uzvednes sākumu un maksā vienu uzvednes kešatmiņas izlaišanu. Piezīme zvanītājam māca marķiera → instrumenta līgumu: ko nozīmē `[CCR retrieve hash=<24hex> chars=N]` marķieris, ka jaucējzīme ir jākopē burtiski (visas 24 hex rakstzīmes — nepareizi nokopētas jaucējzīmes ir iespējamais kļūdas "bloks nav atrasts" iemesls), un ka `[dedup:ref sha=...]` marķieris nozīmē "atskatīties vēsturē", nevis "izsaukt rīku". Piezīme tiek injicēta** tikai tad, kad zvanītāja reklamētais `tools[]` pierāda, ka tas patiešām var sasniegt `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — vienkāršs ar OpenAI saderīgs zvanītājs bez šī rīka nekad nesaņem norādījumu izsaukt kaut ko tādu, ko tas nevar sasniegt. Idempotence tiek nodrošināta, pirms injicēšanas pārbaudot ziņojumu vēsturi, lai atrastu uzraugu, tāpēc vairāku gājienu pieprasījumi (kas atkārto iepriekšējos ziņojumus) nesaliek piezīmi vienu reizi gājienā.
 
 ### Atbilstība
 
-`compressToolResults` soļa iestatījums pēc noklusējuma ir izslēgts. Šī zaudējuma izvēle nodrošina tikai teksta OpenAI tērzēšanas un Anthropic rīka rezultātus, kuru garums ir vismaz 1000 rakstzīmes, salīdzinot ar jaunāko lietotāja gājienu ar tekstu. Tas saglabā rezultātus, kas atzīmēti kā kļūdas, un izvadi, kas izskatās kā pirmkoda neskarti. Tukšas rindiņas, atzīmes virsraksti, iekļautais kods, norobežoti kodu bloki un rindas ar cipariem, ceļiem, URLs, kļūdu prefiksiem, steka rāmjiem vai `key=value` pāriem tiek saglabāti ārpus rakstzīmju budžeta.
+`compressToolResults` soļa iestatījums pēc noklusējuma ir izslēgts. Šī zaudējuma izvēle nodrošina tikai teksta OpenAI tērzēšanas un Anthropic rīka rezultātus, kuru garums ir vismaz 1000 rakstzīmes, salīdzinot ar jaunāko lietotāja gājienu ar tekstu. Tas saglabā rezultātus, kas atzīmēti kā kļūdas, un izvadi, kas izskatās kā pirmkoda neskarti. Tukšas rindiņas, atzīmes virsraksti, iekļauts kods, norobežoti kodu bloki un rindas ar cipariem, ceļiem, URLs, kļūdu prefiksiem, steku rāmjiem vai `key=value` pāriem tiek saglabāti ārpus rakstzīmju budžeta.
 
 ## Alu cilvēks
 
@@ -130,24 +130,27 @@ Dzinēja atrašanās vieta: `open-sse/services/compression/engines/llmlingua/`. 
 
 ### Modeļi
 
-Noklusējuma modelis ir**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, ātrs). Augstāka precizitāte** BERT bāze** modelis (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) ir pieejams, izmantojot motora konfigurācijas lauku `model`. `@huggingface/transformers` laiski lejupielādē atlasīto modeli no HuggingFace Hub uz `${DATA_DIR}/models/llmlingua` pirmajā zvanā (`modelStore.ts`); `modelPath` konfigurācijas ignorēšana norāda uz lokālo kopiju (bezsaistes / instalācijas ar gaisa pārtraukumu).
+Noklusējuma modelis ir**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, ātrs). Augstāka precizitāte** BERT bāze** modelis (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) ir pieejams, izmantojot motora konfigurācijas `model` lauku. `@huggingface/transformers` laiski lejupielādē atlasīto modeli no HuggingFace Hub uz `${DATA_DIR}/models/llmlingua` pirmajā zvanā (`modelStore.ts`); `modelPath` konfigurācijas ignorēšana norāda uz lokālo kopiju (bezsaistes / instalēšanas ar gaisa pārtraukumu).
 
 ### Izvēles atkarības un instalēšana pēc pieprasījuma
 
-Atzarojamā LLMLingua izpildlaika vienādranga steks ir** pēc izvēles** . Divi iepakojumi tiek deklarēti kā `optionalDependencies` `package.json` un tiek glabāti** ārējā** pēc ražošanas būvējuma (`scripts/build/prepublish.ts` tos neapvieno):
+LLMLingua izpildlaika steks ir** pēc izvēles** . Trīs iepakojumi tiek deklarēti kā `optionalDependencies` `package.json` un tiek glabāti** ārējā** pēc ražošanas būvējuma (`scripts/build/prepublish.ts` tos neapvieno):
 
-| Iepakojums           | Versija (pin) | Piezīmes                                         |
-| -------------------- | ------------- | ------------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Ieejas pakete; pasludina pārējos par vienaudžiem |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizators                                     |
+| Iepakojums                  | Versija   | Piezīmes                                         |
+| --------------------------- | --------- | ------------------------------------------------ |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Ieejas pakete; pasludina pārējos par vienaudžiem |
+| `@huggingface/transformers` | `^4.3.2`  | Ielādē un palaiž ONNX modeli                     |
+| `js-tiktoken`               | `^1.0.20` | Tokenizators                                     |
 
-`@huggingface/transformers` ir piesprausts pie `^4.2.0` (kopīgots ar vietējo iegulšanas ceļu un arī izsekots atsevišķajā komplektā); `@atjsh/llmlingua-2@2.0.5` sadarbojas ar `"^3.5.2 || ^4.0.0"`, tāpēc tiek atbalstīti gan Transformers.js v3, gan v4. Kopš versijas 2.0.4 `@atjsh/llmlingua-2` vairs neprasa `@tensorflow/tfjs`, kas no SLM steka noņēma lielāko vienu līdzautoru (TensorFlow.js). Tikai divas iepriekš minētās pakotnes ir atzarojamas SLM līdzīgas paketes. Standarta `npm install` (dev) automātiski instalē izvēles steku, ja vien netiek izlaistas izvēles atkarības.
+`@huggingface/transformers` tiek koplietots ar vietējo iegulšanas ceļu, kā arī izsekots atsevišķajā komplektā. `@atjsh/llmlingua-2@3.0.0` sadarbojas ar `^4.2.0`, tāpēc tas vairs neatbalsta Transformers.js v3. Kopš versijas 2.0.4 `@atjsh/llmlingua-2` vairs neprasa `@tensorflow/tfjs`, kas no SLM steka noņēma lielāko vienu līdzautoru (TensorFlow.js). Standarta `npm install` (dev) automātiski instalē izvēles steku, ja vien netiek izlaistas izvēles atkarības.
 
-**Kāpēc pēc pieprasījuma:** npm publicētā pakotne, savrupais komplekts un Docker attēla sūtījums** bez** šie deps, lai paliktu slaidi. Ja to nav, darbinieka atkarības vārti ( `@atjsh/llmlingua-2` atrisināšanas zonde `worker.ts`) nedarbojas un dzinējs** klusi atveras** — atlasot LLMLingua kļūst par no-op (teksts tiek atgriezts nemainīgs, kļūda netiek reģistrēta). Lai to aktivizētu apgrieztā vidē, instalējiet izvēles kaudzīti:
+**No kurienes viņi nāk:** publicētajā Docker attēlā ir iekļautas šīs pakotnes. Pakotnē npm tās netiek ievietotas: npm tās instalē blakus OmniRoute, ja vien nav izlaistas izvēles atkarības. Atsevišķa būve tos kopē no saknes `node_modules`, kad tie tiek tur instalēti.
+
+Ja to nav, darbinieka atkarības vārti ( `@atjsh/llmlingua-2` atrisināšanas zonde `worker.ts`) nedarbojas un dzinējs** klusi atveras** — atlasot LLMLingua kļūst par no-op (teksts tiek atgriezts nemainīgs, kļūda nav reģistrēta). Lai to aktivizētu apgrieztā vidē, instalējiet izvēles kaudzīti:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs` noņemšana (2.0.4 +) novērš iepriekš dominējošo ~ 800 MB veicinātāju — atlikušais nospiedums ir transformers.js + onnxruntime-node izpildlaiki, kā arī TinyBERT modelis (~ 57 MB), kas lejupielādēts pirmajā lietošanas reizē (nevis caur npm).
@@ -156,7 +159,7 @@ Videi:
 
 - **Izstrādātājs / `npm install`** — tiek instalēts automātiski, ja vien neesat nokārtojis `--omit=optional` (vai `--no-optional`). Nav nepieciešama nekāda darbība.
 - **Globālais npm (`npm i -g omniroute`) / savrups** — palaidiet instalēšanas komandu iepriekš instalētās pakotnes direktorijā vai pārinstalējiet, neizlaižot papildu deps.
-- **Docker** — pievienot instalēšanas komandu atvasinātajā attēla slānī; publicētais attēls ir slaids pēc dizaina.
+- **Docker** — publicētajā attēlā ir iekļautas pakotnes, tāpēc nav ko instalēt. Modelis joprojām tiek lejupielādēts no HuggingFace Hub pirmajā lietošanas reizē, ja vien `modelPath` nenorāda uz vietējo kopiju.
 - **VPS (PM2)** — instalējiet lietotnes `node_modules`, pēc tam restartējiet procesu, lai darbinieks atkārtoti pārbaudītu vārtus.
 - **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Komanda pārbauda vietējās atkarības, izveido Next.js un pēc tam palaiž `scripts/build/colocate-standalone.mjs` pēc veiksmīgas veidošanas. Kolokācijas skripts sagrupē darbinieku ar esbuild un kopē tā izvēles atkarības savrupajā kokā, jo Next.js izsekošana tās izlaiž. Izvietošana ir idempotena, un dzinējs neizdodas atvērties, ja nav tā atkarību.
 

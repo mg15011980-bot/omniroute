@@ -24,7 +24,7 @@ server (decrypt + validate config, reconcile cursor)
           → next batch; done IPC → server records success
 ```
 
-- **Skema** — one `JobRegistry` cron job, `log_export`, som standard er `0 * * * *` (timelig, UTC). Registreret i `src/lib/initCloudSync.ts`; kan tilsidesættes med `OMNIROUTE_LOG_EXPORT_CRON`. Hver skovflåt dræner hver** aktiveret** destination, sekventielt.
+- **Skema** — one `JobRegistry` cron job, `log_export`, som standard er `0 * * * *` (timelig, UTC). Registreret i `src/lib/initCloudSync.ts`; kan tilsidesættes med `OMNIROUTE_LOG_EXPORT_CRON`. Hver flåt dræner hver** aktiveret** destination, sekventielt.
 - **Cursor** — SQLite's implicitte `call_logs.rowid`, varede pr. destination i `log_export_destinations.cursor_row_id`. `timestamp` er bevidst ikke markøren: opkaldere kan angive deres egen værdi, så en langsom anmodning kan skrives efter en hurtigere, der startede senere, og en tidsstempelmarkør ville springe den over.
 - **Batching** — `batch_size` rækker pr. anmodning (standard 500), `max_rows_per_run` rækker pr. kørsel (standard 10000), så et stort efterslæb dræner over flere kryds i stedet for at blokere en.
 - **Levering** — flyttes markøren først frem efter `send()` er løst. En mislykket batch efterlader markøren, hvor den var, så de samme rækker forsøges igen ved næste kørsel. Garantien er mindst én gang plus de-duplikering på destinationssiden, ikke sand nøjagtig én gang: BigQuery taster hver række af opkaldslog-id'et, som den respekterer efter bedste indsats inden for sit eget dedup-vindue.
@@ -50,7 +50,7 @@ Barnet arver kun de opløste `DATA_DIR`, `NODE_ENV`, eksplicitte `TZ` (legacy fi
 
 Destinationsmoduler skal kunne importeres uden Next.js/server-only afhængigheder. Den eksisterende BigQuery implementering opfylder allerede denne kontrakt. Adgangs-token-cache holder kun til børneløbet, ikke på tværs af løbeture. Node er den understøttede runtime (`package.json` motorer). Der findes en bedst mulig, ikke-understøttet Bun -kompatibilitetssti (`bun:sqlite` i `src/lib/db/core.ts` / adaptere og `Dockerfile.bun`), så eksport må ikke bryde under den. Under Bun bevarer eksporter den tidligere igangværende sti og udsender en engangsadvarsel: child heap/timeout isolation er ikke tilgængelig. Brug Node til event-loop og OOM isolation.
 
-Når `includeBodies` er aktiveret, skal du foretrække en kadence på minutniveau, såsom `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` frem for at akkumulere en timelig nyttelastefterslæb. Batch- og rækkegrænser er stadig bundet for hver kørsel. Opstart af proces betales pr. destination pr. kørsel; dette udveksler en lille opstartsomkostning for serverhændelsesløkkeisolering, ikke reduceret total CPU brug.
+Når `includeBodies` er aktiveret, skal du foretrække en kadence på minutniveau, såsom `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` frem for at akkumulere en timelig nyttelastefterslæb. Batch- og rækkegrænser er stadig bundet for hver kørsel. Opstart af proces betales pr. destination pr. kørsel; dette udveksler en lille opstartsomkostning for serverhændelsesløkkeisolering, ikke reduceret samlet CPU brug.
 
 ### Nyttelast (prompter og afslutninger)
 
@@ -68,7 +68,11 @@ Som standard bærer eksporten kun oversigtsfelterne Logs** liste** viser. Tænde
 | `pipeline_error`                 | Fejldetaljer på rørledningsniveau for et mislykket opkald     |
 | `bodies_truncated`               | Sandt, når et felt ovenfor rammer `maxBodyBytes`              |
 
-Dette er hurtigt indhold, så det er det** slukket som standard** og bevidst et valg pr-destination. Det, der sendes, er, hvad dashboardet viser, fordi eksport og `getCallLogById` deler detaljeopløsning: nyttelaster er allerede PII-sanitiseret og hemmeligt-redigeret, når de er skrevet, og et opkald foretaget med en `noLog` API nøgle lagrer slet ingen nyttelast, så der er ikke noget at eksportere.
+Dette er hurtigt indhold, så det er det** slået fra som standard** og bevidst et valg pr-destination. Det, der sendes, er, hvad dashboardet viser, fordi eksport og `getCallLogById` deler detaljeopløsning. Redaktion sker, når et opkald logges, ikke når det eksporteres:
+
+- **Akkreditiver:** felter som `api_key`, `authorization` og `password` gemmes som `[REDACTED]`. En nøgle indsat i en prompt er tekst, ikke et felt, så den gemmes som skrevet.
+- **Personlige data:** gemt som modtaget som standard. Med `PII_RESPONSE_SANITIZATION` aktiveret, i `redact` (standardtilstanden) eller `block` tilstanden, er de valgte typer i** Dashboard → Indstillinger → Sikkerhed → PII maskering** er maskeret i anmodninger og svar. `PII_REDACTION_ENABLED` alene er ikke nok: det maskerer anmodningen sendt til udbyderen, mens anmodningen som klienten sendte den og svarene gemmes som modtaget. Aktivering af et flag ændrer ikke opkald, der allerede er logget.
+- **Ingen-log nøgler:** et opkald foretaget med en `noLog` API nøgle lagrer ingen nyttelast overhovedet, så der er ikke noget at eksportere.
 
 Nyttebelastninger læses pr. række fra filsystemartefakten, så hydrering kører kun for destinationer, der bad om det. En manglende eller korrupt artefakt eksporterer sin oversigt med null-nyttelast i stedet for at fejle batchen og strande markøren.
 

@@ -165,37 +165,57 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 Răspunsul include `publicUrl` alocat (de ex. `https://abcd-1234.ngrok-free.app`). Domeniile, regiunile și regulile de politică personalizate trebuie configurate în tabloul de bord ngrok — OmniRoute însuși redirecționează numai URL țintă local către SDK.
 
-## 3. Tailscale Funnel
+## 3. Tailscale
 
-`src/lib/tailscaleTunnel.ts` orchestrează CLI-ul de sistem `tailscale` pentru a expune portul API local prin **Funnel** (ieșirea Tailscale către internetul public pentru serve). Acesta acceptă întregul ciclu de viață: instalare, autentificare, pornirea daemonului, activare și dezactivare.
+`src/lib/tailscaleTunnel.ts` orchestrează sistemul `tailscale` CLI pentru a expune portul local API prin** Pâlnie** ( ieșirea pe internet public a lui Tailscale pentru servire). Acceptă întregul ciclu de viață: instalare, autentificare, pornire demon, activare, dezactivare.
 
-Implementarea invocă `tailscale funnel --bg <port>` (modul de fundal). URL-ul public are forma `https://<machine>.<tailnet>.ts.net/`.
+Implementarea invocă `tailscale funnel --bg <port>` (modul de fundal). Publicul URL are forma `https://<machine>.<tailnet>.ts.net/`.
 
 ### Cerințe preliminare
 
-1. Instalați Tailscale (sau permiteți-i aplicației OmniRoute să facă acest lucru — consultați endpoint-ul `install` de mai jos).
-2. Autentificați-vă (`tailscale login` sau prin endpoint-ul `login` al OmniRoute).
-3. Activați Funnel pentru rețeaua dvs. tailnet în consola de administrare Tailscale:
+1. Instalați Tailscale (sau lăsați OmniRoute să o facă — să vedeți punctul final `install` mai jos).
+2. Conectați-vă (`tailscale login` sau prin punctul final `login` al lui OmniRoute).
+3. Activați Funnel pentru tailnet-ul dvs. în consola de administrare Tailscale :
    <https://login.tailscale.com/admin/settings/features>.
 
-Pe Linux și macOS, daemonul (`tailscaled`) necesită `sudo` pentru a fi controlat. Endpoint-urile POST acceptă un câmp opțional `sudoPassword`, care este transmis cache-ului de parole MITM al OmniRoute (`getCachedPassword` / `setCachedPassword`) pe durata apelului. Windows utilizează instalarea implicită a serviciului din `C:\Program Files\Tailscale\tailscale.exe`.
+Pe Linux și macOS demonul (`tailscaled`) necesită `sudo` pentru a controla. Punctele finale POST acceptă un câmp `sudoPassword` opțional care este redirecționat către memoria cache a parolei MITM a OmniRoute(`getCachedPassword` / `setCachedPassword`) pe durata apelului. Windows utilizează serviciul de instalare implicit la `C:\Program Files\Tailscale\tailscale.exe`.
 
-### Endpoint-uri REST
+### Ce Activare și Oprire schimbare
 
-Tailscale are o suprafață API mai extinsă decât celelalte backend-uri, deoarece instalarea, autentificarea, daemonul și tunelul sunt aspecte separate.
+OmniRoute gestionează o intrare în Tailscale: `/` pe portul 443, indicând propriul său port API.
 
-| Endpoint                              | Metodă | Scop                                                                                     |
-| ------------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | Starea agregată a tunelului (`phase`, `tunnelUrl`, `apiUrl` etc.)                        |
-| `/api/tunnels/tailscale/check`        | `GET`  | Verificare de nivel inferior: este instalat? autentificat? daemonul rulează?             |
-| `/api/tunnels/tailscale/install`      | `POST` | Instalează Tailscale (evenimente de progres transmise prin SSE) — Linux/macOS            |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Pornește `tailscaled` pe Linux/macOS                                                     |
-| `/api/tunnels/tailscale/login`        | `POST` | Începe fluxul de autentificare; returnează `authUrl` pentru a fi deschis într-un browser |
-| `/api/tunnels/tailscale/enable`       | `POST` | Pornește Funnel pentru portul API                                                        |
-| `/api/tunnels/tailscale/disable`      | `POST` | Oprește Funnel                                                                           |
+**Permite** deschide acea intrare. Când portul 443 este deja utilizat de o altă intrare Tailscale sau când intrările curente nu pot fi citite, răspunde `409` cu motivul și nu schimbă nimic.
 
-Toate endpoint-urile Tailscale necesită autentificare de administrare (consultați `routeUtils.ts ::
-requireTailscaleAuth`).
+**Stop** închide acea intrare, apoi citește din nou intrările pentru a o confirma. Dacă acest lucru nu poate fi confirmat, răspunde `500`, tunelul rămâne marcat ca activat și puteți verifica starea cu `tailscale funnel status`. Răspunsul are încă două câmpuri:
+
+| Domeniu  | Valoare          | Sens                                                                               |
+| -------- | ---------------- | ---------------------------------------------------------------------------------- |
+| `funnel` | `closed`         | Pâlnia este închisă                                                                |
+| `funnel` | `closed_port`    | Pâlnia este închisă, iar pâlnia este acum oprită pentru întregul port 443          |
+| `funnel` | `open_elsewhere` | Intrarea lui OmniRoute este închisă, dar o alta menține portul 443 deschis         |
+| `daemon` | `stopped`        | OmniRoute începuse `tailscaled` și s-a terminat                                    |
+| `daemon` | `not_ours`       | OmniRoute nu a pornit `tailscaled`, așa că continuă să ruleze                      |
+| `daemon` | `needs_password` | OmniRoute a început `tailscaled`, dar are nevoie de `sudoPassword` pentru a-l opri |
+| `daemon` | `unverified`     | Nu este sigur că OmniRoute a început `tailscaled` sau că s-a terminat              |
+| `daemon` | `kept_in_use`    | OmniRoute a început `tailscaled`, dar altceva este servit prin el                  |
+
+Pe Windows, Tailscale este un serviciu al întregii mașini și OmniRoute nu o oprește niciodată.
+
+### puncte finale REST
+
+Tailscale are o suprafață mai bogată decât celelalte backend-uri, deoarece instalarea, autentificarea, demonul și tunelul sunt preocupări separate.
+
+| Punct final                           | Metodă | Scop                                                                                    |
+| ------------------------------------- | ------ | --------------------------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | Stare agregată a tunelului (`phase`, `tunnelUrl`, `apiUrl`, etc.)                       |
+| `/api/tunnels/tailscale/check`        | `GET`  | Verificare la nivel inferior: instalat? autentificat? demonul rulează?                  |
+| `/api/tunnels/tailscale/install`      | `POST` | Instalați Tailscale (evenimente de progres transmise în flux SSE) — Linux/macOS         |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Începeți `tailscaled` pe Linux/macOS                                                    |
+| `/api/tunnels/tailscale/login`        | `POST` | Începeți fluxul de conectare; returnează `authUrl` pentru a se deschide într-un browser |
+| `/api/tunnels/tailscale/enable`       | `POST` | Porniți pâlnia pentru portul API                                                        |
+| `/api/tunnels/tailscale/disable`      | `POST` | Opriți pâlnia                                                                           |
+
+Toate punctele finale Tailscale necesită autentificare de gestionare (consultați `routeUtils.ts :: requireTailscaleAuth`).
 
 Exemplu de activare:
 
@@ -206,13 +226,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Dacă Funnel nu este activat în consola de administrare, răspunsul include `funnelNotEnabled: true` împreună cu un `enableUrl` care trebuie deschis într-un browser.
+Dacă Canalul nu este activat în consola de administrare, răspunsul include `funnelNotEnabled: true` plus un `enableUrl` pentru a se deschide într-un browser.
 
-### Variabile de mediu opționale
+### Opțional înv vars
 
-| Variabilă       | Scop                                              |
-| --------------- | ------------------------------------------------- |
-| `TAILSCALE_BIN` | Suprascrie calea către fișierul binar `tailscale` |
+| Variabilă       | Scop                                |
+| --------------- | ----------------------------------- |
+| `TAILSCALE_BIN` | Suprascrie calea binară `tailscale` |
 
 ## Rezumatul punctului final
 
@@ -285,6 +305,10 @@ OmniRoute încearcă să se instaleze automat la prima utilizare. Dacă instalar
 ### „tailscale: canalul nu este activat”
 
 Când răspunsul de activare include `funnelNotEnabled: true`, Canalul este dezactivat pentru rețeaua ta de acces. Deschideți `enableUrl` returnat (sau pagina cu caracteristicile consolei de administrare) și activați Funnel.
+
+### „Portul 443 este deja utilizat de o altă intrare Tailscale ”
+
+Rulați `tailscale serve status` pentru a vedea ce folosește portul 443. Mutați acea intrare într-un alt port sau dezactivați-o, apoi activați din nou canalul.
 
 ### Tunelul URL modificări break OAuth
 

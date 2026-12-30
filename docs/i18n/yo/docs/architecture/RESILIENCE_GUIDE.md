@@ -10,6 +10,8 @@ OmniRoute ni awọn ọna isọdọtun mẹta pato ṣugbọn ti o ni ibatan. �
 
 > Orisun: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Precedence Env-vs-dasibodu fun resilience toggles.** Ijade-in resilience yipada awọn irugbin lati agbegbe — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — nikan pese _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Boolean kan duro ni `resilienceSettings` (Dashboard →** Eto → Resilience** / `PATCH /api/resilience`, ti a fipamọ sinu `key_value`) bori lori iye env: deede (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) ntọju boolean ti o fipamọ nigbakugba ti ọkan wa. Ṣiṣeto iru env var si `true` lori imuṣiṣẹ nibiti dasibodu ti fipamọ tẹlẹ `false` nitorinaa ko yipada ohunkohun — yi iyipada sinu** Eto → Resilience** (tabi ko awọn ti o ti fipamọ aaye) dipo.
 
 ## 1. Olupese Circuit Fifọ
@@ -84,7 +86,7 @@ Ni isalẹ ala ti olupese wa** kii ṣe** kà itutu; a aseyori clears awọn win
 
 - ipilẹ OAuth : 5s
 - API-bọtini mimọ: 3s
-- API-bọtini 429: fẹran `Retry-After` oke / tun ọrọ atunto headers/parseable
+- API-bọtini 429: fẹ `Retry-After` /reset headers/parseable ìṣàtúntò ọrọ òkè
 - Pada: `baseCooldownMs * 2 ** failureIndex`
 
 **Olupese tun gbiyanju idaduro.** Oju-iwe alaye olupese ni a** Tun gbiyanju idaduro** yan (Laifọwọyi, 15s to 1h). O fipamọ `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1-21600, nipasẹ `PATCH /api/resilience`). Nigba ti aṣiṣe-iwọn-iwọn ko gbejade ko si itọka atunwi ni oke, iye yẹn rọpo ẹhin ti iwọn fun olupese ati tun `backoffLevel` si 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Iṣaaju fun aṣiṣe-opin oṣuwọn, ti o ga julọ akọkọ: itọka atunwi ti oke, lẹhinna fun-asopọ `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, lẹhinna olupese tun gbiyanju idaduro, lẹhinna env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, lẹhinna ẹhin ti iwọn. Laifọwọyi yọ aaye naa kuro. O ni ipa lori idi-iwọn-iwọn nikan, awọn ipinlẹ ipari rara.
@@ -93,17 +95,17 @@ Ni isalẹ ala ti olupese wa** kii ṣe** kà itutu; a aseyori clears awọn win
 
 - Awọn idaduro nikan ti o ṣẹda lẹhin ti o ti fipamọ eto naa ni a ti pa; cooldowns tẹlẹ ti o ti fipamọ dopin ni wọn atilẹba akoko.
 - Pẹlu ṣeto aja, `Retry-After` ti wa ni ka muna: rere gbogbo iṣẹju tabi ojo iwaju HTTP ọjọ. `60junk`, `-1`, `0`, `1.5` ati awọn ọjọ ti o ti pari ni a sọnù, ati pe `X-RateLimit-Reset` ti o wulo lẹhinna tun kan pẹlu iye akoko atilẹba rẹ (kii ṣe ifisi rara).
-- Awọn itutu ofin ti o han gbangba, ojoojumọ (TPD), osẹ-sẹsẹ ati awọn ipa ọna ipin igba, awọn amọran ara/`RetryInfo` ati imupadabọ ẹnu-ọna sintetiki tọju awọn akoko ipari tiwọn.
+- Awọn itutu ofin ti o han gbangba, lojoojumọ (TPD), osẹ-sẹsẹ ati awọn ipa ọna ipin, awọn amọran ara/`RetryInfo` ati atunṣe ẹnu-ọna sintetiki tọju awọn akoko ipari tiwọn.
 - `Retry-After` ti a firanṣẹ pada si awọn alabara ko ni fidi nipasẹ eto yii, pẹlu tabi laisi iye kan, ni ṣiṣanwọle ati awọn aṣiṣe ti kii ṣe ṣiṣanwọle bakanna: o duro bi oke ti a firanṣẹ, koko-ọrọ nikan si `CLIENT_RETRY_AFTER_MAX_SECONDS`.
 - Olupese ti ko ni iye ntọju ihuwasi ti tẹlẹ gangan. Ko si asia ẹya.
 
 **Alatako-ãra-agbo:** ṣe idilọwọ awọn ikuna nigbakanna lati itutu agbaiye ti o pọ ju tabi ti npọsi `backoffLevel` ni ilopo.
 
-**Concurrency-iye 429s ko gun oke ti backoff.** A `429` ti ara rẹ ṣe ijabọ opin concurrency (“ọpọlọpọ awọn ibeere nigbakanna”, “ipin concurrency”, “ipin ibeere ti o jọra”, GLM `并发数过高`) tumọ si pe akọọlẹ naa ni ilera ṣugbọn o nṣiṣe lọwọ. `checkFallbackError()` da idi `concurrency_limited` pada: kuna lori si asopọ atẹle ni bayi, tutu eyi fun `CONCURRENCY_LIMIT_COOLDOWN_MS` ti o wa titi (1s) tabi itọka atunwi oke, tọju `backoffLevel` yipada, ki o ṣeto `skipProviderBreaker`. Ara ipin ti o han gbangba ṣi bori, nitorinaa ara ti o tun baamu ilana ipin kan duro ni idajo ipin. Iwari: `looksLikeConcurrencyLimit()` ni `src/shared/utils/classify429.ts`; idajo: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` ( `FailureKind` olufipa) ko yipada o si tun ka `rate_limit` fun awọn ara wọnyi.
+**Concurrency-iye 429s ko gun oke ẹhin.** A `429` ti ara rẹ ṣe ijabọ opin concurrency (“ọpọlọpọ awọn ibeere nigbakanna”, “ipin concurrency”, “ipin ibeere ti o jọra”, GLM `并发数过高`) tumọ si pe akọọlẹ naa ni ilera ṣugbọn o nṣiṣe lọwọ. `checkFallbackError()` da idi `concurrency_limited` pada: kuna lori si asopọ atẹle ni bayi, tutu eyi fun `CONCURRENCY_LIMIT_COOLDOWN_MS` ti o wa titi (1s) tabi itọka atunwi oke, tọju `backoffLevel` yipada, ki o ṣeto `skipProviderBreaker`. Ara ipin ti o han gbangba ṣi bori, nitorinaa ara ti o tun baamu ilana ipin kan duro ni idajo ipin. Iwari: `looksLikeConcurrencyLimit()` ni `src/shared/utils/classify429.ts`; idajo: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` ( `FailureKind` olufipa) ko yipada o si tun ka `rate_limit` fun awọn ara wọnyi.
 
 **Awọn ibùso akoonu ṣiṣan ko tutu akọọlẹ naa.** Nigbati iṣọ-itaja akoonu (`open-sse/utils/streamHandler.ts`) fi silẹ lori ṣiṣan ti ko firanṣẹ awoṣe awoṣe ni akoko, `markAccountUnavailable()` ṣe igbasilẹ aṣiṣe lori asopọ ṣugbọn ko ṣeto itutu agbaiye: ibùso naa jẹ ti ibeere yẹn, igbagbogbo ironu gigun pẹlu ko si abajade sibẹsibẹ. Awọn oniṣẹ le jade pada pẹlu `resilienceSettings.streamStallCooldown.enabled` (aiyipada `false`).
 
-**Ijade ni ifihan agbara airi fun yiyan iroyin `p2c`.** Igbiyanju kọọkan ti a firanṣẹ ṣe igbasilẹ akoko-si-akọkọ-baiti ati abajade fun asopọ (ati fun awoṣe + asopọ) ni window sẹsẹ iranti: awọn ayẹwo 20 kẹhin laarin awọn iṣẹju 15 (`open-sse/services/connectionLatencyTracker.ts`, ti o gbasilẹ lati `safeLogEvents()` ni `src/sse/handlers/chatHelpers.ts`). Nigbati `resilienceSettings.p2cLatency.weight` ba wa loke `0` (iwọn 0-20, aiyipada `0` = pipa), `compareP2CConnections()` ni `src/sse/services/auth.ts` ṣe afikun si awọn aaye `weight` si oludije kọọkan ti bata. Idaji ti iyẹn wa lati lairi bi ipin si oludije yiyara (lẹmeji bi o lọra gba idaji kikun) ati idaji lati oṣuwọn aṣiṣe yiyi. Oro naa kan nikan nigbati awọn oludije mejeeji ni o kere ju awọn apẹẹrẹ 3, nitorinaa awọn akọọlẹ tuntun ko ni ijiya, ati pe aja rẹ duro ni isalẹ awọn ijiya-idina ati ipin-ipin. Ofin yẹn tumọ si akọọlẹ ti o lọra ntọju awọn asopọ ti o bori lodi si ọkan ti a ko tii gbiyanju rara, nitorinaa ẹni ti ko gbiyanju ko gba awọn ayẹwo akọkọ rẹ. `p2cLatency.oneSidedFloorMs` (ibiti o 0-600000, aiyipada `0` = pipa) yọkuro sinu lafiwe ẹgbẹ kan: nigbati oludije kan ba ni awọn apẹẹrẹ 3, yoo gba ijiya lairi ti apapọ TTFB rẹ ba wa loke ilẹ, ti a wọn si ilẹ (lẹẹmeji ilẹ-ilẹ gba idaji kikun), pẹlu idaji-oṣuwọn aṣiṣe rẹ. Oludije ti a ko gbiyanju ko ni jiya rara. Ko ṣe afikun iyika ti tirẹ: awọn akọọlẹ ti o kuna ni a tun ṣe itọju nipasẹ itutu agbaiye, titiipa ati awọn fẹlẹfẹlẹ fifọ. Ṣeto rẹ pẹlu `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, tabi `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` lati ṣafikun ilẹ-ipa kan.
+**Ijade ni ifihan airi fun yiyan iroyin `p2c`.** Igbiyanju kọọkan ti a firanṣẹ ṣe igbasilẹ akoko-si-akọkọ-baiti ati abajade fun asopọ (ati fun awoṣe + asopọ) ni window sẹsẹ iranti: awọn ayẹwo 20 kẹhin laarin awọn iṣẹju 15 (`open-sse/services/connectionLatencyTracker.ts`, ti o gbasilẹ lati `safeLogEvents()` ni `src/sse/handlers/chatHelpers.ts`). Nigbati `resilienceSettings.p2cLatency.weight` ba wa loke `0` (iwọn 0-20, aiyipada `0` = pipa), `compareP2CConnections()` ni `src/sse/services/auth.ts` ṣe afikun si awọn aaye `weight` si oludije kọọkan ti bata. Idaji ti iyẹn wa lati lairi bi ipin si oludije yiyara (lẹmeji bi o lọra gba idaji kikun) ati idaji lati oṣuwọn aṣiṣe yiyi. Oro naa kan nikan nigbati awọn oludije mejeeji ni o kere ju awọn apẹẹrẹ 3, nitorinaa awọn akọọlẹ tuntun ko ni ijiya, ati pe aja rẹ duro ni isalẹ awọn ijiya-idina ati ipin-ipin. Ofin yẹn tumọ si akọọlẹ ti o lọra ntọju awọn asopọ ti o bori lodi si ọkan ti a ko tii gbiyanju rara, nitorinaa ẹni ti ko gbiyanju ko gba awọn ayẹwo akọkọ rẹ. `p2cLatency.oneSidedFloorMs` (ibiti o 0-600000, aiyipada `0` = pipa) yọkuro sinu lafiwe ẹgbẹ kan: nigbati oludije kan ba ni awọn apẹẹrẹ 3, yoo gba ijiya lairi ti apapọ TTFB rẹ ba wa loke ilẹ, ti a wọn si ilẹ (lẹẹmeji ilẹ-ilẹ gba idaji kikun), pẹlu idaji-oṣuwọn aṣiṣe rẹ. Oludije ti a ko gbiyanju ko ni jiya rara. Ko ṣe afikun iyika ti tirẹ: awọn akọọlẹ ti o kuna ni a tun ṣe itọju nipasẹ itutu agbaiye, titiipa ati awọn fẹlẹfẹlẹ fifọ. Ṣeto rẹ pẹlu `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, tabi `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` lati ṣafikun ilẹ-ipa kan.
 
 **Awọn fireemu idi tun bẹrẹ isuna-ipamọ akoonu.** Awoṣe ero le ronu fun awọn iṣẹju ṣaaju ami ami akọkọ ti o han: Claude ṣiṣan awọn fireemu `thinking_delta` eyiti ọrọ ironu le jẹ ofo, ati awọn Idahun API ṣiṣan ohun ero kan lẹhin omiiran. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) ṣe idanimọ awọn fireemu wọnyi, ati pe ajafitafita tun bẹrẹ isuna rẹ lori ọkọọkan dipo fagile titan naa. Wọn ko tun jẹ abajade awoṣe, nitorinaa titan ti o pari pẹlu ironu nikan ni a tun royin bi ofo, ati iyipada ti o da ironu duro ati pe o firanṣẹ awọn lilu ọkan nikan tun rin irin ajo naa.
 
@@ -192,7 +194,7 @@ Awọn data ipin ti o padanu ko ṣii irapada kan: akoko atunto aimọ tabi aw�
 
 **atunto igba Claude :** pẹlu ẹya ti o wa ni pipa, tabi `claudeSessionReset` kuro, iyipada `autoLimitReset` fun akọọlẹ kọọkan pinnu gangan bi tẹlẹ. Pẹlu awọn mejeeji ti wa ni titan, ẹya ara ẹrọ rọpo awọn toggles fun-iroyin: akọọlẹ inu-opin le beere nikan nigbati eto imulo ba gba laaye, ati ni ipo `dry-run` ko si ẹtọ kankan.
 
-**Aabo:** iṣẹ naa nrapada ni pupọ julọ kirẹditi kan fun ami kan, pinnu ṣaaju kikojọ awọn kirẹditi (iroyin ti o fo ko ni atokọ rara), nlo awọn bọtini idempotency `auto-reset:<connectionId>:<yyyy-mm-dd>:<n>`, ati ṣe afẹyinti akọọlẹ kan fun wakati 1 lẹhin atokọ ti o kuna tabi irapada. Gbogbo irapada, ikuna ati ipinnu ṣiṣe-gbẹ ni a kọ si `audit_log` (`action: "bankedReset.redeem"`, ko si awọn ami ami tabi awọn ids kirẹditi); Awọn fila naa ni a ka lati awọn ori ila wọnyẹn, nitorinaa wọn ye awọn atunbere. Awọn irapada aṣeyọri tun ina `provider.reset_redeemed` webhook.
+**Aabo:** iṣẹ naa irapada ni pupọ julọ kirẹditi kan fun ami kan, pinnu ṣaaju kikojọ awọn kirẹditi (akoto ti o fo ko ni atokọ rara), nlo awọn bọtini idempotency `auto-reset:<connectionId>:<yyyy-mm-dd>:<n>`, ati ṣe atilẹyin iwe ipamọ kan fun wakati 1 lẹhin atokọ ti o kuna tabi irapada. Gbogbo irapada, ikuna ati ipinnu ṣiṣe-gbẹ ni a kọ si `audit_log` (`action: "bankedReset.redeem"`, ko si awọn ami ami tabi awọn ids kirẹditi); Awọn fila naa ni a ka lati awọn ori ila wọnyẹn, nitorinaa wọn ye awọn atunbere. Awọn irapada aṣeyọri tun ina `provider.reset_redeemed` webhook.
 
 Awọn oluso ipadasẹhin: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked-reset-auto-apply.test.ts`, `tests/unit/claude-limit-reset-policy-gate.test.ts`, `tests/unit/banked-reset-history-route.test.ts`.
 
@@ -206,10 +208,10 @@ Awọn oluso ipadasẹhin: `tests/unit/banked-reset-policy.test.ts`, `tests/unit
 
 - TTL ipinnu: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Awọn pinni tuntun: `fill-first`, `priority` ati `cost-optimized` pin igba tuntun si akọọlẹ ti o yẹ fun akọkọ ni aṣẹ pataki (fifo awọn akọọlẹ ni fila concurrency wọn), nitorinaa awọn pataki kekere duro ikuna-nikan. Awọn ilana akọọlẹ miiran pin si akọọlẹ ti a lo laipẹ (`startsNewSessionsOnLru()`).
+- Awọn pinni tuntun: `fill-first`, `priority` ati `cost-optimized` pin igba tuntun si akọọlẹ ti o yẹ fun akọkọ ni aṣẹ pataki (fifo awọn akọọlẹ ni fila concurrency wọn), nitorinaa awọn pataki kekere duro ikuna-nikan. `expiry-first` pẹlu `expiryFirstOrder: "deadline"` pin si akọọlẹ ti ipin rẹ tun bẹrẹ ni akọkọ. Awọn ilana akọọlẹ akọọlẹ miiran, ati `expiry-first` ni aṣẹ `rate` aiyipada rẹ, pin si akọọlẹ ti o kere julọ ti a lo (`startsNewSessionsOnLru()`).
 - Iyọkuro akọsori (jeneriki, olupese eyikeyi): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Tabili PIN ti o tẹsiwaju: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- Eto: `sessionAffinityTtlMs` ( TTL agbaye ni ms, `0` alaabo) — `src/lib/db/settings.ts`. Ti a tunrukọ lati Codex-nikan `codexSessionAffinityTtlMs` nipasẹ iṣilọ `124_generic_session_affinity_ttl.sql`, eyiti o gbejade Codex TTL ti a ti tunto tẹlẹ bi aiyipada tuntun.
+- Eto: `sessionAffinityTtlMs` ( TTL agbaye ni ms, `0` alaabo) — `src/lib/db/settings.ts`. Ti a tunrukọ lati Codex-only `codexSessionAffinityTtlMs` nipasẹ iṣilọ `124_generic_session_affinity_ttl.sql`, eyiti o gbejade Codex TTL ti a ti tunto tẹlẹ bi aiyipada tuntun.
 
 Ṣaaju ki o to #7274, `resolveSessionAffinityTtlMs()` hard-bailed to `0` fun gbogbo olupese ayafi `codex`, ki awọn TTL eto (ati awọn igba afori) ko ni ipa nibikibi ohun miiran tilẹ awọn pinning siseto ati akọsori isediwon wà tẹlẹ olupese-agnostic. Atunṣe naa yọ kuro ni kutukutu-pada; TTL ni bayi kan ni iṣọkan si gbogbo olupese ni kete ti ṣeto agbaye loke `0`.
 
@@ -235,14 +237,14 @@ Oluso ifasẹyin: `tests/unit/revoked-credential-failover.test.ts`.
 
 Ẹya naa jẹ ijade fun bọtini API. Bọtini iṣakoso gbọdọ ni aaye `lease:exclusive` ati atokọ `allowedConnections` ti ko ṣofo. Onibara HTTP eyikeyi le lo aaye ipari igbesi aye; ko si orukọ alabara, aṣoju olumulo, olupese, ọna OAuth, tabi awoṣe ti o nilo. Yiyalo naa ni asopọ kan, kii ṣe awoṣe kan, nitorinaa iyipada awoṣe ṣe idaduro isọdọmọ lakoko ti asopọ naa wa ni ẹtọ deede. Awoṣe deede, ipin, ilera, itutu agbaiye, ati awọn ofin atokọ jẹ alaṣẹ ati pe o le yipada iran kanna si isopọ ẹtọ ẹtọ ọfẹ miiran.
 
-Yiyi igbesi aye jẹ `POST /api/v1/session-leases` pẹlu awọn iṣe JSON `acquire`, `renew`, ati `release`. Awọn ibeere itọka ti iṣakoso ṣe afihan iye `X-OmniRoute-Lease-Owner` akomo ati `X-OmniRoute-Lease-Generation` gangan. Eni naa nlo `vlo_` ti o tẹle pẹlu awọn ohun kikọ 43 base64url; hash SHA-256 rẹ nikan ni a tọju. Gbogbo odi ifijiṣẹ ipari tun so bọtini API ti o jẹri ID ati asopọ ID lọwọ. Awọn akọle iṣakoso iyalo ni a yọkuro kuro ninu awọn akọọlẹ, awọn aworan ifaworanhan ibeere ti o da duro, ati awọn akọsori imuṣẹ ti oke.
+Yiyi igbesi aye jẹ `POST /api/v1/session-leases` pẹlu awọn iṣe JSON `acquire`, `renew`, ati `release`. Awọn ibeere itọka ti iṣakoso ṣe afihan iye `X-OmniRoute-Lease-Owner` akomo ati `X-OmniRoute-Lease-Generation` gangan. Eni naa nlo `vlo_` ti o tẹle pẹlu awọn ohun kikọ 43 base64url; hash SHA-256 rẹ nikan ni a tọju. Gbogbo odi ifijiṣẹ ipari tun so bọtini API ti o jẹri ID ati asopọ ID lọwọ. Awọn akọle iṣakoso iyalo ni a yọkuro kuro ninu awọn akọọlẹ, awọn aworan ifaworanhan ti o ni idaduro, ati awọn akọsori oluṣeto oke.
 
 Ti ipa-ọna lasan ba ni awọn oludije ti iṣakoso ti o yẹ ṣugbọn gbogbo oludije ọfẹ ni o gba nipasẹ iyalo lọwọ ajeji, OmniRoute da pada HTTP `429`, agbara iyalo-ko si koodu, ipo iduro-fun-agbara, ati `Retry-After` ti o ni opin ti o jade lati akoko ipari ti o yẹ akọkọ. Yiyẹ ni ofo deede kii ṣe ariyanjiyan yalo ati pe o tọju awọn itumọ aṣiṣe afisona ti o wa tẹlẹ.
 
 Awọn ọna ṣiṣe ti o jọmọ wa lọtọ:
 
 - Ibugbe igba OAuth jẹ ilana-pinpin asọ ti agbegbe fun awọn akọọlẹ OAuth.
-- Semaphores akọọlẹ funni ni awọn iyọọda ibeere-concurrency ati ipari nigbati ibeere kan ba pari.
+- Semaphores akọọlẹ funni ni awọn iyọọda ibeere-concurrency ati pari nigbati ibeere kan ba pari.
 - Awọn iyalo igba iṣakoso iyasọtọ jẹ ohun ini igbesi aye ti o tọ pẹlu odi iran kan.
 
 ---
@@ -344,7 +346,7 @@ Asopọmọra olupese kọọkan le sọ orule `max_concurrent` (`provider_conne
 
 ### Fun-awoṣe awọn fila concurrency (`modelConcurrency`)
 
-Asopọ le ni afikun sọ asọye gangan fun-awoṣe awọn orule concurrency inu maapu `rateLimitOverrides` rẹ:
+Asopọmọra le ṣe ikede awọn orule concurrency gangan fun awoṣe kan ninu maapu `rateLimitOverrides` rẹ:
 
 ```json
 {
@@ -357,10 +359,10 @@ Asopọ le ni afikun sọ asọye gangan fun-awoṣe awọn orule concurrency in
 
 Ṣeto rẹ ni ọna asopọ asopọ (** Idiwọn oṣuwọn dojuiwọn → Per-awoṣe concurrency awọn fila** , ọkan `model=cap` fun laini) tabi nipasẹ `PATCH /api/providers/[id]` pẹlu apẹrẹ JSON kanna. Awọn itumọ bọtini:
 
-- **Asopọ-jakejado vs awoṣe-pato:** `maxConcurrent` maa wa ni ile asopọ ti o pin jakejado. Nigbati awọn mejeeji ba waye, awọn ẹnu-ọna mejeeji ni a gba ni atomiki ni ẹnu-ọna apapo kanna (`global → provider → account → model`); awọn munadoko ihuwasi ni awọn stricter wulo iye to.
-- **Baramu-bọtini awoṣe gangan:** bọtini naa ni okun awoṣe ti o ti kọja si olupilẹṣẹ lẹhin ipinnu idari — deede iṣii awoṣe iṣiṣan oke (`glm-5`), kii ṣe alias onibara- `provider/model` (`zai/glm-5` ko baramu `glm-5`). Awọn iye jẹ odidi-odidi-rere nigbakanna-ibeere orule.
-- **Ti isinyi agbegbe, ko si awari:** awọn ibeere ti o pọju ti isinyi ni agbegbe pẹlu awọn itumọ queue/timeout ti o wa tẹlẹ (ti tẹ `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` awọn aṣiṣe gbigba). OmniRoute ko ṣe awari tabi ṣe alaye eto imulo oke — o fi ipa mu awọn orule gangan ti oniṣẹ tunto. Ẹnu-ọna awoṣe ti o ni kikun ko mu olupese ṣiṣẹ ati pe ko ṣẹda titiipa awoṣe titilai; ihuwasi 429/cooldown/fallback ti o wa ni oke si wa aṣiṣe ẹhin.
-- **Isopọmọ-kọọkan, aaye-ilana-ilana:** awọn fila wa fun asopọ data data ati ti o waye ni iranti, nitorinaa awọn asopọ meji ti n lo bọtini API oke kanna ko ni ipoidojuko pẹlu ara wọn.
+- **Asopọ-jakejado vs awoṣe-pato:** `maxConcurrent` maa wa ni ile asopọ ti o pin jakejado. Nigbati awọn mejeeji ba waye, awọn ẹnu-ọna mejeeji ni a gba ni atomiki ni ẹnu-ọna akojọpọ akojọpọ kanna (`global → provider → account → model`); awọn munadoko ihuwasi ni awọn stricter wulo iye to.
+- **Baramu-bọtini awoṣe gangan:** bọtini naa ni okun awoṣe ti o ti kọja si olupilẹṣẹ lẹhin ipinnu idari — deede iṣii awoṣe iṣiṣan oke (`glm-5`), kii ṣe alias onibara- `provider/model` (`zai/glm-5` ko baramu `glm-5`). Awọn iye jẹ odidi-rere-odidi-ibeere nigbakanna orule.
+- **Ti isinyi agbegbe, ko si awari:** awọn ibeere ti o pọju ti isinyi ni agbegbe pẹlu awọn itumọ queue/timeout ti o wa (ti tẹ `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` awọn aṣiṣe gbigba). OmniRoute ko ṣe awari tabi ṣe alaye eto imulo oke — o fi ipa mu awọn orule gangan ti oniṣẹ tunto. Ẹnu-ọna awoṣe ti o ni kikun ko mu olupese ṣiṣẹ ati pe ko ṣẹda titiipa awoṣe titilai; ihuwasi 429/cooldown/fallback ti o wa ni oke si wa aṣiṣe ẹhin.
+- **Isopọmọ-kọọkan, aaye-ilana-ilana:** awọn fila jẹ fun asopọ data data ati ti o waye ni iranti, nitorinaa awọn asopọ meji ti n lo bọtini API oke kanna ko ni ipoidojuko pẹlu ara wọn.
 - **Aitunto tumo si ko yipada:** yiyọ maapu naa (tabi fifi aaye dasibodu silẹ ni ofifo) ko ṣe afikun ẹnu-ọna awoṣe. Iṣeto apẹẹrẹ lai ṣe afihan eyikeyi opin olupese agbaye:
 
 ```text
@@ -376,7 +378,7 @@ Nigbati ifiranšẹ ipin ipin kan fojusi asopọ kan ti o sọ `max_concurrent` 
 
 ### Konbo cooldown-mọ tun gbiyanju
 
-Fun gbogbo ilana konbo (nigbati o ba ṣiṣẹ), ibeere ti yoo ṣe 429 fun itutu agbaiye akoko SHORT duro de ki o tun fi ranṣẹ dipo ki o pada 429 — eyi ni wiwa Gemini-kilasi TPM/RPM windows (~ 60s tun gbiyanju-lẹhin) lori awọn akojọpọ awoṣe pupọ, fun apẹẹrẹ awọn ibi-afẹde mejeeji ti oṣuwọn 2-model kan. Dide nipasẹ `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) ninu** Eto → Resilience** . Ko duro lori `quota_exhausted` (titiipa titi di ọganjọ oru) tabi awọn idi auth/not-found. Pẹlu eto `comboTimeoutMs`, idaduro ti ko le pari ṣaaju akoko ipari yẹn ko bẹrẹ (#18998): konbo dahun ni ẹẹkan pẹlu idahun ebute dipo `COMBO_TIMEOUT` 504.
+Fun gbogbo ilana konbo (nigbati o ba ṣiṣẹ), ibeere ti yoo ṣe 429 fun itutu agbaiye akoko SHORT duro de ki o tun fi ranṣẹ dipo ki o pada 429 — eyi ni wiwa Gemini-kilasi TPM/RPM windows (~ 60s tun gbiyanju-lẹhin) lori awọn akojọpọ awoṣe pupọ, fun apẹẹrẹ awọn ibi-afẹde mejeeji ti oṣuwọn 2-model kan. Dide nipasẹ `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) ninu** Eto → Resilience** ; `COMBO_COOLDOWN_WAIT_*` env vars ṣeto awọn aiyipada titi iye kan yoo fi pamọ nibẹ. Ko duro lori `quota_exhausted` (titiipa titi di ọganjọ oru) tabi awọn idi auth/not-found. Pẹlu eto `comboTimeoutMs`, idaduro ti ko le pari ṣaaju akoko ipari yẹn ko bẹrẹ (#18998): konbo dahun ni ẹẹkan pẹlu idahun ebute rẹ dipo `COMBO_TIMEOUT` 504.
 
 Konbo le jade pẹlu `config.comboCooldownWaitEnabled: false`. `false` gangan nikan ni o pa awọn idaduro konbo pinpin wọnyi (itutu-itupalẹ lẹhin-ifiranṣẹ ati awọn iduro-fifiranṣẹ circuit-open/model-lock nduro) ati idaduro-isuna-iduro-isunwo-akoko-pakà wọn. Sonu tabi `true` ṣe itọju eto imulo agbaye; `true` ko le mu idaduro alaabo agbaye ṣiṣẹ. `targetTimeoutMs` ti o fojuhan ṣi bori. Ijade-jade yii ko yi iṣipaya ara-ẹni-Codex turn-pin diduro-ifiranṣẹ tẹlẹ.
 

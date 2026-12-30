@@ -234,10 +234,12 @@ TTFT/ITL/kesintiye uğrama bilgileri `RoutingEvent` içine (`ttftMs`, `itlMs`) a
 
 Dosyalar: `open-sse/services/routing/otel.ts`
 
-- Bağımlılık içermeyen OTLP/HTTP JSON dışa aktarıcısı (global `fetch` kullanır, `@opentelemetry/*` SDK'sını kullanmaz).
-- Span'ler, GenAI semantik kurallarına (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) ve OmniRoute yönlendirme özniteliklerine (sonuç, durum, ttft, yeniden denemeler, yedek seçeneğe geçiş) uyar.
-- `record()` yalnızca sınırlı bir tampona ekleme yapar (O(1)); bir arka plan zamanlayıcısı, `POST {endpoint}/v1/traces` aracılığıyla eşzamansız olarak boşaltım yapar. Aşırı yük altında en eski olaylar düşürülür (`dropped` sayacı) — veri düzlemine hiçbir zaman geri basınç uygulanmaz.
-- **Yapılandırılmadığı sürece devre dışıdır.** `OMNIROUTE_OTEL_ENDPOINT` (veya `OTEL_EXPORTER_OTLP_ENDPOINT`) ayarlanmalıdır; aksi hâlde sink kaydedilmez ve hiçbir OTel kodu çalışmaz.
+- Bağımlılık içermeyen OTLP/HTTP JSON dışa aktarıcı (global `fetch` kullanır, `@opentelemetry/*` SDK kullanmaz).
+- Yayılmalar, GenAI semantik kurallarına (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) ve OmniRoute yönlendirme niteliklerine (sonuç, durum, ttft, yeniden denemeler, geri dönüş) uyar.
+- `gen_ai.usage.cache_read.input_tokens` ve `gen_ai.usage.cache_creation.input_tokens` `gen_ai.usage.input_tokens` bir parçasıdır. `gen_ai.usage.reasoning.output_tokens` `gen_ai.usage.output_tokens` bir parçasıdır. Bir yayılma alanı yalnızca sağlayıcı bunları bildirdiğinde bunlara sahip olur.
+- `gen_ai.request.model` istemcinin gönderdiği model adıdır; örneğin birleşik ad. `gen_ai.response.model` OmniRoute çağırdığı modeldir. `omniroute.combo.name` isteği yönlendiren kombinasyondur. Bu adlar, çağrı günlüğü OTLP aktarımındaki (`src/lib/logExport/destinations/otlpHttp.ts`) ile aynıdır.
+- `record()` yalnızca sınırlı bir ara belleğe (O(1)) sıraya girer; bir arka plan zamanlayıcısı `POST {endpoint}/v1/traces` aracılığıyla eşzamansız olarak temizlenir. Aşırı yük altında en eski olaylar bırakılır (`dropped` sayacı) — hiçbir zaman veri düzlemine geri baskı yapmaz.
+- **Yapılandırılmadığı sürece devre dışıdır.** `OMNIROUTE_OTEL_ENDPOINT` (veya `OTEL_EXPORTER_OTLP_ENDPOINT`) ayarlanmalıdır; aksi halde havuz kaydedilmez ve sıfır OTel kodu çalıştırılır.
 
 ## 5. Açıklanabilirlik
 

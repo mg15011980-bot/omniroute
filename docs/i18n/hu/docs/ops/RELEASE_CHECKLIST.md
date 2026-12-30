@@ -161,7 +161,7 @@ Törőmódosítások: a hatókör után adjon hozzá `BREAKING CHANGE:` lábléc
 
 ### Dokumentáció
 
-- [ ] `npm run check:docs-sync` megfelel (automatikus futás előzetes véglegesítéssel)
+- [ ] `npm run check:docs-sync` igazolványok (automatikus futás előzetes véglegesítéssel)
 - [ ] `npm run check:docs-all` passzol. Tanácsadó `check:deprecated-versions` -je megjelöli a kifejezetten OmniRoute (3.6.x és korábbi) tulajdonított verziókat, és figyelmen kívül hagyja a dátumokat.
 - [ ] `npm run check:env-doc-sync` kilép 0 — kód ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env szerződés sértetlen
 - [ ] `npm run check:doc-links` kilép 0 — nincs törött belső leárazási hivatkozás a szerkezetátalakítás után
@@ -251,6 +251,7 @@ NOT futtassa `npm run build` majd egy külön `npm run build:cli` — telepíté
   - Megnyitja GitHub kiadást változásnapló törzsével
   - Rögzíti Electron telepítőket (ha beépítették)
 - [ ] Vagy manuálisan:
+
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
@@ -287,10 +288,10 @@ A készségek telepítése a könnyű rsync flow használatával — no `npm pac
 A Radar bejelentését szándékosan követték el `active: false`. Az aktiválás egy külön változás, miután minden alábbi tétel igazolt:
 
 - [ ] Az összes egymásra helyezett Radar PRs össze van vonva, és a kioldócsúcs CI zöld színű
-- [ ] Telepítse és ellenőrizze, hogy a radarképernyők alapértelmezés szerint láthatók-e, és a hírcsatorna szinkronizálása tétlen marad a feliratkozásig
-- [ ] Füstölje el `GET /planos`, `/termos`, `/privacidade` és `/reembolso` elnevezést a Radar gazdagépen
+- [ ] Telepítse és ellenőrizze, hogy a radarképernyők alapértelmezés szerint láthatók-e, és a hírcsatorna szinkronizálása tétlen marad a regisztrációig
+- [ ] Füstöljön `GET /planos`, `/termos`, `/privacidade` és `/reembolso` a nevezett Radar gazdagépen
 - [ ] Lemezkezelő identity/contact/address és tulajdonos által jóváhagyott jogi felülvizsgálat a magánszolgáltatásban
-- [ ] A Stripe Checkout gyakorlat és az aláírt webhook csak teszt módban használható
+- [ ] A Stripe Checkout gyakorlatot és az aláírt webhookot csak teszt módban végezze
 - [ ] Gyakoroljon egy titkosított tranzakciós e-mail kézbesítést a jóváhagyott sender/domain val
 - [ ] Bizonyítsa be a biztonsági mentés visszaállítását és egy felügyelt, költségvetéssel korlátozott kutatási futtatást
 - [ ] Az adományozási bizonyítékok elfogadása előtt hagyja jóvá a BRL/PIX felülvizsgálati szabályzatát
@@ -335,34 +336,25 @@ A beágyazott szolgáltatásokat érintő módosításokat tartalmazó kiadások
 - [ ] A `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` `403 LOCAL_ONLY` választ ad vissza
 - [ ] Az `/api/services/*` hibaválaszai nem tartalmaznak `err.stack` értéket vagy abszolút fájlelérési utakat
 
-## v3.8.0+ ellenőrzések
+## v3.8.0 + ellenőrzi
 
-Bármely v3.8.x kiadás közzététele előtt ellenőrizze ezeket a további elemeket:
+Mielőtt bármilyen v3.8.x kiadást elküldene, ellenőrizze az alábbi további elemeket:
 
-- [ ] Az `omniroute --tray` elindul macOS rendszeren (a systray2 telepítve van a `~/.omniroute/runtime/` könyvtárba)
-- [ ] Az `omniroute --tray` elindul Linux rendszeren (DISPLAY szükséges; kulturált hibaüzenet jelenik meg, ha nincs beállítva)
-- [ ] Az `omniroute --tray` elindul Windows rendszeren (PowerShell NotifyIcon, további binárisok nélkül)
-- [ ] Az `omniroute config tray enable` létrehozza az automatikus indítási bejegyzést; a letiltás eltávolítja azt
-- [ ] Az `npm install -g omniroute@<this-version>` végzetes kilépés nélkül futtatja a telepítés utáni lépést
-- [ ] A frissítési folyamat megőrzi az opcionális függőségeket: az `omniroute update --apply` és az automatikus frissítő
-      az `npm install -g … --include=optional` parancsot futtatja, így az `optionalDependencies` (better-sqlite3,
-      keytar, tls-client és az llmlingua SLM-verem: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) megmarad a frissítés után. Az ultra `modelPath` SLM-szinthez szükség van továbbá a
-      tinybert modellre, amely az első használatkor automatikusan letöltődik a `${DATA_DIR}/models/llmlingua` könyvtárba. A telepítés utáni lépés
-      (`scripts/build/colocateOptionals.mjs`) ezután az SLM opcionális függőségi láncát a
-      `dist/node_modules` könyvtárba helyezi, hogy a feldolgozó EGYETLEN `@huggingface/transformers` ^4.2.0
-      példányt oldjon fel — az önálló nyomkövetési csomag csak a transformers csomagot tartalmazza, a dinamikusan importált
-      opcionális függőségeket nem, ezért enélkül a feldolgozó a gyökér transformers példányával töltené be a llmlingua-2 csomagot,
-      az SLM-szint pedig észrevétlenül tartalék működésre váltana.
-- [ ] Az `omniroute status` `.env` nélkül is működik (CLI-token útvonala, csak loopback)
-- [ ] A `curl http://localhost:20128/api/shutdown` 401-es választ ad vissza (mindig védett útvonal)
-- [ ] A `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 401-es választ ad vissza (loopback-védelem)
-- [ ] Az SQLite-futtatókörnyezet az első futtatáskor `bundled` értékre oldódik fel (a mellékelt bináris érvényes az adott platformon)
-- [ ] Az SQLite-futtatókörnyezet `runtime` értékre vált vissza, amikor a `node_modules/better-sqlite3` törölve van
-- [ ] Az intelligens MCP-szűrő tömöríti a valódi `playwright-mcp browser_snapshot` kimenetet (≥50%-os csökkentés)
-- [ ] Mind a 10 `skills/omniroute*/SKILL.md` fájl nyilvánosan elérhető nyers GitHub URL-en keresztül
-- [ ] Az első beállításkor a bevezető varázsló megjeleníti a „Hogyan működik” szintbemutató lépést
-- [ ] A kezdőoldali irányítópult szintlefedettségi vezérlője megjeleníti a konfigurált/aktív darabszámokat
+- [ ] `omniroute --tray` elindul a macOS (a systray2 telepítve a `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` elindul Linux ( DISPLAY szükséges; kecses hiba, ha nincs beállítva)
+- [ ] `omniroute --tray` boots a Windows (PowerShell NotifyIcon, nincsenek extra binárisok)
+- [ ] `omniroute config tray enable` automatikus indítási bejegyzést hoz létre; letiltása eltávolítja
+- [ ] `npm install -g omniroute@<this-version>` a telepítés után fut végzetes kilépés nélkül
+- [ ] A frissítési útvonal megtartja az opcionális dep-eket: `omniroute update --apply` és az automatikus frissítő `npm install -g … --include=optional` futtatja, így `optionalDependencies` (better-sqlite3, keytar és az llmlingua SLM verem: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) túléli a frissítést. Az ultra `modelPath` SLM szinthez is szüksége van a tinybert modellre, amely első használatkor automatikusan letöltődik `${DATA_DIR}/models/llmlingua`. A telepítés utáni (`scripts/build/colocateOptionals.mjs`) ezután a SLM opcionális bezárását `dist/node_modules` -be helyezi, így a dolgozó felold egy SINGLE `@huggingface/transformers` ^4.3.2 — példányt, az önálló nyomkövetés csak a transzformátorokat köti össze, nem a dinamikusan importált opcionálisakat, így enélkül a dolgozó llmlingua-2 és a tier SLM transzformátorokat a gyökérrel szemben töltené be.
+- [ ] `omniroute status` `.env` nélkül működik (CLI token elérési útja, csak visszacsatolás)
+- [ ] `curl http://localhost:20128/api/shutdown` 401-et ad vissza (mindig védett útvonal)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 401-et ad vissza (hurokvédő)
+- [ ] SQLite futtatókörnyezet az első futtatáskor `bundled` oldódik fel (platformra érvényes bináris csomag)
+- [ ] SQLite futásideje `node_modules/better-sqlite3` törlésekor visszaesik `runtime`
+- [ ] Az intelligens MCP szűrő tömöríti a valódi `playwright-mcp browser_snapshot` kimenetet (≥ 50%-os csökkenés)
+- [ ] Mind a 10 `skills/omniroute*/SKILL.md` -fájl nyilvánosan letölthető a nyers GitHub URL keresztül
+- [ ] A Bevezető varázsló megmutatja a „How It Works” szintű körutazás lépését a friss beállításnál
+- [ ] Az otthoni irányítópult szintű lefedettség widget configured/active -számokat mutatja
 
 ---
 

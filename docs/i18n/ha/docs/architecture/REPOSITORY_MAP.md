@@ -66,7 +66,7 @@ Duk fayilolin da aka bibiya a tushen ma'ajiya (`git ls-files | grep -v /`), an h
 | `LICENSE`                | lasisin MIT                                                                       |
 | `THIRD_PARTY_NOTICES.md` | Sanarwa don haɗa lambar ɓangare na uku (misali wreq-js ɗaurin)                    |
 | `CONTRIBUTING.md`        | Jagorar mai ba da gudummawa: saitin, ayyuka na al'ada, matrix gwajin, kwararar PR |
-| `SECURITY.md`            | Manufar rahoton rashin lahani                                                     |
+| `SECURITY.md`            | Manufar ba da rahoton rauni                                                       |
 | `CODE_OF_CONDUCT.md`     | Halayen halayen al'umma                                                           |
 | `llm.txt`                | Takaitacciyar aikin rubutu-tallafi don masu rarrafe LLM da mataimaka              |
 
@@ -75,7 +75,7 @@ Duk fayilolin da aka bibiya a tushen ma'ajiya (`git ls-files | grep -v /`), an h
 | Fayil       | Manufar                                                                                            |
 | ----------- | -------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Tushen gaskiya guda ɗaya ga kowane mataimaki AI : tarurruka, ƙofofi masu inganci, Dokoki masu wuya |
-| `CLAUDE.md` | Claude Code – takamaiman deltas; shigo da `AGENTS.md`                                              |
+| `CLAUDE.md` | Claude Code– takamaiman deltas; shigo da `AGENTS.md`                                               |
 | `GEMINI.md` | Gemini-takamaiman deltas; ya koma `AGENTS.md`                                                      |
 
 Jagororin jagororin kuma suna nan kusa da lambar da suka bayyana: `open-sse/services/AGENTS.md` da `src/lib/db/AGENTS.md`.
@@ -100,7 +100,7 @@ Jagororin jagororin kuma suna nan kusa da lambar da suka bayyana: `open-sse/serv
 | `tsconfig.typecheck-core.json`            | `npm run typecheck:core` yanka                                               |
 | `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (m `noImplicitAny`) yanki                |
 | `tsconfig.typecheck-api.json`             | Yanke abin duban hanyar API (`scripts/check/check-api-typecheck.mjs`)        |
-| `tsconfig.typecheck-dashboard.json`       | Yanke dashboard typecheck (`npm run check:dashboard-typecheck`)              |
+| `tsconfig.typecheck-dashboard.json`       | Yanki na'urar dashboard (`npm run check:dashboard-typecheck`)                |
 | `tsconfig.build.json`                     | Nau'in samarwa (`npm run typecheck:build`, `check:build-typecheck`)          |
 | `tsconfig.mitm.json`                      | tsarin ginin MITM wanda `scripts/build/buildMitm.mjs` ke amfani dashi        |
 | `next.config.mjs`                         | tsarin Next.js 16 (fitarwa na tsaye, laƙabi na bayanan martaba)              |
@@ -116,7 +116,7 @@ Jagororin jagororin kuma suna nan kusa da lambar da suka bayyana: `open-sse/serv
 | `eslint.complexity.config.mjs`            | Saitin tsaye tare da ainihin `complexity` + `max-lines-per-function` kawai (an yi amfani da gwaje-gwaje)  |
 | `prettier.config.mjs` / `.prettierignore` | dokokin Prettier da keɓewa                                                                                |
 | `.editorconfig`                           | Matsalolin edita (shiga cikin sarari 2)                                                                   |
-| `.markdownlint.json`                      | Shawarwari markdown lint (`npm run lint:md`)                                                              |
+| `.markdownlint.json`                      | Shawarwari markdown lint (`npm run lint:md`), fayilolin da ya tsallake cikin `.markdownlint-cli2.jsonc`   |
 | `.vale.ini`                               | Nasiha prose lint (`npm run lint:prose`), ƙamus a cikin `.vale/`                                          |
 
 ### Gwaje-gwaje, kimantawa da ɗaukar hoto
@@ -141,7 +141,7 @@ Jagororin jagororin kuma suna nan kusa da lambar da suka bayyana: `open-sse/serv
 | `Dockerfile.bun`                  | Madadin hoto akan lokacin gudu na Bun (wanda `docker-publish.yml` ya gina)                                        |
 | `docker-compose.yml`              | Tsohuwar tsara tare da bayanan martaba (tushe, yanar gizo, cli, mai watsa shiri, ƙwaƙwalwar ajiya, cliproxyapi,…) |
 | `docker-compose.prod.yml`         | Misali na samarwa-hoton hoto akan tashar jiragen ruwa 20130                                                       |
-| `docker-compose.selfhost.yml`     | Mai masaukin baki ɗaya-umarni (biyu tare da `.env.selfhost.example`)                                              |
+| `docker-compose.selfhost.yml`     | Mai masaukin baki ɗaya-umarni (nau'i-nau'i tare da `.env.selfhost.example`)                                       |
 | `docker-compose.ollama-local.yml` | Docker OmniRoute magana da mai masaukin baki Ollama                                                               |
 | `.dockerignore`                   | Docker gina-yanayin keɓe                                                                                          |
 | `fly.toml`                        | Saitin app na Fly.io (tashar jiragen ruwa 20128, ƙarar `/data` )                                                  |
@@ -236,7 +236,7 @@ Kusan manyan manyan fayiloli 90 da kusan manyan manyan kayayyaki 90. Manyan kung
 | Database                     | `db/` — module modules, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                             | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
 | Amfani, ƙididdiga da ciyarwa | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | Masu bayarwa da samfuri      | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
-| OAuth and credentials        | `oauth/` (masu bayarwa/, ayyuka/, kayan aiki/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`            | `resolvePublicCred()` (doctar mai aiki, ba a yi aiki da jama'a ba)                                                                             |
+| OAuth and credentials        | `oauth/` (masu samarwa/, ayyuka/, kayan aiki/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`            | `resolvePublicCred()` (doctar mai aiki, ba a yi aiki da jama'a ba)                                                                             |
 | Tsaro da mulki               | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | Siffofin wakili              | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | Plugins da ayyuka            | `plugins/`, `services/` (masu shigar da sabis da mai kulawa)                                                        | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
@@ -265,7 +265,7 @@ Manyan kayayyaki masu daraja da ya kamata a sani:
 | Hanya                 | Manufar                                                                                                                        |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                   |
-| `db/migrations/`      | An ƙidaya, ƙauran `.sql` masu ƙarfi (fayilolin 281 a lokacin rubutawa; lambar masu gadin `check-migration-numbering.mjs` )     |
+| `db/migrations/`      | An ƙidaya, ƙauran `.sql` masu ƙarfi (fayiloli 281 a lokacin rubutawa; lambar masu gadin `check-migration-numbering.mjs` )      |
 | `db/migrationRunner/` | Mai gudun hijira                                                                                                               |
 | `db/adapters/`        | adaftar direban SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                       |
 | `db/repositories/`    | aiwatar da ma'ajiyar SQLite (combos, saitattun filin wasa, saiti na hanya)                                                     |
@@ -285,7 +285,7 @@ Manyan kayayyaki masu daraja da ya kamata a sani:
 | `shared/components/`                                           | Abubuwan haɗin dashboard da adaftar akan `packages/ui-kit` — duba [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                           |
 | `shared/constants/`                                            | Katalogin mai bayarwa (`providers.ts`), dabarun zagayawa, kayan aikin CLI, taswirar gunki, ƙin rubutun kai,…                                     |
 | `shared/validation/`                                           | Zod schemas da ingantattun mataimakan                                                                                                            |
-| `shared/utils/`                                                | Mai karya da'ira, API-key auth, demo timeouts, faffadan tutoci,…                                                                                 |
+| `shared/utils/`                                                | Mai watsewar da'ira, API-key auth, demo timeouts, faffadan tutoci,…                                                                              |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | Admission middleware, mataimakan hanyar sadarwa, sabis na abokin ciniki, ƙugiya React                                                            |
 
 ---
@@ -557,11 +557,12 @@ Cikakken matrix: `CONTRIBUTING.md` → "Gwajin Gudu" da [COVERAGE_PLAN.md](../op
 
 ## `deploy/` — Kubernetes
 
-| Hanya                                              | Manufar                                                                                                   |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Taswirar Helm (`Chart.yaml`, `values.yaml`, samfura don turawa, sabis, shiga, PVC, sirri, taswirar saiti) |
-| `deploy/kubernetes/base/`                          | Kustomize tushe (spacespace, turawa, sabis, PVC, configmap, `secret.example.yaml`)                        |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Takamaiman mai rufi (shigarwa, ajin ajiya, albarkatu, bincike)                                            |
+| Hanya                                              | Manufar                                                                                                            |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `deploy/helm/omniroute/`                           | Taswirar Helm (`Chart.yaml`, `values.yaml`, samfura don turawa, sabis, shiga, PVC, sirri, taswirar saiti)          |
+| `deploy/kubernetes/base/`                          | Kustomize tushe (Sayrin suna, turawa, sabis, PVC, tsara taswira, manufofin cibiyar sadarwa, `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Takamaiman mai rufi (ajiyar ajiya, albarkatun, bincike)                                                            |
+| `deploy/kubernetes/components/`                    | Ficewa shiga Ingress don ingress-nginx ko Traefik, kowanne tare da NetworkPolicy yana ba da izinin doka            |
 
 Duba [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

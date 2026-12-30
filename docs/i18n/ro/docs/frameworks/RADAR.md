@@ -289,6 +289,8 @@ Odată ce începe aplicarea, actualizările live ale catalogului, promoțiile, o
 2. Introduceți codul afișat la [github.com/login/device](https://github.com/login/device) și autorizați dispozitivul. Fluxul dispozitivului GitHub nu solicită niciun scop OAuth.
 3. OmniRoute trimite jetonul la serverul de feed Radar. Radarul vă verifică steaua și returnează un permis semnat. Tabloul de bord reîncearcă sincronizarea când verificarea reușește și sincronizarea este activată. Dacă Radar nu poate găsi steaua, marcați cu stea depozitul și selectați** Verificați din nou** sau utilizați `--recheck` pentru a reutiliza jetonul stocat.
 
+Când ultimul `GET /health` a raportat `mode` ca `off`, nu este necesară nicio stea. `omniroute radar star` și `--recheck` spun așa și ies cu codul 0, fără autentificare GitHub sau o solicitare către Radar.
+
 OmniRoute apelează `POST https://github.com/login/device/code` pentru a solicita codul și `POST https://github.com/login/oauth/access_token` pentru a interoga pentru token. Radar se ocupă de verificarea stea din depozit pe serverul său de feed. În timpul sincronizării, OmniRoute încearcă să reînnoiască un permis aproape de expirare sau după ce feedul raportează că a expirat.
 
 ### Depozitare și îndepărtare
@@ -318,6 +320,8 @@ Aceste rute necesită autentificare și un semnalizator `RADAR_ENABLED` activat.
 | `POST`   | `/api/radar/star/poll`    | Sondați pentru autorizare și verificați steaua.                      |
 | `POST`   | `/api/radar/star/recheck` | Verificați steaua folosind simbolul salvat.                          |
 | `DELETE` | `/api/radar/star`         | Ștergeți autorizația salvată.                                        |
+
+`start` și `recheck` răspund `409` cu codul `star_not_required` când ultimul `mode` raportat este `off`.
 
 ---
 

@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Compose Settings
 
-Prod compose (`docker-compose.prod.yml`) använder `redis:8.8.5-alpine`. Tillägga:
+Prod compose (`docker-compose.prod.yml`) använder `redis:8.8.6-alpine`. Tillägga:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -131,7 +131,7 @@ redis:
     start_period: 5s
 ```
 
-### 4. Flerinstans-/skalningsöverväganden
+### 4. Överväganden för flera instanser/skalning
 
 **Single Redis för alla repliker** — hastighetsbegränsaren Lua-skriptet beror på ett enda auktoritativt nyckelutrymme. Flera Redis instanser bakom repliker skulle förlora atomicitet och fördubbla budgeten. Använd en enda Redis (eller Redis Sentinel-kluster med failover) för alla programrepliker.
 
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite reserv                            |
 | `src/lib/quota/redisQuotaStore.ts` | Separat Redis klient för valfri kvotbutik                   |
 | `src/lib/quota/storeFactory.ts`    | Växlar mellan `sqlite` och `redis` kvotdrivrutiner          |
-| `docker-compose.prod.yml`          | Prod Redis container (bild `redis:8.8.5-alpine`)            |
+| `docker-compose.prod.yml`          | Prod Redis container (bild `redis:8.8.6-alpine`)            |
 | `.env.example`                     | Redis env vars dokumentation                                |
 | `src/app/api/local/redis/`         | API rutter för dev container orkestrering                   |
 | `bin/cli/commands/redis.mjs`       | CLI -kommandon för dev container orkestrering               |

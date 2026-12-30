@@ -42,7 +42,7 @@ Utvecklar den befintliga `SearchForm` + `ResultsPanel` + `RerankPanel` till en f
 
 - Fråga → resultat (titel, URL, utdrag, relevanspoäng).
 - Leverantörsmetadata i konfigurationsfönstret (kostnad, kvot, status).
-- Rangordna om sektionen: välj en omrankningsmodell, ordna om resultat, visa `positionDelta`.
+- Rangordna om sektionen: välj en omrankningsmodell, ordna om resultaten, visa `positionDelta`.
 - Tomt tillstånd med CTA när inga sökleverantörer är konfigurerade.
 - Sökhistorik via `SearchHistory.tsx`.
 - Anropar `POST /v1/search` (befintlig slutpunkt, inga ändringar).
@@ -51,11 +51,11 @@ Utvecklar den befintliga `SearchForm` + `ResultsPanel` + `RerankPanel` till en f
 
 Ny flik för att extrahera innehåll från en URL via `POST /v1/web/fetch` (skapad i plan 05):
 
-- Inmatning: URL + helsida växla + -formatväljare (markdown / text / HTML).
+- Inmatning: URL + helsides växla + -formatväljare (markdown / text / HTML).
 - Skicka → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` renderar markdown förhandsvisning + raw växla.
 - Cap: if response body >** 256 KB** , UI visar `(truncated, view raw)` och öppnar rå i en Monaco-modal (D21).
-- Metadatapanel: leverantör (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latens, kostnad, svarsstorlek, antal länkar.
+- Metadatapanel: leverantör (en av `WEB_FETCH_PROVIDERS` i `open-sse/config/webFetchProviders.ts`), latens, kostnad, svarsstorlek, antal länkar.
 - Använder `useScrapeFetch.ts` krok.
 
 ### Jämför Tab
@@ -118,7 +118,7 @@ Varje framgångsrik icke-tom uppströmsbegäran kostar** 0,00075 USD** , oberoen
 
 `ProviderCatalog.tsx` exponerar hela leverantörslistan från `GET /api/search/providers` (utökad i F4 för att inkludera hämtningsleverantörer):
 
-| `kind` | `"search"` (24 leverantörer) eller `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallell-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` i `open-sse/config/searchRegistry.ts`) eller `"fetch"` (`WEB_FETCH_PROVIDERS` i `open-sse/config/webFetchProviders.ts`) |
 
 Status är** härleds på begäran** genom att kontrollera om autentiseringsuppgifter finns och om alla nycklar för närvarande är i nedkylning.
 
@@ -142,7 +142,7 @@ Endast en backend-ändring behövdes för den här funktionen:
 
 `src/app/api/search/providers/route.ts` utökades till:
 
-- Inkludera alla hämtningsleverantörer (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) i arrayen.
+- Inkludera alla hämtningsleverantörer (`WEB_FETCH_PROVIDERS` i `open-sse/config/webFetchProviders.ts`) i arrayen.
 - Lägg till `kind: "search" | "fetch"` till varje objekt.
 - Lägg till `status: "configured" | "missing" | "rate_limited"` härledd från levande legitimationsstatus.
 - Behåll bakåtkompatibiliteten — befintliga fält (`id`, `name`, etc.) oförändrad.

@@ -25,7 +25,7 @@ De två profilerna här är **alternativ för horisontell skalning av driftsätt
 
 ### `memory` — Qdrant vektorminne sidovagn
 
-**När du ska vända på:**
+**När ska man slå på:**
 
 - > 1M inbäddningar per distribution (sqlite-vec börjar sakta ner i skala).
 - Multi-replikdistribution som behöver delat vektortillstånd över `omniroute-1/2/3`.
@@ -35,7 +35,7 @@ De två profilerna här är **alternativ för horisontell skalning av driftsätt
 
 | Service  | Bild                    | Hamnar      | Anteckningar                                        |
 | -------- | ----------------------- | ----------- | --------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW index; ihållande volym `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW index; ihållande volym `omniroute-qdrant-data` |
 
 **Aktivering:** vänd `qdrantEnabled = true` i Inställningar UI** eller** ställ in `QDRANT_HOST=qdrant` env. Se [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) för prioritetsreglerna (inställningstabell → env var → default).
 
@@ -43,7 +43,7 @@ De två profilerna här är **alternativ för horisontell skalning av driftsätt
 
 ### `bifrost` — Bifrost Tier-1 Router sidovagn
 
-**När du ska vända på:**
+**När ska man slå på:**
 
 - Du kör ≥ 3 `omniroute` repliker och vill ha leverantörsrotation centraliserad i en enda Go-process.
 - Du vill ha en enda audit/logging yta för förfrågningar från uppströmsleverantörer över alla repliker.
@@ -55,7 +55,7 @@ De två profilerna här är **alternativ för horisontell skalning av driftsätt
 | --------- | --------------------------------- | ------ | ------------------------------------------------------------------------- |
 | `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-baserad Tier-1 router; ihållande loggar volym `omniroute_bifrost_logs` |
 
-**Aktivering:** ställ `BIFROST_BASE_URL=http://bifrost:8080` i `.env.example`. Den befintliga sidovagnens proxyrutt vid [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (läggs till i PR #4381) kommer att hämta detta automatiskt.
+**Aktivering:** ställ in `BIFROST_BASE_URL=http://bifrost:8080` i `.env.example`. Den befintliga sidovagnens proxyrutt vid [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (läggs till i PR #4381) kommer att hämta detta automatiskt.
 
 **Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (se `.env.example` raderna 1685-1695).
 

@@ -40,8 +40,8 @@ Studio med tre faner, der samler websøgning, webscraping og sideordnet sammenli
 
 Udvikler den eksisterende `SearchForm` + `ResultsPanel` + `RerankPanel` til en fane:
 
-- Forespørg → resultater (titel, URL, uddrag, relevansscore).
-- Udbydermetadata i konfigurationsruden (pris, kvote, status).
+- Forespørg på → resultater (titel, URL, uddrag, relevansscore).
+- Udbydermetadata i Konfigurationsruden (omkostninger, kvote, status).
 - Genranger sektion: vælg en omrangeringsmodel, omarranger resultater, vis `positionDelta`.
 - Tom tilstand med CTA når ingen søgeudbydere er konfigureret.
 - Søgehistorik via `SearchHistory.tsx`.
@@ -55,7 +55,7 @@ Ny fane til at udtrække indhold fra en URL via `POST /v1/web/fetch` (oprettet i
 - Send → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` gengiver markdown preview + raw skifte.
 - Cap: if respons body >** 256 KB** , UI viser `(truncated, view raw)` og åbner rå i en Monaco-modal (D21).
-- Metadatapanel: udbyder (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), ventetid, pris, svarstørrelse, antal links.
+- Metadatapanel: udbyder (en af `WEB_FETCH_PROVIDERS` i `open-sse/config/webFetchProviders.ts`), latency, pris, svarstørrelse, linksantal.
 - Bruger `useScrapeFetch.ts` krog.
 
 ### Sammenlign Tab
@@ -63,7 +63,7 @@ Ny fane til at udtrække indhold fra en URL via `POST /v1/web/fetch` (oprettet i
 Kører den samme query/URL over op til** 4 udbydere parallelt** (D22):
 
 - Side-by-side kolonner pr. udbyder.
-- Metrics: latenstid, omkostninger, resultatantal, svarstørrelse.
+- Metrics: latenstid, pris, resultatantal, svarstørrelse.
 - URL -overlapsberegning for søgning (antal delte URLs vs. startresultat).
 - Kalder `POST /v1/search` (søgning) eller `POST /v1/web/fetch` (scrape) pr. udbyder.
 
@@ -104,7 +104,7 @@ Kører den samme query/URL over op til** 4 udbydere parallelt** (D22):
 
 ### DeepSeek Søg og hent
 
-De**DeepSeek Søg** kort hører under** Søgeudbydere** på `/dashboard/providers`, med både søge- og hentefunktioner. Den bruger de selvstændige DeepSeek -værktøjer APIs, uafhængigt af DeepSeek chatmodellen. Tilføj en DeepSeek API nøgle til `deepseek-search`, eller lad søge- og henteruterne genbruge en aktiv `deepseek` chatforbindelse. API-nøgleforbindelsesbegrænsninger gælder stadig for denne reserve.
+De**DeepSeek Søg** kort hører under** Søgeudbydere** på `/dashboard/providers`, med både søge- og hente-funktioner. Den bruger de selvstændige DeepSeek -værktøjer APIs, uafhængigt af DeepSeek chatmodellen. Tilføj en DeepSeek API nøgle til `deepseek-search`, eller lad søge- og henteruterne genbruge en aktiv `deepseek` chatforbindelse. API-nøgleforbindelsesbegrænsninger gælder stadig for denne reserve.
 
 `POST /v1/search` bruger kun DeepSeek Search, når anmodningen navngiver den. En anmodning uden `provider` bliver ved med at vælge blandt de andre søgeudbydere, selv når en DeepSeek forbindelse er aktiv.
 
@@ -118,9 +118,9 @@ Hver vellykket ikke-tom upstream-anmodning koster** 0,00075 USD** , uafhængig a
 
 `ProviderCatalog.tsx` afslører den fulde udbyderliste fra `GET /api/search/providers` (udvidet i F4 til at omfatte henteudbydere):
 
-| `kind` | `"search"` (24 udbydere) eller `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` i `open-sse/config/searchRegistry.ts`) eller `"fetch"` (`WEB_FETCH_PROVIDERS` i `open-sse/config/webFetchProviders.ts`) |
 
-Status er** udledt på anmodningstidspunktet** ved at kontrollere, om der findes legitimationsoplysninger, og om alle nøgler i øjeblikket er i nedkøling.
+Status er** udledt på anmodningstidspunktet** ved at kontrollere, om legitimationsoplysninger findes, og om alle nøgler i øjeblikket er i nedkøling.
 
 `codex-search` (Codex websøgning) har ingen egen nøgle: den genbruger en tilsluttet Codex (ChatGPT) konto, så hver søgning bruger ChatGPT abonnementskvote og tager omkring 10-40 s. Den kører, når en anmodning navngiver den; automatisk valg kræver `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` -funktionsflaget (deaktiveret som standard).
 
@@ -142,7 +142,7 @@ Kun én backend-ændring var nødvendig for denne funktion:
 
 `src/app/api/search/providers/route.ts` blev udvidet til:
 
-- Inkluder hver henteudbyder (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) i arrayet.
+- Inkluder hver henteudbyder (`WEB_FETCH_PROVIDERS` i `open-sse/config/webFetchProviders.ts`) i arrayet.
 - Tilføj `kind: "search" | "fetch"` til hvert element.
 - Tilføj `status: "configured" | "missing" | "rate_limited"` afledt af live legitimationsstatus.
 - Oprethold bagudkompatibilitet — eksisterende felter (`id`, `name`, etc.) uændret.

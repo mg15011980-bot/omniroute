@@ -76,7 +76,7 @@ Higit pa sa Caveman, RTK, at LLMLingua-2, nagpapadala ang registry ng ilang espe
 | session-dedup  | `session-dedup`  | Cross-turn deduplication na naka-address sa content (TokenMizer-inspired): tinatanggal ang text na nakita na sa mga naunang pagliko ng parehong session.                                                                                                                   |
 | read-lifecycle | `read-lifecycle` | Mag-opt-in, naka-off ang default. Kino-collapse ang isang Read tool-resulta sa isang maikling stub sa sandaling ang isang mahigpit na mamaya Read/Write pindutin ang parehong landas. Lossy at semantic: nagre-rewrite ito ng mensahe sa mas naunang turn na naipadala na. |
 
-**pagtuturo ng CCR retrieve-protocol (#8033):** sa unang pagkakataon na pinapalitan ng CCR ≥ 1 block sa isang kahilingan, ang makina ay naghahanda ng isang solong, idempotent `system` na mensahe (nangunguna sa `[CCR protocol]` sentinel) na nagtuturo sa tumatawag ng marker → tool contract: kung ano ang ibig sabihin ng `[CCR retrieve hash=<24hex> chars=N]` marker, na ang hash ay dapat kopyahin sa verbatim (lahat ng 24 hex na character — ay malamang na hindi nakopya ng "harang") Ang ibig sabihin `[dedup:ref sha=...]` marker ay "tumingin sa kasaysayan", hindi "tawagan ang tool". Ang tala ay tinuturok** kapag napatunayan lamang ng ina-advertise na `tools[]` ng tumatawag na maaabot talaga nito `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — isang simpleng OpenAI-compatible na tumatawag na walang tool na iyon ay hindi kailanman nakakatanggap ng tagubilin na tumawag sa isang bagay na hindi nito maabot. Ang Idempotency ay ipinapatupad sa pamamagitan ng pag-scan sa history ng mensahe para sa sentinel bago mag-inject, kaya ang mga kahilingang multi-turn (na nagre-replay ng mga naunang mensahe) ay hindi nagsasalansan ng tala nang isang beses bawat pagliko.
+**pagtuturo ng CCR retrieve-protocol (#8033):** kapag ang compression ay nag-iiwan ng marker sa isang kahilingan, sa isang mensahe o sa loob ng isang Claude `tool_result`, ang pipeline ay nagdaragdag ng isang solong, idempotent system note (nangunguna sa `[CCR protocol]` sentinel). Nakukuha ito ng Claude Messages body sa dulo ng top-level `system` na field; ang ibang mga katawan ay nakakakuha ng isang nangungunang `system` na mensahe. Ang unang marker sa isang pag-uusap samakatuwid ay nagbabago sa simula ng prompt at nagkakahalaga ng isang prompt-cache miss. Itinuturo ng tala sa tumatawag ang marker → tool contract: kung ano ang ibig sabihin ng `[CCR retrieve hash=<24hex> chars=N]` marker, na ang hash ay dapat kopyahin sa verbatim (lahat ng 24 na hex na character — maling nakopya na mga hash ay ang malamang na sanhi ng "block not found" miss), at ang `[dedup:ref sha=...]` marker ay nangangahulugang "tumingin sa kasaysayan", hindi "tawagan ang tool". Ang tala ay tinuturok** kapag napatunayan lamang ng ina-advertise na `tools[]` ng tumatawag na maaari talaga itong maabot `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — isang simpleng OpenAI-compatible na tumatawag na walang tool na iyon ay hindi kailanman nakakatanggap ng tagubilin na tumawag sa isang bagay na hindi nito maabot. Ang Idempotency ay ipinapatupad sa pamamagitan ng pag-scan sa history ng mensahe para sa sentinel bago mag-inject, kaya ang mga kahilingang multi-turn (na nagre-replay ng mga naunang mensahe) ay hindi nagsasalansan ng tala nang isang beses bawat pagliko.
 
 ### Kaugnayan
 
@@ -133,20 +133,23 @@ Ang default na modelo ay**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank
 
 ### Mga opsyonal na dependency at on-demand na pag-install
 
-Ang prunable LLMLingua runtime peer stack ay** opsyonal** . Dalawang pakete ang idineklara bilang `optionalDependencies` sa `package.json` at pinananatili** panlabas** sa pamamagitan ng pagbuo ng produksyon ( hindi ibinu-bundle ng `scripts/build/prepublish.ts` ang mga ito):
+Ang LLMLingua runtime stack ay** opsyonal** . Tatlong pakete ay idineklara bilang `optionalDependencies` sa `package.json` at pinananatili** panlabas** sa pamamagitan ng pagbuo ng produksiyon ( hindi ibinu-bundle ng `scripts/build/prepublish.ts` ang mga ito):
 
-| Package              | Bersyon (pin) | Mga Tala                                                |
-| -------------------- | ------------- | ------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Entry package; ipinapahayag ang iba bilang mga kapantay |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                               |
+| Package                     | Bersyon   | Mga Tala                                                |
+| --------------------------- | --------- | ------------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Entry package; ipinapahayag ang iba bilang mga kapantay |
+| `@huggingface/transformers` | `^4.3.2`  | Naglo-load at nagpapatakbo ng ONNX model                |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                               |
 
-`@huggingface/transformers` ay naka-pin sa `^4.2.0` (ibinahagi sa lokal na landas ng mga pag-embed at na-trace din sa standalone na bundle); `@atjsh/llmlingua-2@2.0.5` ay nakikipag-peer dito gamit ang `"^3.5.2 || ^4.0.0"`, kaya parehong Transformers.js v3 at v4 ay sinusuportahan. Mula noong 2.0.4, hindi na nangangailangan ang `@atjsh/llmlingua-2` `@tensorflow/tfjs`, na nag-alis ng pinakamalaking nag-iisang contributor (TensorFlow.js) mula sa SLM stack. Tanging ang dalawang pakete sa itaas ay prunable SLM peer. Awtomatikong ini-install ng karaniwang `npm install` (dev) ang opsyonal na stack maliban kung ang mga opsyonal na dependencies ay tinanggal.
+`@huggingface/transformers` ay ibinabahagi sa lokal na landas ng mga pag-embed at natunton din sa standalone na bundle. sinasabayan ito ng `@atjsh/llmlingua-2@3.0.0` gamit ang `^4.2.0`, kaya hindi na nito sinusuportahan Transformers.js v3. Mula noong 2.0.4, hindi na nangangailangan ang `@atjsh/llmlingua-2` `@tensorflow/tfjs`, na nag-alis ng pinakamalaking nag-iisang contributor (TensorFlow.js) mula sa SLM stack. Awtomatikong ini-install ng karaniwang `npm install` (dev) ang opsyonal na stack maliban kung aalisin ang mga opsyonal na dependency.
 
-**Bakit on-demand:** ang npm-published package, ang standalone na bundle, at ang Docker image ship** walang** itong mga deps para manatiling slim. Kapag wala sila, ang gate ng dependency ng manggagawa (isang `@atjsh/llmlingua-2` solve probe sa `worker.ts`) ay nabigo at ang makina** mabibigo-nagbubukas ng tahimik** Ang pagpili ng — LLMLingua ay nagiging isang no-op (ang teksto ay ibinalik nang hindi nabago, walang error na naka-log). Upang i-activate ito sa isang pruned environment, i-install ang opsyonal na stack:
+**Saan sila nanggaling:** kasama sa nai-publish na Docker na larawan ang mga paketeng ito. Hindi dinadala ng npm package ang mga ito sa loob: ini-install ng npm ang mga ito sa tabi ng OmniRoute, maliban kung ang mga opsyonal na dependency ay tinanggal. Ang isang standalone build ay kinokopya ang mga ito mula sa root `node_modules` kapag sila ay naka-install doon.
+
+Kapag wala sila, nabigo ang gate ng dependency ng manggagawa (isang `@atjsh/llmlingua-2` solve probe sa `worker.ts`) at ang makina** mabibigo-nagbubukas ng tahimik** Ang pagpili ng — LLMLingua ay nagiging isang no-op (ang teksto ay ibinalik nang hindi nabago, walang error na naka-log). Upang i-activate ito sa isang pruned environment, i-install ang opsyonal na stack:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Ang `@tensorflow/tfjs` removal (2.0.4 +) ay nag-aalis ng dating nangingibabaw ~ 800 MB contributor — ang natitirang footprint ay ang transformers.js + onnxruntime-node runtime, kasama ang TinyBERT model (~ 57 MB) na na-download sa unang paggamit (hindi sa pamamagitan ng npm).
@@ -155,11 +158,11 @@ Bawat kapaligiran:
 
 - **Dev / `npm install`** Awtomatikong naka-install — maliban kung naipasa mo `--omit=optional` (o `--no-optional`). Walang kinakailangang aksyon.
 - **Global npm (`npm i -g omniroute`) / standalone** — patakbuhin ang install command sa itaas sa loob ng naka-install na direktoryo ng package, o muling i-install nang hindi inaalis ang mga opsyonal na deps.
-- **Docker** — idagdag ang utos sa pag-install sa isang hinangong layer ng imahe; ang nai-publish na imahe ships slim sa pamamagitan ng disenyo.
+- **Docker** — ang nai-publish na imahe ay kasama ang mga pakete, kaya walang mai-install. Dina-download pa rin ang modelo mula sa HuggingFace Hub sa unang paggamit, maliban kung `modelPath` ay tumuturo sa isang lokal na kopya.
 - **VPS (PM2)** — i-install sa `node_modules` ng app, pagkatapos ay i-restart ang proseso upang muling suriin ng manggagawa ang gate.
 - **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Sinusuri ng command ang mga native na dependencies, bubuo ng Next.js, pagkatapos ay nagpapatakbo ng `scripts/build/colocate-standalone.mjs` pagkatapos magtagumpay ang build. Bini-bundle ng colocation script ang manggagawa ng esbuild at kinokopya ang mga opsyonal na dependencies nito sa standalone tree dahil inaalis sila ng Next.js trace. Idempotent ang colocation, at nabigo ang makina kapag wala ang mga dependency nito.
 
-**I-verify na ito ay aktibo:** kapag pinili LLMLingua, talagang lumiliit ang tunay na prose (hihinto ang pagbukas ng makina), at ang unang kahilingan ay nagti-trigger ng pag-download ng modelo sa `${DATA_DIR}/models/llmlingua`. Ang gate ay sadyang probe lamang `@atjsh/llmlingua-2` — ang iba pang mga kapantay ay ESM-only at `require.resolve` throws sa kanila kahit na naroroon — kaya ang manggagawa pa rin mabibigo-bubuksan kung ang anumang mga kapantay ay tunay na nawawala sa `import()` oras.
+**I-verify na ito ay aktibo:** kapag pinili LLMLingua, talagang lumiliit ang tunay na prose (hihinto ang makina sa pagbukas ng pagkabigo), at ang unang kahilingan ay nagti-trigger ng pag-download ng modelo sa `${DATA_DIR}/models/llmlingua`. Ang gate ay sadyang probe lamang `@atjsh/llmlingua-2` — ang iba pang mga kapantay ay ESM-only at `require.resolve` throws sa kanila kahit na naroroon — kaya ang manggagawa pa rin mabibigo-bubuksan kung ang anumang mga kapantay ay tunay na nawawala sa `import()` oras.
 
 ## Mga Stacked Pipeline
 

@@ -77,7 +77,7 @@ Taobh amuigh de Caveman, RTK, agus LLMLingua-2, cuireann an chlárlann roinnt in
 | seisiún-dedup   | `session-dedup`  | Dídhúbailt tras-casaidh dírithe ar ábhar (TokenMizer-spreag): cuireann sé deireadh le téacs atá le feiceáil cheana féin i casadh níos luaithe den seisiún céanna.                                                                                              |
 | léamh-saolré    | `read-lifecycle` | Liostáil isteach, réamhshocrú as. Laghdaíonn uirlis Read-toradh go stub gearr uair amháin níos déanaí téann Read/Write i dteagmháil leis an gcosán céanna. Caillteanais agus shéimeantach: athscríobhann sé teachtaireacht a seoladh níos luaithe cheana féin. |
 
-**teagasc prótacal aisghabhála CCR (#8033):** an chéad uair a chuirtear CCR in ionad bloc ≥ 1 in iarratas, réamhdhéanann an t-inneall teachtaireacht `system` amháin, idempotent (ar a bhfuil an sentinel `[CCR protocol]` ) ag múineadh don ghlaoiteoir an marcóir conradh uirlis → : cad a chiallaíonn marcóir `[CCR retrieve hash=<24hex> chars=N]`, go gcaithfear an hash a chóipeáil focal ar fhocal (gach 24 carachtar heicsidheachúlach — nach bhfuarthas aon mhí-chóipeáil), agus gur dócha nach bhfuarthas "zjblock" mar chúis leis na mí- `[dedup:ref sha=...]`. ciallaíonn marcóir "féachaint siar ar an stair", ní "glaoch ar an uirlis". Tá an nóta instealladh** go dtí go gcruthóidh `tools[]` fógraithe an ghlaoiteora gur féidir leis `omniroute_ccr_retrieve` a bhaint amach i ndáiríre** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — ní fhaigheann glaoiteoir simplí OpenAI-comhoiriúnach gan an uirlis sin treoir chun glaoch ar rud éigin nach féidir leis a bhaint amach. Cuirtear an neamhláithreacht i bhfeidhm trí stair na dteachtaireachtaí a scanadh don fheighlí sula gcuirtear instealladh é, mar sin ní chruann iarratais iliompaithe (a athsheinntear teachtaireachtaí roimhe seo) an nóta uair amháin in aghaidh an tseala.
+**teagasc prótacal aisghabhála CCR (#8033):** nuair a fhágann comhbhrú marcóir in iarratas, i dteachtaireacht nó taobh istigh de Claude `tool_result`, cuireann an píblíne nóta córais aonair, díspeamach (ar a bhfuil an `[CCR protocol]` sentinel). Faigheann comhlacht Claude Messages é ag deireadh an réimse `system` barrleibhéil; faigheann comhlachtaí eile teachtaireacht tosaigh `system`. Mar sin athraíonn an chéad mharcóir i gcomhrá tús an leid agus cosnaíonn sé rud a chailleann pras-taisce amháin. Múineann an nóta don ghlaoiteoir conradh uirlis → marcóir: cad a chiallaíonn marcóir `[CCR retrieve hash=<24hex> chars=N]`, go gcaithfear an hash a chóipeáil focal ar fhocal (is dócha go bhfuil na hashes mí-chóipeála 24 heicstíle — mar chúis dóchúil "bloc gan aimsiú"), agus go gciallaíonn marcóir `[dedup:ref sha=...]` "féachaint ar ais sa stair", ní "glaoch ar an uirlis". Tá an nóta instealladh** go dtí go gcruthóidh `tools[]` fógraithe an ghlaoiteora gur féidir leis `omniroute_ccr_retrieve` a bhaint amach i ndáiríre** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — ní fhaigheann glaoiteoir simplí OpenAI-comhoiriúnach gan an uirlis sin treoir chun glaoch ar rud éigin nach féidir leis a bhaint amach. Cuirtear an neamhláithreacht i bhfeidhm trí stair na dteachtaireachtaí a scanadh don fheighlí sula gcuirtear instealladh é, mar sin ní chruann iarratais iliompaithe (a athsheinntear teachtaireachtaí roimhe seo) an nóta uair amháin in aghaidh an tseala.
 
 ### Ábharthacht
 
@@ -134,33 +134,36 @@ Is é an tsamhail réamhshocraithe**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-m
 
 ### Spleáchais roghnacha & suiteáil ar éileamh
 
-Is é an chairn piaraí ama rite prunable LLMLingua** roghnach** . Déantar dhá phacáiste a dhearbhú mar `optionalDependencies` i `package.json` agus a choinneáil** seachtrach** de réir na tógála táirgeachta (ní chuachta `scripts/build/prepublish.ts` iad):
+Is é an stack ama rite LLMLingua** roghnach** . Déantar trí phacáiste a dhearbhú mar `optionalDependencies` i `package.json` agus a choinneáil** seachtrach** de réir na tógála táirgeachta (ní chuachta `scripts/build/prepublish.ts` iad):
 
-| Pacáiste             | Leagan (bioráin) | Nótaí                                                      |
-| -------------------- | ---------------- | ---------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`          | Pacáiste iontrála; dearbhaíonn sé na cinn eile mar phiaraí |
-| `js-tiktoken`        | `^1.0.20`        | Tokenizer                                                  |
+| Pacáiste                    | Leagan    | Nótaí                                                      |
+| --------------------------- | --------- | ---------------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Pacáiste iontrála; dearbhaíonn sé na cinn eile mar phiaraí |
+| `@huggingface/transformers` | `^4.3.2`  | Lódálann agus ritheann an tsamhail ONNX                    |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                                  |
 
-tá `@huggingface/transformers` pinned ag `^4.2.0` (roinnte leis an cosán leabaithe áitiúil agus freisin rianaithe isteach sa bheart neamhspleách); piaraí `@atjsh/llmlingua-2@2.0.5` air le `"^3.5.2 || ^4.0.0"`, mar sin tacaítear le Transformers.js v3 agus v4 araon. Ó 2.0.4, ní éilíonn `@atjsh/llmlingua-2` `@tensorflow/tfjs` a thuilleadh, rud a bhain an ranníocóir aonair is mó (TensorFlow.js) as an gcruach SLM. Níl ach an dá phacáiste thuas ina bpiaraí SLM prunable. Déanann `npm install` caighdeánach (dev) an stack roghnach a shuiteáil go huathoibríoch mura bhfágtar spleáchais roghnacha ar lár.
+Roinntear `@huggingface/transformers` leis an gcosán leabaithe áitiúil agus rianaítear é isteach sa bheart aonair freisin. piaraí `@atjsh/llmlingua-2@3.0.0` air le `^4.2.0`, mar sin ní thacaíonn sé le Transformers.js v3 a thuilleadh. Ó 2.0.4, ní éilíonn `@atjsh/llmlingua-2` `@tensorflow/tfjs` a thuilleadh, rud a bhain an ranníocóir aonair is mó (TensorFlow.js) as an gcruach SLM. Insealbhaíonn caighdeán `npm install` (dev) an chairn roghnach go huathoibríoch mura bhfágtar spleáchais roghnacha ar lár.
 
-**Cén fáth ar éileamh:** an pacáiste foilsithe npm, an beart neamhspleách, agus an long íomhá Docker** sin** na deps chun fanacht caol. Nuair a bhíonn siad as láthair, teipeann ar gheata spleáchais an oibrí ( taiscéalaí réitigh `@atjsh/llmlingua-2` i `worker.ts`) agus an t-inneall** fail-osclaíonn go ciúin** — roghnú LLMLingua thiocfaidh chun bheith ina aon-op (téacs ar ais gan athrú, aon earráid logáilte). Chun é a ghníomhachtú i dtimpeallacht bearrtha, suiteáil an stack roghnach:
+**Cé as a dtagann siad:** Áirítear na pacáistí seo san íomhá Docker foilsithe. Ní iompraíonn an pacáiste npm iad taobh istigh: suiteálann npm iad in aice le OmniRoute, mura bhfágtar spleáchais roghnacha ar lár. Déanann foirgneamh neamhspleách iad a chóipeáil ón bhfréamh `node_modules` nuair a shuiteáiltear ann iad.
+
+Nuair a bhíonn siad as láthair, teipeann ar gheata spleáchais an oibrí ( taiscéalaí réitigh `@atjsh/llmlingua-2` i `worker.ts`) agus an t-inneall** fail-osclaíonn go ciúin** — roghnú LLMLingua thiocfaidh chun bheith ina aon-op (téacs ar ais gan athrú, aon earráid logáilte). Chun é a ghníomhachtú i dtimpeallacht bearrtha, suiteáil an stack roghnach:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Cuireann an bhaint `@tensorflow/tfjs` (2.0.4 +) deireadh leis an ranníocóir ceannasach ~ 800 MB — roimhe seo, is é an lorg atá fágtha ná amanna rite transformers.js + onnxruntime-node, móide an tsamhail TinyBERT (~ 57 MB) a íoslódáladh ar an gcéad úsáid (ní trí npm).
 
 De réir timpeallachta:
 
-- **Dev / `npm install`** — suiteáilte go huathoibríoch ach amháin má ritheann tú `--omit=optional` (nó `--no-optional`). Níl gá le gníomh.
+- **Dev / `npm install`** — suiteáilte go huathoibríoch ach amháin má rith tú `--omit=optional` (nó `--no-optional`). Níl gá le gníomh.
 - **npm domhanda (`npm i -g omniroute`) / standalone** — reáchtáil an t-ordú suiteála thuas taobh istigh den eolaire pacáiste suiteáilte, nó athshuiteáil gan deps roghnacha a fhágáil ar lár.
-- **Docker** — cuir an t-ordú suiteála i gciseal íomhá díorthaithe; na longa íomhá foilsithe caol le dearadh.
+- **Docker** — cuimsíonn an íomhá foilsithe na pacáistí, mar sin níl aon rud le suiteáil. Tá an tsamhail fós le híoslódáil ón Mol HuggingFace ar an gcéad úsáid, ach amháin má `modelPath` pointe ag cóip áitiúil.
 - **VPS (PM2)** — a shuiteáil isteach i `node_modules` an aip , ansin atosú ar an bpróiseas ionas go ndéanfaidh an t-oibrí an geata a athscrúdú.
 - **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Seiceálann an t-ordú spleáchais dhúchasacha, tógann sé Next.js, ansin ritheann `scripts/build/colocate-standalone.mjs` nuair a éiríonn leis an tógáil. Déanann an script comhshuímh an t-oibrí a chumhdach le esbuild agus cóipeáil a spleáchais roghnacha isteach sa chrann aonair mar go bhfágann an rian Next.js ar lár iad. Tá comhshuíomh dothuigthe, agus teipeann ar an inneall a oscailt nuair a bhíonn a spleáchais as láthair.
 
-**Fíoraigh go bhfuil sé gníomhach:** le LLMLingua roghnaithe, crapadh iarbhír prós (stopann an t-inneall oscailt theip), agus cuireann an chéad iarratas tús leis an íoslódáil múnla isteach `${DATA_DIR}/models/llmlingua`. Ní dhéanann an geata iniúchadh d'aon ghnó ach `@atjsh/llmlingua-2` — níl na piaraí eile ach ESM-amháin agus caitheann `require.resolve` orthu fiú nuair a bhíonn — i láthair ionas go dteipeann ar an oibrí fós - osclaíonn má tá aon phiara ar iarraidh i ndáiríre ag am `import()`.
+**Fíoraigh go bhfuil sé gníomhach:** le LLMLingua roghnaithe, crapadh iarbhír prós (stopann an t-inneall oscailt theip), agus spreagann an chéad iarratas an tsamhail a íoslódáil go `${DATA_DIR}/models/llmlingua`. Ní dhéanann an geata iniúchadh d'aon ghnó ach `@atjsh/llmlingua-2` — níl na piaraí eile ach ESM-amháin agus caitheann `require.resolve` orthu fiú nuair a bhíonn — i láthair ionas go dteipeann ar an oibrí fós - osclaíonn má tá aon phiara ar iarraidh i ndáiríre ag am `import()`.
 
 ## Píblínte Cruachta
 

@@ -76,7 +76,7 @@ Au-delà de Caveman, RTK et LLMLingua-2, le registre contient plusieurs moteurs 
 | session-dédoublonnage   | `session-dedup`  | Déduplication multi-tours adressée au contenu (inspirée de TokenMizer) : élimine le texte déjà vu dans les tours précédents de la même session.                                                                                           |
 | cycle de vie de lecture | `read-lifecycle` | Opt-in, désactivé par défaut. Réduit le résultat d'un outil de lecture en un court stub une fois qu'un Read/Write strictement ultérieur touche le même chemin. Avec perte et sémantique : il réécrit un message déjà envoyé précédemment. |
 
-**Instruction de protocole de récupération CCR (#8033) :** la première fois CCR remplace le bloc ≥ 1 dans une requête, le moteur ajoute un seul message `system` idempotent (menant avec la sentinelle `[CCR protocol]` ) enseignant à l'appelant le contrat de l'outil → du marqueur : ce que signifie un marqueur `[CCR retrieve hash=<24hex> chars=N]`, que le hachage doit être copié textuellement (les 24 caractères hexadécimaux des hachages mal copiés — sont la cause probable des manques de "bloc non trouvé"), et qu'un Le marqueur `[dedup:ref sha=...]` signifie « regarder en arrière dans l'histoire », et non « appeler l'outil ». La note est injectée** seulement lorsque le `tools[]` annoncé par l'appelant prouve qu'il peut réellement atteindre `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` dans `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — un appelant simple compatible OpenAI sans cet outil ne reçoit jamais d'instruction pour appeler quelque chose qu'il ne peut pas atteindre. L'idempotence est renforcée en analysant l'historique des messages à la recherche de la sentinelle avant l'injection, de sorte que les requêtes multi-tours (qui rejouent les messages précédents) n'empilent pas la note une fois par tour.
+**Instruction de protocole de récupération CCR (#8033) :** lorsque la compression laisse un marqueur dans une requête, dans un message ou à l'intérieur d'un Claude `tool_result`, le pipeline ajoute une seule note système idempotente (en tête avec la sentinelle `[CCR protocol]` ). Un corps de messages Claude l'obtient à la fin du champ `system` de niveau supérieur ; d'autres organismes reçoivent un message `system` de premier plan. Le premier marqueur d'une conversation modifie donc le début de l'invite et coûte un échec de cache d'invite. La note enseigne à l'appelant le contrat de l'outil → du marqueur : ce que signifie un marqueur `[CCR retrieve hash=<24hex> chars=N]`, que le hachage doit être copié textuellement (les 24 caractères hexadécimaux — des hachages mal copiés sont la cause probable des échecs "bloc non trouvé"), et qu'un marqueur `[dedup:ref sha=...]` signifie "regarder en arrière dans l'historique", et non "appeler l'outil". La note est injectée** seulement lorsque le `tools[]` annoncé par l'appelant prouve qu'il peut réellement atteindre `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` dans `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — un appelant simple compatible OpenAI sans cet outil ne reçoit jamais d'instruction pour appeler quelque chose qu'il ne peut pas atteindre. L'idempotence est renforcée en analysant l'historique des messages à la recherche de la sentinelle avant l'injection, de sorte que les requêtes multi-tours (qui rejouent les messages précédents) n'empilent pas la note une fois par tour.
 
 ### Pertinence
 
@@ -133,29 +133,32 @@ Le modèle par défaut est**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingba
 
 ### Dépendances facultatives et installation à la demande
 
-La pile homologue d'exécution LLMLingua élagable est** facultatif** . Deux packages sont déclarés comme `optionalDependencies` dans `package.json` et conservés** externe** par la version de production (`scripts/build/prepublish.ts` ne les regroupe pas) :
+La pile d'exécution LLMLingua est** facultatif** . Trois packages sont déclarés comme `optionalDependencies` dans `package.json` et conservés** externe** par la version de production (`scripts/build/prepublish.ts` ne les regroupe pas) :
 
-| Emballer             | Version (broche) | Remarques                                         |
-| -------------------- | ---------------- | ------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`          | Forfait d’entrée ; déclare les autres comme pairs |
-| `js-tiktoken`        | `^1.0.20`        | Tokeniseur                                        |
+| Emballer                    | Version   | Remarques                                         |
+| --------------------------- | --------- | ------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Forfait d’entrée ; déclare les autres comme pairs |
+| `@huggingface/transformers` | `^4.3.2`  | Charge et exécute le modèle ONNX                  |
+| `js-tiktoken`               | `^1.0.20` | Tokeniseur                                        |
 
-`@huggingface/transformers` est épinglé sur `^4.2.0` (partagé avec le chemin d'intégration local et également tracé dans le bundle autonome) ; `@atjsh/llmlingua-2@2.0.5` s'y compare avec `"^3.5.2 || ^4.0.0"`, donc Transformers.js v3 et v4 sont pris en charge. Depuis la version 2.0.4, `@atjsh/llmlingua-2` ne nécessite plus `@tensorflow/tfjs`, ce qui a supprimé le plus grand contributeur (TensorFlow.js) de la pile SLM. Seuls les deux packages ci-dessus sont des pairs SLM élagables. Un `npm install` (dev) standard installe automatiquement la pile facultative à moins que les dépendances facultatives ne soient omises.
+`@huggingface/transformers` est partagé avec le chemin d'intégration local et également tracé dans le bundle autonome. `@atjsh/llmlingua-2@3.0.0` le compare avec `^4.2.0`, il ne prend donc plus en charge Transformers.js v3. Depuis la version 2.0.4, `@atjsh/llmlingua-2` ne nécessite plus `@tensorflow/tfjs`, ce qui a supprimé le plus grand contributeur (TensorFlow.js) de la pile SLM. Un `npm install` (dev) standard installe automatiquement la pile facultative, sauf si les dépendances facultatives sont omises.
 
-**Pourquoi à la demande :** le package publié par npm, le bundle autonome et l'image Docker livrée** sans** ces profondeurs pour rester mince. Lorsqu'ils sont absents, la porte de dépendance du travailleur (une sonde de résolution `@atjsh/llmlingua-2` dans `worker.ts`) échoue et le moteur** échec s'ouvre silencieusement** — la sélection de LLMLingua devient un non-op (texte renvoyé inchangé, aucune erreur enregistrée). Pour l'activer dans un environnement élagué, installez la pile facultative :
+**D'où ils viennent :** l'image Docker publiée inclut ces packages. Le package npm ne les contient pas : npm les installe à côté de OmniRoute, sauf si les dépendances facultatives sont omises. Une version autonome les copie à partir du `node_modules` racine lorsqu'ils y sont installés.
+
+Lorsqu'ils sont absents, la porte de dépendance du travailleur (une sonde de résolution `@atjsh/llmlingua-2` dans `worker.ts`) échoue et le moteur** échec s'ouvre silencieusement** — sélectionnant LLMLingua devient un non-op (texte renvoyé inchangé, aucune erreur enregistrée). Pour l'activer dans un environnement élagué, installez la pile facultative :
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 La suppression `@tensorflow/tfjs` (2.0.4 +) élimine le contributeur ~ 800 MB précédemment dominant — l'empreinte restante est les environnements d'exécution transformers.js + onnxruntime-node, plus le modèle TinyBERT (~ 57 MB) téléchargé lors de la première utilisation (pas via npm).
 
 Par environnement :
 
-- **Dév/ `npm install`** — est installé automatiquement sauf si vous avez passé `--omit=optional` (ou `--no-optional`). Aucune action nécessaire.
+- **Développeur / `npm install`** — est installé automatiquement sauf si vous avez passé `--omit=optional` (ou `--no-optional`). Aucune action nécessaire.
 - **NPM global (`npm i -g omniroute`) / autonome** — exécutez la commande d'installation ci-dessus dans le répertoire du package installé ou réinstallez sans omettre les dépôts facultatifs.
-- **Docker** — ajoute la commande install dans une couche d'image dérivée ; l'image publiée est mince de par sa conception.
+- **Docker** — l'image publiée inclut les packages, il n'y a donc rien à installer. Le modèle est toujours téléchargé depuis le HuggingFace Hub lors de la première utilisation, à moins que `modelPath` ne pointe vers une copie locale.
 - **VPS (PM2)** — installez-le dans le `node_modules` de l'application, puis redémarrez le processus pour que le travailleur sonde à nouveau la porte.
 - **Next.js autonome (`npm run build` → `.build/next/standalone/server.js`)** . La commande vérifie les dépendances natives, construit Next.js, puis exécute `scripts/build/colocate-standalone.mjs` une fois la construction réussie. Le script de colocation regroupe le travailleur avec esbuild et copie ses dépendances facultatives dans l'arborescence autonome car la trace Next.js les omet. La colocation est idempotente et le moteur ne s'ouvre pas lorsque ses dépendances sont absentes.
 

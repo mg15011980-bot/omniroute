@@ -55,7 +55,7 @@ A meglévő `SearchForm` + `ResultsPanel` + `RerankPanel` lappá fejleszti:
 - → fetch → render `ScrapeResult.tsx` küldése.
 - `ScrapeResult` megjeleníti a markdown előnézeti + nyers kapcsolót.
 - Cap: ha választest >** 256 KB** , UI `(truncated, view raw)` mutatja, és nyersen nyílik meg egy Monaco modálban (D21).
-- Metaadat panel: szolgáltató (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), késleltetés, költség, válaszméret, linkek száma.
+- Metaadat panel: szolgáltató (az egyik `WEB_FETCH_PROVIDERS` `open-sse/config/webFetchProviders.ts` ben), késés, költség, válaszméret, linkek száma.
 - `useScrapeFetch.ts` horgot használ.
 
 ### Összehasonlítás Tab
@@ -116,7 +116,7 @@ Minden sikeres, nem üres upstream kérés költsége** 0,00075 USD** , függetl
 
 `ProviderCatalog.tsx` megjeleníti a `GET /api/search/providers` teljes szolgáltatói listáját (kibővítve az F4-ben, hogy tartalmazza a lekérési szolgáltatókat):
 
-| `kind` | `"search"` (24 szolgáltató) vagy `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, fürge-search, anysearch-search, parallel-Search, Keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` a `open-sse/config/searchRegistry.ts`- ben ) vagy `"fetch"` (`WEB_FETCH_PROVIDERS` a `open-sse/config/webFetchProviders.ts`- ben ) |
 
 Az állapot az** kéréskor származtatott** annak ellenőrzésével, hogy léteznek-e hitelesítő adatok, és hogy az összes kulcs lehűlés alatt van-e.
 
@@ -138,9 +138,9 @@ Csak egy háttérmódosításra volt szükség ehhez a funkcióhoz:
 
 ### Kiterjesztett `GET /api/search/providers`
 
-`src/app/api/search/providers/route.ts` kiterjesztésre került a következőre:
+`src/app/api/search/providers/route.ts` kiterjesztésre került:
 
-- Tartalmazzon minden lekérési szolgáltatót (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) a tömbben.
+- Tartalmazzon minden lekérési szolgáltatót (`WEB_FETCH_PROVIDERS` `open-sse/config/webFetchProviders.ts` ben) a tömbben.
 - Adja hozzá `kind: "search" | "fetch"` minden elemhez.
 - Adja hozzá az élő hitelesítési állapotból származó `status: "configured" | "missing" | "rate_limited"`.
 - A visszamenőleges kompatibilitás fenntartása — meglévő mezőkkel (`id`, `name` stb.) változatlanul.

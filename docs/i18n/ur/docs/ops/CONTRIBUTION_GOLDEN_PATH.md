@@ -46,8 +46,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -66,7 +66,7 @@ npm run lint
 **فوکسڈ لوپ**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -85,7 +85,7 @@ npm run lint
 **فوکسڈ لوپ**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -130,20 +130,20 @@ npm run lint
 **فوکسڈ لوپ**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
 npm run lint
 ```
 
-عارضی ڈیٹا ڈائرکٹری میں عین مطابق کمانڈ استعمال کریں جب رویے کا انحصار پارسنگ، فائلز، یا ایگزٹ اسٹیٹس پر ہو۔ CI وسیع تر پیکج آرٹفیکٹ اور ایکو سسٹم کی جانچ کرتا ہے۔
+عارضی ڈیٹا ڈائرکٹری میں عین مطابق کمانڈ استعمال کریں جب رویے کا انحصار پارسنگ، فائلز یا ایگزٹ اسٹیٹس پر ہو۔ CI وسیع تر پیکج آرٹفیکٹ اور ایکو سسٹم کی جانچ کرتا ہے۔
 
 ### ڈیٹا بیس
 
 **معاہدے**
 
-- `src/lib/db/` کے تحت ڈومین ماڈیولز؛ مخصوص ماڈیول براہ راست درآمد کریں (پرانی `localDb.ts` دوبارہ برآمد کی پرت کو ہٹا دیا گیا تھا)۔
+- `src/lib/db/` کے تحت ڈومین ماڈیولز؛ براہ راست مخصوص ماڈیول درآمد کریں (پرانی `localDb.ts` دوبارہ برآمد کی پرت کو ہٹا دیا گیا تھا)۔
 - نمبر شدہ، `src/lib/db/migrations/` کے تحت غیرمعمولی SQL منتقلی، لین دین کی حفاظت، اپ گریڈ رویہ، اشاریہ جات، اور اسکیما سے متاثر ہر کالر۔
 - راستے اور ہینڈلرز کبھی بھی خام SQL براہ راست جاری نہیں کرتے ہیں۔
 
@@ -152,8 +152,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -164,20 +164,20 @@ npm run lint
 **معاہدے**
 
 - روٹ اور ورک اسپیس manifests/lockfile، `scripts/build/`، Next.js اسٹینڈ ایلون اسمبلی، `dist/` پیکیج کے مواد، Electron پلیٹ فارم میٹا ڈیٹا، CI ورک فلوز، اور تعیناتی سینٹینلز۔
-- تعاون یافتہ نوڈ رینجز اور `CLAUDE.md` میں اجازت یافتہ Bun استعمال کو برقرار رہنا چاہیے۔
+- سپورٹڈ نوڈ رینجز اور `CLAUDE.md` میں اجازت یافتہ Bun استعمال کو برقرار رہنا چاہیے۔
 - تعمیراتی نمونے بے سراغ رہیں؛ انحصار، لائسنس، ورک فلو، اور پیکیج کی پالیسیاں لاگو ہوتی ہیں۔
 
 **فوکسڈ لوپ**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-مقامی طور پر `npm run build` استعمال صرف اس صورت میں کریں جب تبدیلی تالیف، اسٹینڈ اسٹون اسمبلی، اثاثوں، یا رن ٹائم بنڈلنگ کو متاثر کرتی ہے۔ `npm run build:release` صرف release/deploy توثیق کے لیے استعمال کریں۔ CI کی تعمیر حتمی کراس پلیٹ فارم سگنل ہے۔ پلیٹ فارم کے لیے مخصوص Electron تبدیلیوں کے لیے مماثل فوکسڈ بلڈ یا سموک شواہد کی ضرورت ہوتی ہے۔
+مقامی طور پر `npm run build` استعمال صرف اس صورت میں کریں جب تبدیلی تالیف، اسٹینڈ اکیلی اسمبلی، اثاثوں، یا رن ٹائم بنڈلنگ کو متاثر کرتی ہے۔ `npm run build:release` صرف release/deploy توثیق کے لیے استعمال کریں۔ CI کی تعمیر حتمی کراس پلیٹ فارم سگنل ہے۔ پلیٹ فارم کے لیے مخصوص Electron تبدیلیوں کے لیے مماثل فوکسڈ بلڈ یا سموک شواہد کی ضرورت ہوتی ہے۔
 
 ## مشترکہ مشین کے لیے ڈیولپر اسکرپٹس
 
@@ -245,11 +245,11 @@ installation اور اس کی data directory کو کبھی نہیں چھیڑا �
 
 ## مقامی لوپ بمقابلہ CI
 
-| ہر پیچ کے لیے مقامی طور پر چلائیں                                   | CI وسیع تر اشارہ فراہم کرتا ہے                                        |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| اوپر دیے گئے براہِ راست رویّے کے ٹیسٹس اور زمرہ جاتی گیٹس           | تقسیم شدہ مکمل یونٹ سوٹ اور سلسلہ وار ٹیسٹس                           |
-| `npm run lint`                                                      | Vitest سوٹس اور کوریج/معیار کے تدریجی سخت معیارات                     |
-| ٹائپ چیک یا بلڈ صرف اس وقت جب متاثرہ کنٹریکٹ اس کا تقاضا کرے        | پروڈکشن بلڈ، سیکیورٹی، دستاویزات، انحصارات، اور PR پالیسی گیٹس        |
+| ہر پیچ کے لیے مقامی طور پر چلائیں                                  | CI وسیع تر اشارہ فراہم کرتا ہے                                        |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| اوپر دیے گئے براہِ راست رویّے کے ٹیسٹس اور زمرہ جاتی گیٹس            | تقسیم شدہ مکمل یونٹ سوٹ اور سلسلہ وار ٹیسٹس                           |
+| `npm run lint`                                                     | Vitest سوٹس اور کوریج/معیار کے تدریجی سخت معیارات                     |
+| ٹائپ چیک یا بلڈ صرف اس وقت جب متاثرہ کنٹریکٹ اس کا تقاضا کرے       | پروڈکشن بلڈ، سیکیورٹی، دستاویزات، انحصارات، اور PR پالیسی گیٹس        |
 | دستی تعامل/لائیو جانچ صرف اس وقت جب آٹومیشن رویّے کو ثابت نہ کر سکے | ورک فلو کے ذریعے ترتیب دی گئی کراس جاب انٹیگریشن اور پلیٹ فارم جانچیں |
 
 ایک کامیاب مرکوز لوپ تبدیل شدہ کنٹریکٹ کے بارے میں ثبوت ہے، یہ اس بات کا ثبوت نہیں کہ غیر متعلقہ CI جانچیں

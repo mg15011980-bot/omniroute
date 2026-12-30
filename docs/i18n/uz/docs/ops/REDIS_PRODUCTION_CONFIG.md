@@ -64,7 +64,7 @@ REDIS_KEY_PREFIX=omniroute:
 
 ## Tavsiya etilgan ishlab chiqarishni sozlash
 
-### 1. Ulanish havzasi/mijoz variantlari (ioredis `Redis` konstruktori)
+### 1. Ulanish hovuzi/mijoz variantlari (ioredis `Redis` konstruktori)
 
 Joriy kod hech qanday maxsus parametrlarsiz bitta `new Redis(url)` yaratadi. Ko'p nusxali ishlab chiqarish uchun mijoz zavodini kodda o'tkazing yoki `getRedisClient()` o'rang:
 
@@ -84,7 +84,7 @@ const redis = new Redis(REDIS_URL, {
 
 **Asosiy kelishuvlar:**
 
-- `maxRetriesPerRequest: null` + `retryStrategy` — ishlab chiqarish uchun afzal, shuning uchun vaqtinchalik Redis qayta ishga tushirishlar har bir so'rovni darhol bajara olmaydi. `checkRateLimit()` -dagi xotiraning qaytarilishi muvaffaqiyatsizlik yo'lini o'zlashtiradi.
+- `maxRetriesPerRequest: null` + `retryStrategy` — ishlab chiqarish uchun afzal, shuning uchun vaqtinchalik Redis qayta ishga tushirishlar har bir so‘rovni darhol bajarib qo‘ymaydi. `checkRateLimit()` -dagi xotiraning qayta tiklanishi muvaffaqiyatsizlik yo'lini o'zlashtiradi.
 - `lazyConnect: true` — server ulanishlarni qabul qila boshlaguncha Redis ishga tushishiga bog‘liqlikdan qochadi.
 - `enableAutoPipelining: true` — bir vaqtning o'zida tarif chegarasini tekshirish uchun aylanma sayohatlarni kamaytiradi; bitta ulanishda > 50 RPS da foydali.
 
@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Compose Settings
 
-Prod compose (`docker-compose.prod.yml`) `redis:8.8.5-alpine` dan foydalanadi. Qo'shish:
+Prod compose (`docker-compose.prod.yml`) `redis:8.8.6-alpine` dan foydalanadi. Qo'shish:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -166,9 +166,9 @@ Ko'rish uchun asosiy ko'rsatkichlar:
 
 ### 6. Redis-ga mos keladigan serverlar
 
-Bu yerda ishlatiladigan har qanday server Lua skriptlarini ishga tushirishi kerak: tarif cheklovi bir `EVAL`. Lua bo'lmagan serverda `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` jurnaliga kiradi va har bir jarayonni hisoblaydi, shuning uchun har bir replika o'z-o'zidan cheklovni amalga oshiradi. Qo'shilgan umumiy seansga yaqinlik do'koni (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) shuningdek, `EVAL` bilan pinlarni o'qiydi va yangilaydi; Luasiz u `[SESSION_AFFINITY] Redis error; falling back to SQLite.` jurnaliga kiradi va har bir replika o'z pinlarini saqlaydi. Boshqa ish yuklari oddiy buyruqlardan foydalanadi (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, xeshlar va to'plamlar) va semantik keshning Redis backend `FT.*` buyruqlarini yubormaydi.
+Bu yerda foydalaniladigan har qanday server Lua skriptlarini ishga tushirishi kerak: tarif cheklovi bir `EVAL`. Lua bo'lmagan serverda `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` jurnaliga kiradi va har bir jarayonni hisoblaydi, shuning uchun har bir replika o'z-o'zidan cheklovni amalga oshiradi. Qo'shilgan umumiy seansga yaqinlik do'koni (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) shuningdek, `EVAL` bilan pinlarni o'qiydi va yangilaydi; Luasiz u `[SESSION_AFFINITY] Redis error; falling back to SQLite.` jurnaliga kiradi va har bir replika o'z pinlarini saqlaydi. Boshqa ish yuklari oddiy buyruqlardan foydalanadi (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, xeshlar va to'plamlar) va semantik keshning Redis backend `FT.*` buyruqlarini yubormaydi.
 
-OmniRoute 3.8.52 bilan sinovdan oʻtgan: KiviDB 1.2.0 Lua tasviri (`kividb/kividb:v1.2.0-lua`). Tezlikni cheklovchi (shu jumladan hisoblagichlarni almashishning ikkinchi jarayoni), autentifikatsiya keshi, kvotalar doʻkoni, isitish oʻchirgichi, semantik kesh doʻkoni va chat boshqaruvchisi orqali `/v1/chat/completions` soʻrovi Redis 8.10.3 da oʻtgan 19 ta tekshiruvdan 18 tasidan oʻtdi. Bir-biridan farq qiladigan narsa: `INCRBYFLOAT` `0.1 + 0.2` `0.30000000000000004` sifatida saqlaydi, bu erda Redis `0.3` saqlaydi ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Kvota do'koni ikkalasini ham `parseFloat` bilan tahlil qiladi, lekin ikkita raqam oxirgi raqamlarda farqlanadi, shuning uchun aniq kvotalar chegarasiga to'g'ri keladigan taqqoslash boshqacha chiqishi mumkin. Seans-affinity do'koni bu ishga tushmagan. ( [o'rnatish](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [natijalar](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
+OmniRoute 3.8.52 bilan sinovdan oʻtgan: KiviDB 1.2.0 Lua tasviri bilan (`kividb/kividb:v1.2.0-lua`). Tezlikni cheklovchi (shu jumladan hisoblagichlarni almashishning ikkinchi jarayoni), autentifikatsiya keshi, kvotalar doʻkoni, isitish oʻchirgichi, semantik kesh doʻkoni va chat boshqaruvchisi orqali `/v1/chat/completions` soʻrovi Redis 8.10.3 da oʻtgan 19 ta tekshiruvdan 18 tasidan oʻtdi. Bir-biridan farq qiladigan narsa: `INCRBYFLOAT` `0.1 + 0.2` `0.30000000000000004` sifatida saqlaydi, bu erda Redis `0.3` saqlaydi ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Kvota do'koni ikkalasini ham `parseFloat` bilan tahlil qiladi, lekin ikkita raqam oxirgi raqamlarda farqlanadi, shuning uchun aniq kvotalar chegarasiga to'g'ri keladigan taqqoslash boshqacha chiqishi mumkin. Seans-affinity do'koni bu ishga tushmagan. ( [o'rnatish](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [natijalar](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
 ---
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth kesh — Redis→SQLite zaxira                                                |
 | `src/lib/quota/redisQuotaStore.ts` | Ixtiyoriy kvota doʻkoni uchun alohida Redis mijozi                             |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` va `redis` kvota drayverlari o'rtasida almashinadi                    |
-| `docker-compose.prod.yml`          | Prod Redis konteyneri (rasm `redis:8.8.5-alpine`)                              |
+| `docker-compose.prod.yml`          | Prod Redis konteyneri (rasm `redis:8.8.6-alpine`)                              |
 | `.env.example`                     | Redis env vars hujjatlari                                                      |
 | `src/app/api/local/redis/`         | dev konteyner orkestratsiyasi uchun API marshrutlari                           |
 | `bin/cli/commands/redis.mjs`       | dev konteyner orkestratsiyasi uchun CLI buyruqlari                             |

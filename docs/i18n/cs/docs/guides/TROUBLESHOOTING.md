@@ -148,23 +148,18 @@ Pokladna ve výchozím nastavení blokuje háky životního cyklu. `setup:dev` p
 
 ## Gemini Web a Playwright Chromium
 
-Pokud požadavek Gemini Web vrátí stav `503` se zprávou, že Playwright Chromium
-není nainstalován, balíček npm je přítomen, ale chybí binární soubor prohlížeče.
-Playwright záměrně odděluje stahování prohlížečů od instalace balíčku npm,
-takže tato odpověď je očekávaná, dokud prohlížeč nenainstalujete.
+Pro `gemini-web` a `gweb` mapuje OmniRoute efektivní uvažování `xhigh` nebo `max` na `high` po aplikaci pravidel pro rozpočet a užitečné zatížení. Pokud tato nastavení sníží nebo odstraní úsilí, má tato volba stále přednost. Jiné nepodporované ovládací prvky mohou stále produkovat `400 unsupported_control_for_provider`.
 
-V případě globální instalace npm nainstalujte Chromium z adresáře balíčku
-OmniRoute, aby mezipaměť prohlížeče patřila ke stejné instalaci Playwright:
+Pokud webový požadavek Gemini vrátí `503` se zprávou, že Playwright Chromium není nainstalováno, je přítomen balíček npm, ale chybí binární soubor prohlížeče. Playwright záměrně udržuje stahování prohlížeče odděleně od instalace balíčku npm, takže tato odpověď se očekává, dokud nebude prohlížeč nainstalován.
+
+Pro globální instalaci npm nainstalujte Chromium z adresáře balíčku OmniRoute, aby mezipaměť prohlížeče patřila do stejné instalace Playwright :
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Po instalaci restartujte OmniRoute a poté požadavek Gemini Web zopakujte. Pokud
-OmniRoute spouštíte z obrazu Docker, použijte obraz `-web` (nebo cíl sestavení
-`runner-web`), který obsahuje Chromium a jeho závislosti; základní obraz je
-neobsahuje.
+Po instalaci restartujte OmniRoute a poté opakujte webový požadavek Gemini. Pokud spouštíte OmniRoute z obrazu Docker, použijte obraz `-web` (nebo cíl sestavení `runner-web` ), který sdružuje Chromium a jeho závislosti; základní obrázek ne.
 
 ---
 
@@ -194,7 +189,7 @@ neobsahuje.
 
 **Toto je falešně pozitivní. Nic není infikováno a není vyžadována žádná akce.**
 
-Avast a AVG spouštějí heuristiku, která označuje soubory plain-text/Markdown obsahující mnoho odkazů vypadajících jako požadavek HTTP. OmniRoute `README.md` se dodává uvnitř balíčku npm (je uveden v `package.json` → `files`), takže přistane na `node_modules/omniroute/README.md` na globální instalaci — a obsahuje příklady ~ 15 `http://localhost:20128/...` (koncové body MCP HTTP/SSE, úryvky A2A `.well-known` URL a `curl` ). Tato hustota odkazů je dostatečná k přerušení heuristiky.
+Avast a AVG spouštějí heuristiku, která označuje soubory plain-text/Markdown obsahující mnoho odkazů vypadajících jako požadavek HTTP. OmniRoute `README.md` se dodává uvnitř balíčku npm (je uveden v `package.json` → `files`), takže přistane na `node_modules/omniroute/README.md` na globální instalaci — a obsahuje příklady ~ 15 `http://localhost:20128/...` (koncové body MCP HTTP/SSE, úryvky A2A `.well-known` URL a `curl` ). Tato hustota odkazů je dostatečná k tomu, aby se heuristika narušila.
 
 Pokud to začalo teprve nedávno: soubor se nezměnil. README rozšířila svou tabulku koncových bodů (byly přidány MCP HTTP + SSE + A2A ) a další příklady `curl`, což ji posunulo za práh.
 
@@ -205,7 +200,7 @@ Soubor je inertní dokumentací s nulovým spustitelným obsahem. Můžete jej b
 1. **Zastavte oznámení** — vyloučí instalační adresář ve vašem antiviru (Avast: Nastavení → Exceptions), přidá vaši globální cestu `node_modules` and/or OmniRoute data dir (`~/.omniroute/`).
 2. **Nahlaste falešně pozitivní výsledek** — <https://www.avast.com/false-positive-file-form.php>, připojení `README.md` v karanténě . Toto je oprava, která pomáhá všem, protože se jedná o přehnanou heuristickou reakci dodavatele na textový soubor.
 
-**Proč to "neopravíme" na naší straně:** všechny příklady jsou `http://localhost` a localhost nemůže být `https` bez tření s vlastním podpisem. Manglování dokumentů, aby se vyhnulo heuristice jednoho dodavatele, by každému čtenáři uškodilo, kdyby uspokojil chybu skeneru.
+**Proč to "neopravíme" na naší straně:** všechny příklady jsou `http://localhost` a localhost nemůže být `https` bez tření s vlastním podpisem. Manglování dokumentů, aby se vyhnulo heuristice jednoho dodavatele, by každého čtenáře poškodilo, kdyby uspokojil chybu skeneru.
 
 ### Kaspersky označí desktopovou aplikaci jako `PDM:Trojan.Win32.Generic`
 
@@ -221,12 +216,15 @@ Soubory, které označí, jsou součástí deklarovaných závislostí s otevře
 **Co dělat:**
 
 1. **Nejprve ověřte stažení** (vylučuje zmanipulovaný soubor). Každé vydání publikuje `latest.yml`, jehož pole `sha512` (base64) pokrývá instalační program `OmniRoute.Setup.<version>.exe`. V PowerShell ze složky obsahující instalační program:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    Výstup musí odpovídat `latest.yml` → `sha512`. Pokud se tak nestane, smažte soubor a znovu jej stáhněte pouze ze [stránky vydání GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Obnovit vyloučení +** — obnoví vrácené položky z karantény a přidá vyloučení pro `%LOCALAPPDATA%\Programs\OmniRoute` (Nastavení Kaspersky → → Hrozby a vyloučení), poté znovu nainstalujte.
 3. **Nahlaste falešně pozitivní výsledek** — <https://opentip.kaspersky.com/>. Zprávy FP odeslané uživateli skutečně urychlují zařazení na seznam povolených.
 
@@ -249,10 +247,12 @@ Soubory, které označí, jsou součástí deklarovaných závislostí s otevře
 **Opravit:**
 
 1. Nainstalujte podporované vydání Node.js LTS (doporučeno: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Ověřte svou verzi: `node --version` by měl ukazovat `v24.0.0` nebo novější na řádku 24.x LTS
 3. Přeinstalujte OmniRoute: `npm install -g omniroute`
 4. Restart: `omniroute`
@@ -394,36 +394,38 @@ najdete v souboru [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Problémy s Dockerem
+## Problémy Docker
 
-### Docker IPv6 / resetování připojení
+### Docker IPv6 / Reset připojení
 
 <a name="docker-ipv6"></a>
 
-**Příznaky:** `curl http://localhost:20128/v1/models` vrátí `curl: (56) Recv failure: Connection reset by peer`. Řídicí panel a koncové body bez ověřování fungují, ale ověřované koncové body selhávají — vypadá to jako problém s ověřováním, ale není tomu tak.
+**Příznaky:** `curl http://localhost:20128/v1/models` vrátí `curl: (56) Recv failure: Connection reset by peer`. Řídicí panel a neověřené koncové body fungují, ale ověřené koncové body selžou — vypadá to jako problém s autentizací, ale není.
 
-**Příčina:** `docker run -p 20128:20128` publikuje na `0.0.0.0` (IPv4) i `::` (IPv6), ale proces uvnitř kontejneru naslouchá pouze na IPv4. Na hostitelích, kde se `localhost` nejprve přeloží na `::1`, připojení směřuje na publikovaný port IPv6, za kterým není žádný naslouchající proces → připojení je resetováno.
+**Příčina:** `docker run -p 20128:20128` publikuje na `0.0.0.0` (IPv4) i `::` (IPv6), ale proces uvnitř kontejneru naslouchá pouze na IPv4. Na hostitelích, kde se `localhost` nejprve převede na `::1`, připojení přistane na publikovaném portu IPv6 bez žádného posluchače za ním → spojení resetuje.
 
-**Oprava:**
+**Opravit:**
 
-1. **Rychlá diagnostika:** Spusťte `curl -4 http://localhost:20128/v1/models`. Pokud s `-4` funguje, ale bez něj selže, dochází k nesouladu vazby IPv6.
-2. **Trvalá oprava:** Navažte port explicitně na IPv4 pomocí `-p 127.0.0.1:20128:20128` v příkazu `docker run`:
+1. **Rychlá diagnostika:** Spustit `curl -4 http://localhost:20128/v1/models`. Pokud funguje se `-4`, ale selže bez něj, máte nesoulad vazby IPv6.
+2. **Trvalá oprava:** Navázání na IPv4 explicitně pomocí `-p 127.0.0.1:20128:20128` v příkazu `docker run` :
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Tím vynutíte vazbu na IPv4 a zároveň zabráníte zpřístupnění proxy na všech rozhraních hostitele.
+
+   To vynutí vazbu IPv4 a také zabrání odhalení proxy na všech hostitelských rozhraních.
 
 ---
 
-### Nástroj CLI se zobrazuje jako nenainstalovaný
+### Nástroj CLI ukazuje, že není nainstalováno
 
-1. Zkontrolujte pole běhového prostředí: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Pro přenosný režim použijte cíl obrazu `runner-cli` (obsahuje nástroje CLI)
-3. Pro režim připojení hostitele nastavte `CLI_EXTRA_PATHS` a připojte adresář binárních souborů hostitele pouze pro čtení
-4. Pokud platí `installed=true` a `runnable=false`: binární soubor byl nalezen, ale neprošel kontrolou stavu
+1. Zkontrolujte pole runtime: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Pro přenosný režim: použijte cíl obrázku `runner-cli` (přibalený CLIs)
+3. Pro režim připojení hostitele: nastavte `CLI_EXTRA_PATHS` a adresář mount hostitele bin jako pouze pro čtení
+4. Pokud byly nalezeny binární soubory `installed=true` a `runnable=false`:, ale selhala kontrola stavu
 
-### Rychlé ověření běhového prostředí
+### Rychlé ověření za běhu
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -502,16 +504,16 @@ Pokud poskytovatel opakovaně přechází do stavu OPEN:
 
 ## Problémy s přepisem zvuku
 
-### Chyba „Nepodporovaný model“
+### Chyba "Nepodporovaný model".
 
-- Použijte ID modelu, jehož první segment odpovídá poskytovateli, pro kterého máte přihlašovací údaje (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Samostatné `deepgram/nova-3` vyžaduje nativní klíč Deepgram.
-- Ověřte, že je poskytovatel připojen v části **Řídicí panel → Poskytovatelé**
+- Použijte ID modelu, jehož první segment je poskytovatel, pro kterého máte přihlašovací údaje (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), nebo takový, který uvádí také jiný připojený poskytovatel.
+- Ověřte, zda je poskytovatel připojen** Poskytovatelé řídicího panelu →**
 
-### Přepis je prázdný nebo selže
+### Přepis se vrátí prázdný nebo selže
 
-- Zkontrolujte podporované formáty zvuku: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Ověřte, že velikost souboru nepřekračuje limity poskytovatele (obvykle < 25MB)
-- Zkontrolujte platnost klíče API poskytovatele na kartě poskytovatele
+- Zkontrolujte podporované zvukové formáty: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Ověřte, zda je velikost souboru v rámci limitů poskytovatele (obvykle < 25 MB)
+- Zkontrolujte platnost klíče poskytovatele API na kartě poskytovatele
 
 ---
 

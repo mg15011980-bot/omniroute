@@ -66,7 +66,7 @@ N'ofe Caveman, RTK, na LLMLingua-2, ụgbọ mmiri ndị na-edebanye aha na-ebug
 | oge-deup | `session-dedup`  | Mwepụ ntugharị n'ofe nke a na-agwa ọdịnaya (TokenMizer-sitere n'ike mmụọ nsọ): na-ewepụ ederede ahụrụla na ntụgharị mbụ nke otu nnọkọ.                                                |
 | agụ-agụ  | `read-lifecycle` | Wepụ, gbanyụọ ndabara. Na-adaba Gụọ ngwá ọrụ-nsonaazụ nke obere stub ozugbo na-emecha Read/Write metụrụ otu ụzọ ahụ aka. Ọnwụ na nhụsianya: ọ na-edegharị ozi nke ezigara na mbụ.     |
 
-**CCR weghachite-ntụziaka protocol (#8033):** oge mbụ CCR na-anọchi ≥ 1 ngọngọ na arịrịọ, engine na-akwadebe otu ozi `system` siri ike (na-eduga na `[CCR protocol]` sentinel) na-akụziri onye na-akpọ onye na-akpọ akara → ngwá ọrụ nkwekọrịta: ihe akara `[CCR retrieve hash=<24hex> chars=N]` pụtara, na a ghaghị depụtaghachi hash verbatim (ihe niile 24 hex characters — mis-copied a hashes `[dedup:ref sha=...]` akara pụtara "leghachi azụ n'akụkọ ihe mere eme", ọ bụghị "ịkpọ ngwá ọrụ". A na-agbanye ndetu ahụ** naanị mgbe `tools[]` onye na-akpọ oku na-akpọsa gosipụtara na ọ nwere ike iru `omniroute_ccr_retrieve` n'ezie** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — onye na-akpọ OpenAI dakọtara na enweghị ngwa ahụ anaghị enweta ntụziaka ịkpọ ihe ọ na-enweghị ike iru. A na-amanye ikike ikike site na inyocha akụkọ ihe mere eme nke sentinel tupu ịgbanye, ya mere arịrịọ ntụgharị ọtụtụ (nke na-emegharị ozi mbụ) anaghị etinye akwụkwọ ndetu otu ugboro n'otu oge.
+**CCR eweghachi-ntụziaka protocol (#8033):** mgbe mkpakọ na-ahapụ akara na arịrịọ, na ozi ma ọ bụ n'ime Claude `tool_result`, pipeline na-agbakwụnye otu ndetu usoro idempotent (na-eduga na `[CCR protocol]` sentinel). Otu ozi Claude na-enweta ya na njedebe nke mpaghara `system` ọkwa dị elu; ahụ ndị ọzọ na-enweta ozi `system` na-eduga. Ya mere akara nke mbụ na mkparịta ụka na-agbanwe mmalite nke ngwa ngwa ma na-efu otu oghere cache ozugbo. Ihe ndetu ahụ na-akụziri onye na-akpọ onye na-akpọ akara → nkwekọrịta ngwá ọrụ: ihe akara `[CCR retrieve hash=<24hex> chars=N]` pụtara, na a ga-edepụtaghachi hash verbatim (ihe odide 24 hex — mis-copied hashes bụ ihe nwere ike ime ka "mkpọchi ahụghị" na-efunahụ), yana na akara `[dedup:ref sha=...]` pụtara "leghachi azụ n'akụkọ ihe mere eme", ọ bụghị "kpọọ ngwá ọrụ ahụ". A na-agbanye ndetu ahụ** naanị mgbe `tools[]` onye ọkpụkpọ ahụ kpọsara na-egosi na ọ nwere ike iru `omniroute_ccr_retrieve` n'ezie** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — onye na-akpọ OpenAI dakọtara na-enweghị ngwaọrụ ahụ anaghị enweta ntụziaka ịkpọ ihe ọ na-enweghị ike iru. A na-amanye ikike ikike site na inyocha akụkọ ihe mere eme nke sentinel tupu ịgbanye, ya mere arịrịọ ntụgharị ọtụtụ (nke na-emegharị ozi mbụ) anaghị etinye akwụkwọ ndetu otu ugboro n'otu oge.
 
 ### Mkpa
 
@@ -123,20 +123,23 @@ Ebe injin: `open-sse/services/compression/engines/llmlingua/`. Elu dashboard b�
 
 ### Ndabere na nhọrọ & wụnye ihe achọrọ
 
-Ngwunye ndị ọgbọ LLMLingua a na-egbutu ya bụ** nhọrọ** . A na-ekwupụta ngwugwu abụọ dị ka `optionalDependencies` na `package.json` ma debe ya** mpụga** site na mmepụta mmepụta (`scripts/build/prepublish.ts` anaghị ejikọta ha):
+Oge ngwungwu LLMLingua bụ** nhọrọ** . Ekwuwapụta ngwungwu atọ dị ka `optionalDependencies` na `package.json` ma debe ya** mpụga** site na mmepụta mmepụta (`scripts/build/prepublish.ts` anaghị ejikọta ha):
 
-| ngwugwu              | Ụdị (pin) | Ihe ndetu                                          |
-| -------------------- | --------- | -------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`   | ngwugwu ntinye; na-ekwupụta ndị ọzọ dị ka ndị ọgbọ |
-| `js-tiktoken`        | `^1.0.20` | Tokenizer                                          |
+| ngwugwu                     | Ụdị       | Ihe ndetu                                          |
+| --------------------------- | --------- | -------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | ngwugwu ntinye; na-ekwupụta ndị ọzọ dị ka ndị ọgbọ |
+| `@huggingface/transformers` | `^4.3.2`  | Na-ebu ma na-agba ụdị ONNX                         |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                          |
 
-A na-atụnye `@huggingface/transformers` na `^4.2.0` (nke a na-ekekọrịta ya na ụzọ ntinye mpaghara yana achọpụtara ya na ngwugwu kwụ ọtọ); `@atjsh/llmlingua-2@2.0.5` ndị ọgbọ na ya na `"^3.5.2 || ^4.0.0"`, yabụ a na-akwado ma Transformers.js v3 na v4. Ebe ọ bụ na 2.0.4, `@atjsh/llmlingua-2` anaghịzi achọ `@tensorflow/tfjs`, nke wepụrụ nnukwu otu onye ntinye aka (TensorFlow.js) na nchịkọta SLM. Naanị ngwungwu abụọ dị n'elu bụ ndị ọgbọ SLM a na-egbutu ya. Ọkọlọtọ `npm install` (dev) na-etinye nchịkọta nhọrọ na-akpaghị aka ma ọ bụrụ na ahapụghị ihe ndabere nhọrọ.
+A na-ekekọrịta `@huggingface/transformers` n'ụzọ ntinye nke mpaghara yana achọpụtara ya na ngwugwu kwụụrụ onwe ya. `@atjsh/llmlingua-2@3.0.0` ndị ọgbọ na ya na `^4.2.0`, yabụ na ọ naghị akwado Transformers.js v3. Ebe ọ bụ na 2.0.4, `@atjsh/llmlingua-2` anaghịzi achọ `@tensorflow/tfjs`, nke wepụrụ nnukwu otu ntinye aka (TensorFlow.js) na nchịkọta SLM. Ọkọlọtọ `npm install` (dev) na-etinye nchịkọta nhọrọ na-akpaghị aka ma ọ bụrụ na ahapụghị ihe ndabere nhọrọ.
 
-**Ihe kpatara na-achọ:** ngwugwu nke ebipụtara npm, ùkwù guzoro ọtọ, na ụgbọ ihe oyiyi Docker** na-enweghị** ndị a deps na-anọ ebughibu. Mgbe ha na-anọghị, ọnụ ụzọ adabere na onye ọrụ (a `@atjsh/llmlingua-2` resolve probe in `worker.ts`) daa na engine.** ada-emepe nkiti** — na-ahọpụta LLMLingua na-aghọ no-op (ederede eweghachiri agbanweghị, enweghị mperi abanyela). Iji mee ka ọ rụọ ọrụ n'ebe a kpachara, wụnye nchịkọta nhọrọ:
+**Ebe ha si:** onyonyo Docker ebipụtara gụnyere ngwugwu ndị a. Ngwungwu npm anaghị ebu ha n'ime: npm na-etinye ha n'akụkụ OmniRoute, ọ gwụla ma ewepụghị ndabere nhọrọ. Ihe nrụpụta kwụ ọtọ na-eṅomi ha site na mgbọrọgwụ `node_modules` mgbe etinyere ya ebe ahụ.
+
+Mgbe ha na-anọghị, ọnụ ụzọ adabere na onye ọrụ (a `@atjsh/llmlingua-2` resolve probe in `worker.ts`) daa na engine.** ada-emepe nkiti** — na-ahọpụta LLMLingua na-aghọ no-op (ederede eweghachiri na-agbanweghị, ọ nweghị njehie abanyela). Iji mee ka ọ rụọ ọrụ n'ebe a kpachara, wụnye nchịkọta nhọrọ:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Mwepụ `@tensorflow/tfjs` (2.0.4 +) na-ewepụ ~ 800 MB onye na-enye aka na mbụ — akara ụkwụ fọdụrụnụ bụ transformers.js + onnxruntime-node runtimes, gbakwunyere ụdị TinyBERT (~ 57 MB) ebudatara na mbụ (ọ bụghị site npm).
@@ -145,11 +148,11 @@ Kwa gburugburu:
 
 - **Dev / `npm install`** — arụnyere na-akpaghị aka ma ọ bụrụ na ị gafere `--omit=optional` (ma ọ bụ `--no-optional`). Ọ nweghị ihe achọrọ.
 - **Global npm (`npm i -g omniroute`) / guzoro ọtọ** — na-agba ọsọ iwu wụnye n'elu n'ime ndekọ ngwugwu arụnyere, ma ọ bụ tinyegharịa na-ahapụghị deps nhọrọ.
-- **Docker** — tinye iwu wụnye na oyi akwa onyonyo ewepụtara; na-ebipụta image ụgbọ mmiri ebughibu site imewe.
+- **Docker** — onyonyo ebipụtara gụnyere ngwugwu, yabụ ọ nweghị ihe ịwụnye. A ka na-ebudata ụdị ahụ site na HuggingFace Hub na ojiji mbụ, belụsọ `modelPath` tụrụ na nnomi mpaghara.
 - **VPS (PM2)** — tinye n'ime `node_modules` ngwa ahụ, malitegharịa usoro ka onye ọrụ wee nyochaa ọnụ ụzọ ámá ahụ ọzọ.
-- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Iwu a na-enyocha ihe ndabere nwa amaala, na-ewu Next.js, wee na-agba `scripts/build/colocate-standalone.mjs` mgbe ihe nrụpụta gachara. Edemede colocation na-ejikọta onye ọrụ na esbuild wee depụta ihe ndabere nhọrọ ya n'ime osisi kwụ ọtọ n'ihi na akara Next.js na-ahapụ ha. Agba bụ nke nwere ike, injin ahụ anaghị emeghe mgbe ndabere ya na-anọghị.
+- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Iwu a na-enyocha ndabere nke ala, na-ewu Next.js, wee na-agba `scripts/build/colocate-standalone.mjs` mgbe ihe nrụpụta gachara. Edemede colocation na-ejikọta onye ọrụ na esbuild wee depụta ihe ndabere nhọrọ ya n'ime osisi kwụ ọtọ n'ihi na akara Next.js na-ahapụ ha. Agba nwere ike, injin ahụ na-adakwa emeghe mgbe ndabere ya na-anọghị.
 
-**Chọpụta na ọ na-arụ ọrụ:** na LLMLingua ahọpụtara, ezigbo prose na-ebelata (njin ahụ kwụsịrị imeghe), na arịrịọ mbụ na-ebute nbudata ụdị n'ime `${DATA_DIR}/models/llmlingua`. Ọnụ ụzọ ámá na-ama ụma na-enyocha naanị `@atjsh/llmlingua-2` — ndị ọgbọ ndị ọzọ bụ ESM-naanị na `require.resolve` na-atụba ha ọbụna mgbe — dị ugbu a ka onye ọrụ ka na-emepe emepe ma ọ bụrụ na onye ọgbọ ọ bụla na-efu efu n'oge `import()`.
+**Chọpụta na ọ na-arụ ọrụ:** na LLMLingua ahọpụtara, ezigbo prose na-ebelata (njin ahụ kwụsịrị imeghe), na arịrịọ mbụ na-akpali nbudata ụdị n'ime `${DATA_DIR}/models/llmlingua`. Ọnụ ụzọ ámá na-ama ụma na-enyocha naanị `@atjsh/llmlingua-2` — ndị ọgbọ ndị ọzọ bụ ESM-naanị na `require.resolve` na-atụba ha ọbụna mgbe — dị ugbu a ka onye ọrụ ka na-emepe emepe ma ọ bụrụ na onye ọgbọ ọ bụla na-efu efu n'oge `import()`.
 
 ## Pipelines Ndị E Kpokọtara
 
@@ -371,7 +374,7 @@ Mkpakọ na-egosipụta ngwa MCP ise:
 - **Ngwugwu asụsụ Caveman `de` / `fr` / `ja` ezughị ezu.** Ha na-ebufe iwu `context` + `filler` + `structural` mana enweghị ngwugwu `dedup` / `ultra`, ya mere ike `ultra` adịghị ike karịa `full` maka asụsụ ndị ahụ (ha na-eji naanị iwu nke ha — enweghị ndabere na-agbachi nkịtị na iwu `dedup`/`ultra` Bekee, nke ga-emebi ederede mba ọzọ). `en` / `es` / `id` / `pt-BR` zuru ezu. A na-anabata onyinye nke `dedup.json` + `ultra.json` maka ngwugwu ndị ezughị ezu.
 - **Telemetry agbakọtara na-edepụta naanị injin ndị ejikọtara.** Nzọụkwụ pipeline agbakọtara nke injin ya gbara ọsọ mana o mepụtara nchekwa 0 % na-eweghachi `stats:null` ma yabụ na ọ pụtaghị na `engineBreakdown` — enweghị ike ịmata ya na nzọụkwụ a wụpụrụ. Ịmata ọdịiche dị n'etiti "gbaa ọsọ, 0 %" na "wụpụrụ" ga-achọ mgbanwe ụdị nbibi ma yigharịrị ya.
 
-## Nkwado
+## nkwado
 
 Ọnụ ụzọ elekwasị anya maka mpaghara a bụ:
 

@@ -67,7 +67,7 @@ Cavemanin, RTK ja LLMLingua-2:n lisäksi rekisteri toimittaa useita erikoistunei
 | session-dedup  | `session-dedup`  | Sisältökohtainen käännösten päällekkäisyyden poistaminen (TokenMizer-vaikutteinen): eliminoi tekstin, joka on jo nähty saman istunnon aikaisemmissa käännöksissä.                                                      |
 | luku-elinkaari | `read-lifecycle` | Ota käyttöön, oletuksena pois päältä. Tiivistää lukutyökalun tuloksen lyhyeksi tynkäksi, kun tiukasti myöhempi Read/Write koskettaa samaa polkua. Hämärä ja semanttinen: se kirjoittaa uudelleen jo lähetetyn viestin. |
 
-**CCR retrieve-protocol -ohje (#8033):** Ensimmäistä kertaa CCR korvaa pyynnön ≥ 1 -lohkon, moottori lisää yhden idempotentin `system` -sanoman (jossa on `[CCR protocol]` sentinel), joka opettaa soittajalle merkin → työkalun sopimus: mitä `[CCR retrieve hash=<24hex> chars=N]` -merkki tarkoittaa, että hash on kopioitava sanatarkasti (kaikki 24 hex-merkkiä ovat todennäköisiä — -merkkiä) ei löydy" puuttuu), ja että `[dedup:ref sha=...]` -merkki tarkoittaa "katsoa taaksepäin historiassa", ei "soita työkalulle". Setti ruiskutetaan** vain kun soittajan mainostama `tools[]` osoittaa, että se voi todella saavuttaa `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — tavallinen OpenAI-yhteensopiva soittaja ilman tätä työkalua ei saa koskaan käskyä soittaa johonkin, jota se ei voi tavoittaa. Idempotenssi vahvistetaan skannaamalla vartijan viestihistoria ennen pistämistä, joten usean kierroksen pyynnöt (jotka toistavat aiempia viestejä) eivät pinoa nuottia kerran vuorossa.
+**CCR retrieve-protocol -ohje (#8033):** kun pakkaus jättää merkin pyyntöön, viestiin tai Claude `tool_result` sisään, liukuhihna lisää yhden, idempotentin järjestelmähuomautuksen (johtien `[CCR protocol]` sentinel). Claude Messages -runko saa sen ylätason `system` -kentän loppuun; muut elimet saavat johtavan `system` viestin. Keskustelun ensimmäinen merkki muuttaa siksi kehotteen alun ja maksaa yhden kehotteen välimuistin puuttumisen. Muistiinpano opettaa soittajalle merkin → tool sopimus: mitä `[CCR retrieve hash=<24hex> chars=N]` -merkki tarkoittaa, että hash on kopioitava sanatarkasti (kaikki 24 heksadesimaalimerkkiä — väärin kopioidut tiivisteet ovat todennäköinen syy "lohkoa ei löydy" -virheisiin), ja että `[dedup:ref sha=...]` -merkki tarkoittaa "katsokaa taaksepäin historiassa", ei "kutsuta työkalua". Setti ruiskutetaan** vain kun soittajan mainostama `tools[]` osoittaa, että se voi todella saavuttaa `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — Pelkkä OpenAI-yhteensopiva soittaja ilman tätä työkalua ei saa koskaan käskyä soittaa johonkin, jota se ei voi tavoittaa. Idempotenssi vahvistetaan skannaamalla vartijan viestihistoria ennen pistämistä, joten usean kierroksen pyynnöt (jotka toistavat aiempia viestejä) eivät pinoa nuottia kerran vuorossa.
 
 ### Relevanssi
 
@@ -124,20 +124,23 @@ Oletusmalli on**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB
 
 ### Valinnaiset riippuvuudet ja tilausasennukset
 
-Karsittava LLMLingua runtime peer-pino on** valinnainen** . Kaksi pakkausta ilmoitetaan `optionalDependencies` nä `package.json` ssä ja säilytetään** ulkoinen** tuotantokoon mukaan (`scripts/build/prepublish.ts` ei niputa niitä):
+LLMLingua ajonaikainen pino on** valinnainen** . Kolme pakkausta ilmoitetaan `optionalDependencies` ksi `package.json` ssä ja säilytetään** ulkoinen** tuotantokoon mukaan (`scripts/build/prepublish.ts` ei niputa niitä):
 
-| Paketti              | Versio (pin) | Huomautuksia                                   |
-| -------------------- | ------------ | ---------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`      | Sisäänpääsy paketti; julistaa muut vertaisiksi |
-| `js-tiktoken`        | `^1.0.20`    | Tokenizer                                      |
+| Paketti                     | Versio    | Huomautuksia                                   |
+| --------------------------- | --------- | ---------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Sisäänpääsy paketti; julistaa muut vertaisiksi |
+| `@huggingface/transformers` | `^4.3.2`  | Lataa ja käyttää ONNX -mallia                  |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                      |
 
-`@huggingface/transformers` on kiinnitetty `^4.2.0` hen (jaettu paikallisen upotuspolun kanssa ja jäljitetty myös itsenäiseen nippuun); `@atjsh/llmlingua-2@2.0.5` vertailee sitä `"^3.5.2 || ^4.0.0"` kanssa, joten sekä Transformers.js v3 että v4 ovat tuettuja. Vuodesta 2.0.4 lähtien `@atjsh/llmlingua-2` ei enää vaadi `@tensorflow/tfjs`, mikä poisti suurimman yksittäisen tekijän (TensorFlow.js) SLM pinosta. Vain kaksi yllä olevaa pakettia ovat karsittavia SLM vertaisia. Tavallinen `npm install` (dev) asentaa valinnaisen pinon automaattisesti, ellei valinnaisia riippuvuuksia jätetä pois.
+`@huggingface/transformers` jaetaan paikallisen upotuspolun kanssa ja jäljitetään myös itsenäiseen nippuun. `@atjsh/llmlingua-2@3.0.0` vertaa sitä `^4.2.0` kanssa, joten se ei enää tue Transformers.js v3:a. Vuodesta 2.0.4 lähtien `@atjsh/llmlingua-2` ei enää vaadi `@tensorflow/tfjs`, mikä poisti suurimman yksittäisen tekijän (TensorFlow.js) SLM pinosta. Tavallinen `npm install` (dev) asentaa valinnaisen pinon automaattisesti, ellei valinnaisia riippuvuuksia jätetä pois.
 
-**Miksi on-demand:** npm:n julkaisema paketti, erillinen paketti ja Docker kuvatoimitus** ilman** nämä deps pysyä hoikkana. Kun he ovat poissa, työntekijän riippuvuusportti ( `@atjsh/llmlingua-2` -selvitysanturi `worker.ts`:ssä) epäonnistuu ja moottori** epäonnistuu-avautuu hiljaa** — LLMLingua valinnasta tulee no-op (teksti palautetaan muuttumattomana, virhettä ei kirjata). Aktivoidaksesi sen karsitussa ympäristössä, asenna valinnainen pino:
+**Mistä ne tulevat:** julkaistu Docker kuva sisältää nämä paketit. Npm-paketti ei sisällä niitä: npm asentaa ne OmniRoute viereen, ellei valinnaisia riippuvuuksia jätetä pois. Erillinen koontiversio kopioi ne juuri `node_modules`, kun ne asennetaan sinne.
+
+Kun he ovat poissa, työntekijän riippuvuusportti ( `@atjsh/llmlingua-2` -selvitysanturi `worker.ts`:ssä) epäonnistuu ja moottori** epäonnistuu-avautuu hiljaa** — valitsemisesta LLMLingua tulee no-op (teksti palautetaan muuttumattomana, virhettä ei kirjata). Aktivoidaksesi sen karsitussa ympäristössä, asenna valinnainen pino:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs` poisto (2.0.4 +) eliminoi aiemmin hallitsevan ~ 800 MB -avustajan — jäljellä oleva jalanjälki on transformers.js + onnxruntime-node runtimes sekä TinyBERT malli (~ 57 MB), joka on ladattu ensimmäisellä käyttökerralla (ei np:n kautta).
@@ -146,9 +149,9 @@ Ympäristöä kohden:
 
 - **Kehittäjä / `npm install`** — asennetaan automaattisesti, ellet läpäissyt `--omit=optional` (tai `--no-optional`). Toimia ei tarvita.
 - **Globaali npm (`npm i -g omniroute`) / erillinen** — suorita yllä oleva asennuskomento asennetun paketin hakemistossa tai asenna uudelleen jättämättä pois valinnaisia depsiä.
-- **Docker** — lisää asennuskomento johdettuun kuvakerrokseen; julkaistu kuva on suunnittelultaan ohut.
-- **VPS (PM2)** — asenna sovelluksen `node_modules`:hen ja käynnistä prosessi sitten uudelleen, jotta työntekijä tutkii portin uudelleen.
-- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Komento tarkistaa alkuperäiset riippuvuudet, rakentaa Next.js ja suorittaa sitten `scripts/build/colocate-standalone.mjs`, kun koonti on onnistunut. Kolokaatiokomentosarja niputtaa työntekijän esbuildin kanssa ja kopioi sen valinnaiset riippuvuudet itsenäiseen puuhun, koska Next.js jäljitys jättää ne pois. Kolokaatio on idempotenttia, ja moottori epäonnistuu, kun sen riippuvuudet puuttuvat.
+- **Docker** — julkaistu kuva sisältää paketit, joten mitään ei tarvitse asentaa. Malli ladataan edelleen HuggingFace Hubista ensimmäisellä käyttökerralla, ellei `modelPath` viittaa paikalliseen kopioon.
+- **VPS (PM2)** — asentaa sovelluksen `node_modules` hen ja käynnistä sitten prosessi uudelleen, jotta työntekijä tutkii portin uudelleen.
+- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Komento tarkistaa alkuperäiset riippuvuudet, rakentaa Next.js ja suorittaa sitten `scripts/build/colocate-standalone.mjs` koonnon onnistumisen jälkeen. Kolokaatiokomentosarja niputtaa työntekijän esbuildin kanssa ja kopioi sen valinnaiset riippuvuudet itsenäiseen puuhun, koska Next.js jäljitys jättää ne pois. Kolokaatio on idempotenttia, ja moottori epäonnistuu, kun sen riippuvuudet puuttuvat.
 
 **Varmista, että se on aktiivinen:** kun LLMLingua on valittuna, todellinen proosa itse asiassa kutistuu (moottori lakkaa avautumasta), ja ensimmäinen pyyntö käynnistää mallin latauksen `${DATA_DIR}/models/llmlingua` hen. Portti tutkii tarkoituksella vain `@atjsh/llmlingua-2` — muut vertaiset ovat vain ESM:iä ja `require.resolve` heittää niitä jopa silloin, kun — on läsnä, joten työntekijä silti avautuu, jos joku vertaishenkilö todella puuttuu `import()` ajalla.
 

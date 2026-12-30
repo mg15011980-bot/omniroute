@@ -83,23 +83,25 @@ Il-ġeneratur jippreserva l-kontenut bejn `<!-- skill:custom-start -->` u `<!-- 
 
 ---
 
-## Skoperta tal-REST API
+## REST API Discovery
 
-| Endpoint                     | Metodu | Deskrizzjoni                                                            | Awtentikazzjoni |
-| :--------------------------- | :----- | :---------------------------------------------------------------------- | :-------------- |
-| `/api/agent-skills`          | GET    | Elenka l-katalgu (`?category=api\|cli\|config&area=<area>` fakultattiv) | ebda waħda      |
-| `/api/agent-skills/{id}`     | GET    | Ikseb il-metadejta ta' ħila waħda                                       | ebda waħda      |
-| `/api/agent-skills/{id}/raw` | GET    | Ġib SKILL.md bħala `text/markdown`                                      | ebda waħda      |
-| `/api/agent-skills/coverage` | GET    | Statistika tal-kopertura (kemm jeżistu fajls SKILL.md)                  | ebda waħda      |
-| `/api/agent-skills/generate` | POST   | Attiva l-ġeneratur (dryRun/prune/onlyIds)                               | ġestjoni        |
+| Endpoint                     | Metodu | Deskrizzjoni                                                               | Awt      |
+| :--------------------------- | :----- | :------------------------------------------------------------------------- | :------- |
+| `/api/agent-skills`          | GET    | Lista katalgu (mhux obbligatorju `?category=api\|cli\|config&area=<area>`) | ġestjoni |
+| `/api/agent-skills/{id}`     | GET    | Ikseb metadejta tal-ħiliet singoli                                         | ġestjoni |
+| `/api/agent-skills/{id}/raw` | GET    | Fetch SKILL.md as `text/markdown`                                          | ġestjoni |
+| `/api/agent-skills/coverage` | GET    | Stats tal-kopertura (kemm jeżistu fajls SKILL.md )                         | ġestjoni |
+| `/api/agent-skills/generate` | POST   | Trigger generator (dryRun/prune/onlyIds)                                   | ġestjoni |
 
-Eżempju — elenka l-ħiliet kollha tal-API:
+Meta l-login tad-dashboard ikun mitfi, l-erba’ rotot GET huma miftuħa u `generate` xorta jeħtieġ awtentikazzjoni. Meta l-login ikun mixgħul, żid `-H "Authorization: Bearer YOUR_KEY"` mal-eżempji `GET /api/agent-skills` f'din il-gwida, b'ċavetta API li għandha l-ambitu `manage`. L-eżempju GitHub ma jeħtieġ l-ebda ċavetta.
+
+Eżempju — elenka l-ħiliet API kollha:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Eżempju — ġib SKILL.md wieħed:
+Eżempju — jġib SKILL.md wieħed:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -165,7 +167,7 @@ Ara [A2A-SERVER.md](./A2A-SERVER.md) għad-dettalji tal-protokoll.
 | `omni-sync-cloud`      | sync-cloud           | Sinkronizzazzjoni tas-sħab             |
 | `omni-db-backups`      | db-backups           | Backups tad-database                   |
 | `omni-webhooks`        | webhooks             | Dispatcher tal-avvenimenti tal-Webhook |
-| `omni-mcp`             | mcp                  | MCP server (110 għodda, 3 trasporti)   |
+| `omni-mcp`             | mcp                  | MCP server (stdio, SSE, HTTP stream)   |
 | `omni-agents-a2a`      | agents-a2a           | A2A agent protocol                     |
 | `omni-version-manager` | maniġer tal-verżjoni | Ġestjoni tal-verżjoni u l-aġġornament  |
 | `omni-inference`       | inferenza            | Inferenza diretta / tlestija           |
@@ -204,46 +206,48 @@ Ara [A2A-SERVER.md](./A2A-SERVER.md) għad-dettalji tal-protokoll.
 
 ---
 
-## Kif l-Aġenti Esterni Jikkunsmaw il-Ħiliet
+## Kif Aġenti Esterni Jikkunsmaw Ħiliet
 
-### 1. Skoperta permezz ta’ REST
+### 1. Discovery via REST
 
 ```bash
-# Ikseb il-katalgu sħiħ
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+# Get the full catalog
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Ikseb SKILL.md għall-injezzjoni tal-kuntest
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+# Get SKILL.md for context injection
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Skoperta permezz ta’ MCP
+### 2. Discovery via MCP
 
 ```typescript
-// Fi klijent MCP ta’ Claude Desktop / Cursor:
+// In a Claude Desktop / Cursor MCP client:
 const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
-// result.skills → firxa ta’ AgentSkill b’rawUrl għal kull wieħed
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Skoperta permezz ta’ A2A
+### 3. Discovery via A2A
 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table hija tabella Markdown bl-IDs kollha tal-45 ħila + kolonni rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Ġib direttament minn GitHub raw (mingħajr server meħtieġ)
+### 4. Direct GitHub raw fetch (l-ebda server meħtieġ)
 
 ```bash
 BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
+
+---
 
 ## Ġeneratur
 

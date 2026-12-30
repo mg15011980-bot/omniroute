@@ -403,7 +403,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>` UTC dagi ISO 8601 lahzasidir. Keyin rad etish `Retry-After` olib boradi: shu lahzagacha bo'lgan butun soniya, ortiqcha bir. Shuncha vaqt kutgan mijoz bir lahzadan keyin ko‘pi bilan bir soniyadan keyin qayta urinib ko‘radi. Vaqt noma'lum bo'lsa, rad etishda na jumla, na sarlavha mavjud. Mutlaq cheklovdan voz kechish ikkalasini ham o'z ichiga olmaydi. Umumiy kod `quota_share_blocked` bo'lib qoladi.
 
-Ulashishni rad etish umumiy ulanishga ta'sir qilmaydi. U sovutishni o'rnatmaydi, model blokirovkasi yo'q va provayder o'chirgichining nosozligi yo'q va hovuzning boshqa kalitlari xizmat qilishda davom etadi. Komboning har bir nishoni o'z ulushi uchun kalitni rad etganda, kombinatsiya kutmasdan 429 ga javob beradi. Uning javobi `Retry-After` sifatida ishora qiladi. O'rnatish yo'li rad etishni xuddi shu jumla bilan tugatadi va hech qanday `Retry-After` yubormaydi.
+Ulashishni rad etish umumiy ulanishga ta'sir qilmaydi. U sovutishni o'rnatmaydi, model blokirovkasi yo'q va provayder o'chirgichining nosozligi yo'q va hovuzning boshqa kalitlari xizmat qilishda davom etadi. Komboning har bir nishoni o'z ulushi uchun kalitni rad etganda, kombinatsiya kutmasdan 429 ga javob beradi. Uning javobi `Retry-After` sifatida ishora qiladi. Agar undan oldin provayder chaqirilmagan bo'lsa, rad etish `maxGlobalAttempts` hisobga olinmaydi. Keyin kombinatsiya so'rovning qolgan qismi uchun bir xil ulanishga biriktirilgan boshqa maqsadlarni o'tkazib yuboradi, ikkita istisnodan tashqari: model qopqog'i faqat bitta modelni rad etadi va `fallbackOnlyOnQuotaExhaustion` nishon hali ham so'raladi, chunki uning o'zi rad etishi kombinatsiyani to'xtatishi mumkin. O'rnatish yo'li rad etishni xuddi shu jumla bilan tugatadi va hech qanday `Retry-After` yubormaydi.
 
 ### POST kancasi (rekord iste'mol)
 
@@ -438,19 +438,18 @@ Penalti barcha boshqa ball omillaridan keyin qo'llaniladi. Bu to'yingan kalitni 
 
 Komponentlar (barchasi `src/app/(dashboard)/dashboard/costs/quota-share/` da):
 
-| Komponent              | Maqsad                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| `QuotaConceptCard`     | Yangi foydalanuvchilarga kvota taqsimotini tushuntiruvchi kirish kartasi             |
-| `CreatePoolModal`      | Yangi kvota pulini yarating (ulanish + nomi + boshlang'ich ajratmalar)               |
-| `PoolCard`             | Har bir hovuz uchun xulosa: ism, ulanish, ajratish soni                              |
-| `DimensionBar`         | Har bir o'lchovli stacked bar: har bir kalitning + foydalanishdagi ulushi            |
-| `AllocationTable`      | Iste'mol qilingan, adolatli ulush, deficit/surplus, qarz olish bayrog'i bilan jadval |
-| `BurnRateChart`        | EMA kuyish tezligi chiziqli diagrammasi ( `dynamic()` orqali dangasa Recharts)       |
-| `EditAllocationsModal` | Hovuz uchun taqsimlash og'irliklari, cheklar va siyosatlarni tahrirlang              |
-| `BorrowModeField`      | Sehrgarda qarz olish rejimi selektori (`saturation` yoki `consent`).                 |
-| `LendingBadge`         | Kredit beruvchi kalitda faqat oʻqish uchun nishon, faqat `consent` hovuzlarida       |
+| Komponent          | Maqsad                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `QuotaConceptCard` | Yangi foydalanuvchilarga kvota taqsimotini tushuntiruvchi kirish kartasi             |
+| `PoolWizard`       | Hovuz yarating yoki tahrirlang: hisob, reja limitlari, kalitlar va ajratmalar        |
+| `PoolCard`         | Har bir hovuz uchun xulosa: ism, ulanish, ajratish soni                              |
+| `DimensionBar`     | Har bir o'lchovli stacked bar: har bir kalitning + foydalanishdagi ulushi            |
+| `AllocationTable`  | Iste'mol qilingan, adolatli ulush, deficit/surplus, qarz olish bayrog'i bilan jadval |
+| `BurnRateChart`    | EMA kuyish tezligi chiziqli diagrammasi ( `dynamic()` orqali dangasa Recharts)       |
+| `BorrowModeField`  | Sehrgarda qarz olish rejimi selektori (`saturation` yoki `consent`).                 |
+| `LendingBadge`     | Kredit beruvchi kalitda faqat oʻqish uchun nishon, faqat `consent` hovuzlarida       |
 
-Kredit nishoni foizni va belgilangan muddatni UTC zona nomi bilan ko'rsatadi. U foydalanish oniy tasvirini olish vaqtida oxirgi muddatni belgilaydi. Muddati o'tgan yoki o'qib bo'lmaydigan muddat `lending expired` sifatida ko'rsatiladi.
+Kredit nishoni foizni va belgilangan muddatni UTC zona nomi bilan ko'rsatadi. U foydalanish snapshoti vaqtida oxirgi muddatni belgilaydi. Muddati o'tgan yoki o'qib bo'lmaydigan muddat `lending expired` sifatida ko'rsatiladi.
 
 Sahifa bog'lanadi:
 
@@ -460,11 +459,11 @@ Sahifa bog'lanadi:
 
 Hovuz ustasining kalitlari qadamida `Show usage by member to key holders` qutisi mavjud. U hovuzning `memberBreakdown` opsiyasini o'rnatadi ( [A'zolar foydalanishiga](#member-usage) qarang). Uning ostida, sehrgar qaysi kalitni ishlatganini biladigan kishi ushbu kalitga satrni moslashtirishi mumkinligi haqida ogohlantiradi. Belgilangan katak bilan, qadam uchtadan kam yoki 20 dan ortiq tugmalar ro'yxatini ko'rsatsa, shunday deydi, chunki barlar yashirin qoladi. U qadamdagi kalitlarni sanaydi va ulardan qaysi biri so'rov yuborishi mumkinligini ayta olmaydi.
 
-### `/dashboard/costs/quota-share/plans` — Provayder rejasi konfiguratsiyasi
+### Provayder rejasini sozlash
 
-- `ProviderPlanConfigClient.tsx`: provayderni tanlash, hal qilingan rejani ko‘rish (katalogdan avtomatik yoki qo‘lda bekor qilish) va o‘lchamlarni tahrirlash uchun ochiladigan menyu.
+- Hovuz ustasining ikkinchi bosqichi hovuzning birinchi ulanishining reja o'lchamlarini tahrirlaydi.
 - O'zgarishlar `PUT /api/quota/plans/[connectionId]` ga yoziladi.
-- Oʻchirish katalogga yoki boʻsh rejaga qaytadi.
+- Xuddi shu yo'lda `DELETE` katalogga yoki bo'sh rejaga qaytadi.
 
 ---
 
@@ -737,32 +736,23 @@ DB sozlamalari (`quotaStore.*`) env varslarini bekor qiladi.
 
 ---
 
-## Muammolarni bartaraf etish
+## Muammolarni bartaraf qilish; nosozliklarni TUZATISH
 
-### Redis sozlangan, ammo ulanmayapti
+### Redis sozlangan, lekin ulanmagan
 
-`ioredis` o‘rnatilganini (`npm ls ioredis`) va `QUOTA_STORE_REDIS_URL`
-manzili mavjudligini tekshiring. Ulanish amalga oshmasa, fabrika SQLite’ga
-qaytadi (bu `warn` darajasida jurnalga yoziladi).
+`ioredis` o'rnatilganligini (`npm ls ioredis`) va `QUOTA_STORE_REDIS_URL` kirish mumkinligini tekshiring. Ulanish uzilib qolsa, zavod SQLite ga qaytadi ( `warn` da ro'yxatdan o'tgan).
 
-### `peek` eskirgan ma’lumotni qaytaradi / ochiq ruxsat rejimiga o‘tadi
+### `peek` eskirgan / ishlamay qolganni qaytaradi
 
-Agar `peek` istisno chiqarsa, `enforceQuotaShare` natijani "ruxsat berish" sifatida qabul qiladi (ochiq ruxsat rejimi).
-Asosiy sababni aniqlash uchun `pino` jurnallaridagi `quota:enforce` va
-`quota:factory` yozuvlarini tekshiring.
+Agar `peek` tashlasa, `enforceQuotaShare` natijani "ruxsat berish" (ochiq-ochiq) deb hisoblaydi. Asosiy sababni aniqlash uchun `quota:enforce` va `quota:factory` yozuvlari uchun `pino` jurnallarini tekshiring.
 
-### Sarf hisoblagichining siljishi
+### Iste'mol hisoblagichining drifti
 
-Agar provayderdagi amaldagi foydalanish hisoblagichlardan farq qilsa, bu kutilgan holat —
-2 segmentli sirg‘aluvchi oynada oyna chegaralarida ~1% xatolik mavjud va `consume`
-javobdan keyin natijani kutmasdan ishga tushiriladi. To‘yinganlik signali (`saturationSignals.ts`)
-provayderning haqiqiy foydalanish darajasini 30 soniyalik TTL bilan o‘qiydi va `globalUsedPercent`
-qiymatini shunga mos ravishda sozlaydi.
+Haqiqiy provayderdan foydalanish hisoblagichlardan farq qiladigan bo'lsa, — 2 chelakli toymasin oynada oyna chegaralarida ~ 1% xato bo'lishi kutiladi va `consume` yong'in va unutishdan keyingi javobdir. To'yinganlik signali (`saturationSignals.ts`) 30s TTL bilan haqiqiy provayderdan foydalanishni o'qiydi va `globalUsedPercent` mos ravishda sozlaydi.
 
-### Hovuz sarflanish tezligi uchun "ma’lumot yo‘q" deb ko‘rsatmoqda
+### Hovuz yonish tezligi uchun "ma'lumot yo'q" ni ko'rsatadi
 
-`computeBurnRate` uchun kamida 2 ta tarixiy namuna talab etiladi. Avval
-`consume` chaqiruvlari bo‘lmagan yangi hovuzlarda `tokensPerSecond: 0` va `timeToExhaustionMs: null` ko‘rsatiladi.
+Yonish tezligi - bu oynaning uzunligiga bo'lingan surma oynaning token iste'moli (`computeBurnRateFromWindow` `src/lib/quota/burnRate.ts`). Rejada `tokens` o'lchami va oxirgi oynada `consume` chaqiruvi kerak. Hovuz bitta to'liq oyna uchun ishlatilmaguncha, stavka haqiqiydan past bo'ladi.
 
 ---
 

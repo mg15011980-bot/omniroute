@@ -153,7 +153,7 @@ U modelů bez cenových dat OmniRoute přejde na **odhad nákladů** pomocí int
 
 ## Agregace období
 
-Modul `usageAnalytics.ts` počítá widgety řídicího panelu z nezpracovaných dat o používání. Podporuje 7 časových rozsahů:
+Modul `usageAnalytics.ts` vypočítá widgety řídicího panelu z nezpracovaných dat o používání. Podporuje 7 časových rozsahů:
 
 | Rozsah   | Okno                             | Případ použití                    |
 | -------- | -------------------------------- | --------------------------------- |
@@ -276,7 +276,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ## kvóta plánu OpenAdapter
 
-připojení OpenAdapter ukazují svou kvótu plánu v** Limity použití → poskytovatele** , čtěte z `https://api.openadapter.in/v1/usage` stejným klíčem API jako chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter uvádí procenta, nikoli počty požadavků, pro čtyři okna: 5hodinová, denní, týdenní a měsíční. Denní okno je pouze zobrazení a nikdy nevyřadí účet ze směrování. Připojení s vlastním základním URL na jiném hostiteli nevykazuje žádnou kvótu, protože jeho klíč není nikdy odeslán do OpenAdapter.
+připojení OpenAdapter zobrazují svou kvótu plánu v** Limity použití → poskytovatele** , čtěte z `https://api.openadapter.in/v1/usage` stejným klíčem API jako chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter uvádí procenta, nikoli počty požadavků, pro čtyři okna: 5hodinová, denní, týdenní a měsíční. Denní okno je pouze zobrazení a nikdy nevyřadí účet ze směrování. Připojení s vlastním základním URL na jiném hostiteli nevykazuje žádnou kvótu, protože jeho klíč není nikdy odeslán do OpenAdapter.
 
 ---
 
@@ -382,7 +382,7 @@ Uchovávání historie použití se konfiguruje prostřednictvím Nastavení dat
 
 Ve výchozím nastavení se historie použití uchovává pro** 90 dní** .
 
-Snímky kvóty poskytovatele jsou zametány samostatně, s vestavěnou hranicí 90 dnů. Uložená hodnota ji nahradí:** Snímky kvót (dny)** v Nastavení databáze přijímá 1 až 365 a `retention.quotaSnapshots` v API přijímá 1 až 3650. Jakékoli uložení na této stránce řídicího panelu také ukládá hodnotu zobrazenou v poli.
+Snímky kvóty poskytovatele jsou zametány samostatně, s vestavěnou hranicí 90 dnů. Uložená hodnota ji nahradí:** Snímky kvót (dny)** v Nastavení databáze akceptuje 1 až 365 a `retention.quotaSnapshots` v API akceptuje 1 až 3650. Uložením nastavení databáze do řídicího panelu se také uloží hodnota zobrazená v tomto poli.
 
 ### Čištění
 

@@ -165,40 +165,59 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 Ir-rispons jinkludi `publicUrl` assenjat (eż. `https://abcd-1234.ngrok-free.app`). Id-dominji, ir-reġjuni u r-regoli tal-politika tad-dwana għandhom jiġu kkonfigurati fid-dashboard ngrok — OmniRoute innifsu jibgħat biss il-mira lokali URL lill- SDK.
 
-## 3. Tailscale Funnel
+## 3. Tailscale Lembut
 
-`src/lib/tailscaleTunnel.ts` jorkestra s-CLI `tailscale` tas-sistema biex jesponi l-port lokali tal-API permezz ta' **Funnel** (il-ħruġ ta' Tailscale lejn l-internet pubbliku għas-serve). Jappoġġja ċ-ċiklu tal-ħajja kollu: installazzjoni, login, startjar tad-daemon, attivazzjoni, diżattivazzjoni.
+`src/lib/tailscaleTunnel.ts` orkestra s-sistema `tailscale` CLI biex tesponi l-port API lokali permezz** Lembut** (ħruġ mill-internet pubbliku ta'Tailscale għall-servu). Jappoġġja ċ-ċiklu tal-ħajja sħiħ: installa, login, daemon start, enable, disable.
 
-L-implimentazzjoni tħaddem `tailscale funnel --bg <port>` (modalità fl-isfond). Il-URL pubbliku għandu l-format `https://<machine>.<tailnet>.ts.net/`.
+L-implimentazzjoni tinvoka `tailscale funnel --bg <port>` (modalità ta' sfond). Il-pubbliku URL għandu l-għamla `https://<machine>.<tailnet>.ts.net/`.
 
 ### Prerekwiżiti
 
-1. Installa Tailscale (jew ħalli lil OmniRoute jagħmel dan — ara l-endpoint `install` hawn taħt).
+1. Installa Tailscale (jew ħalli OmniRoute jagħmel dan — ara `install` endpoint hawn taħt).
 2. Idħol (`tailscale login` jew permezz tal-endpoint `login` ta' OmniRoute).
-3. Attiva Funnel għat-tailnet tiegħek fil-console tal-amministrazzjoni ta' Tailscale:
+3. Ippermetti l-Lembut għat-tailnet tiegħek fil-console ta' l-amministrazzjoni Tailscale :
    <https://login.tailscale.com/admin/settings/features>.
 
-Fuq Linux u macOS id-daemon (`tailscaled`) jeħtieġ `sudo` biex jiġi kkontrollat. L-endpoints POST jaċċettaw field fakultattiv `sudoPassword` li jiġi mgħoddi lill-cache tal-passwords MITM ta' OmniRoute (`getCachedPassword` / `setCachedPassword`) għat-tul tas-sejħa. Windows juża l-installazzjoni awtomatika tas-servizz f'
-`C:\Program Files\Tailscale\tailscale.exe`.
+Fuq Linux u macOS id-daemon (`tailscaled`) jeħtieġ li `sudo` jikkontrolla. L-endpoints POST jaċċettaw qasam `sudoPassword` fakultattiv li jintbagħat lill-cache tal-password MITM ta' OmniRoute(`getCachedPassword` / `setCachedPassword`) għat-tul tas-sejħa. Windows juża s-servizz default install `C:\Program Files\Tailscale\tailscale.exe`.
 
-### Endpoints REST
+### X'Enable u Waqqaf il-bidla
 
-Tailscale għandu superfiċje aktar rikka mill-backends l-oħrajn minħabba li l-installazzjoni, il-login, id-daemon, u t-tunnel huma aspetti separati.
+OmniRoute tamministra entrata waħda Tailscale: `/` fuq il-port 443, li tipponta lejn il-port API tagħha stess.
 
-| Endpoint                              | Metodu | Għan                                                                        |
-| ------------------------------------- | ------ | --------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | Status aggregat tat-tunnel (`phase`, `tunnelUrl`, `apiUrl`, eċċ.)           |
-| `/api/tunnels/tailscale/check`        | `GET`  | Verifika ta' livell aktar baxx: installat? illoggjat? id-daemon jaħdem?     |
-| `/api/tunnels/tailscale/install`      | `POST` | Installa Tailscale (avvenimenti tal-progress trażmessi b'SSE) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Ibda `tailscaled` fuq Linux/macOS                                           |
-| `/api/tunnels/tailscale/login`        | `POST` | Ibda l-fluss tal-login; jirritorna `authUrl` biex jinfetaħ fi browser       |
-| `/api/tunnels/tailscale/enable`       | `POST` | Ibda l-Funnel għall-port tal-API                                            |
-| `/api/tunnels/tailscale/disable`      | `POST` | Waqqaf il-Funnel                                                            |
+**Ippermettiet** jiftaħ dik id-dħul. Meta l-port 443 ikun diġà qed jintuża minn dħul ieħor Tailscale, jew meta l-entrati kurrenti ma jistgħux jinqraw, iwieġeb `409` bir-raġuni u ma jbiddel xejn.
 
-L-endpoints kollha ta' Tailscale jeħtieġu awtentikazzjoni ta' ġestjoni (ara `routeUtils.ts ::
-requireTailscaleAuth`).
+**Waqqaf** jagħlaq dik l-entrata, imbagħad jaqra l-entrati mill-ġdid biex tikkonfermaha. Jekk dan ma jistax jiġi kkonfermat, iwieġeb `500`, il-mina tibqa 'mmarkata bħala attivata, u tista' tiċċekkja l-istat `tailscale funnel status`. It-tweġiba għandha żewġ oqsma oħra:
 
-Eżempju ta' attivazzjoni:
+| Qasam    | Valur            | Tifsira                                                                    |
+| -------- | ---------------- | -------------------------------------------------------------------------- |
+| `funnel` | `closed`         | Il-Lembut huwa magħluq                                                     |
+| `funnel` | `closed_port`    | Il-Lembut huwa magħluq, u l-Lembut issa huwa mitfi għall-port kollu 443    |
+| `funnel` | `open_elsewhere` | Id-dahla ta'OmniRoute hija maghluqa, imma iehor iżomm il-port 443 miftuh   |
+| `daemon` | `stopped`        | OmniRoute kienet bdiet `tailscaled`, u spiċċat                             |
+| `daemon` | `not_ours`       | OmniRoute ma bediex `tailscaled`, allura jibqa' jaħdem                     |
+| `daemon` | `needs_password` | OmniRoute beda `tailscaled`, imma jeħtieġ `sudoPassword` biex iwaqqafha    |
+| `daemon` | `unverified`     | Mhux ċert li OmniRoute bdiet `tailscaled`, jew li spiċċat                  |
+| `daemon` | `kept_in_use`    | OmniRoute beda `tailscaled`, imma xi haga ohra tigi moqdija permezz taghha |
+
+Fuq Windows, Tailscale huwa servizz tal-magna kollha u OmniRoute qatt ma jwaqqafha.
+
+### REST endpoints
+
+Tailscale għandu wiċċ aktar għani mill-backends l-oħra minħabba li l-installazzjoni, il-login, id-daemon, u l-mina huma tħassib separat.
+
+| Endpoint                              | Metodu | Għan                                                                           |
+| ------------------------------------- | ------ | ------------------------------------------------------------------------------ |
+| `/api/tunnels/tailscale`              | `GET`  | Status tal-mina aggregat (`phase`, `tunnelUrl`, `apiUrl`, eċċ.)                |
+| `/api/tunnels/tailscale/check`        | `GET`  | Kontroll tal-livell aktar baxx: installat? illoggjat? daemon running?          |
+| `/api/tunnels/tailscale/install`      | `POST` | Installa Tailscale (avvenimenti ta' progress trasmessi mill-SSE) — Linux/macOS |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Ibda `tailscaled` fuq Linux/macOS                                              |
+| `/api/tunnels/tailscale/login`        | `POST` | Ibda l-fluss tal-login; jirritorna `authUrl` biex jinfetah fil-browser         |
+| `/api/tunnels/tailscale/enable`       | `POST` | Ibda l-Lembut gall-port taz API                                                |
+| `/api/tunnels/tailscale/disable`      | `POST` | Waqqaf il-Lembut                                                               |
+
+L-endpoints kollha Tailscale jeħtieġu awtorizzazzjoni ta' ġestjoni (ara `routeUtils.ts :: requireTailscaleAuth`).
+
+Eżempju attiva:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -207,14 +226,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Jekk Funnel ma jkunx attivat fil-console tal-amministrazzjoni, ir-rispons jinkludi
-`funnelNotEnabled: true` flimkien ma' `enableUrl` biex jinfetaħ fi browser.
+Jekk Funnel ma jkunx attivat fil-console ta' l-amministrazzjoni, ir-rispons jinkludi `funnelNotEnabled: true` flimkien ma' `enableUrl` biex jinfetaħ f'browser.
 
-### Varjabbli fakultattivi tal-ambjent
+### Varsijiet tal-env fakultattivi
 
-| Varjabbli       | Għan                                         |
-| --------------- | -------------------------------------------- |
-| `TAILSCALE_BIN` | Issostitwixxi l-path tal-binarju `tailscale` |
+| Varjabbli       | Għan                                     |
+| --------------- | ---------------------------------------- |
+| `TAILSCALE_BIN` | Ikkalkola l-mogħdija binarja `tailscale` |
 
 ## Sommarju tal-endpoint
 
@@ -289,13 +307,17 @@ OmniRoute jipprova jinstalla awtomatikament mal-ewwel użu. Jekk l-installazzjon
 
 Meta r-rispons tal-abilitazzjoni jinkludi `funnelNotEnabled: true`, Lembut huwa diżattivat għat-tailnet tiegħek. Iftaħ il- `enableUrl` ritornat (jew il-paġna tal-karatteristika tal-console tal-admin) u aqleb il-Lembut.
 
+### "Port 443 diġà qed jintuża minn dħul ieħor Tailscale "
+
+Mexxi `tailscale serve status` biex tara dak li juża l-port 443. Mexxi dik id-daħla għal port ieħor jew itfih, imbagħad erġa attiva l-Lembut.
+
 ### Tunnel URL changes break OAuth
 
-Uża ngrok b'dominju riżervat jew Tailscale Funnel (it-tnejn stabbli għal kull node). Il-Mini Quick Cloudflare huma effimeri bid-disinn u mhux rakkomandati għal callbacks OAuth li jdumu.
+Uża ngrok b'dominju riżervat jew Tailscale Funnel (it-tnejn stabbli għal kull node). Il-Mini Cloudflare Quick huma effimeri bid-disinn u mhux rakkomandati għal callbacks OAuth li jdumu.
 
 ### Permess miċħud fuq Linux/macOS għal Tailscale
 
-`tailscaled` teħtieġ għerq. Ipprovdi `sudoPassword` lill-endpoint POST rilevanti, jew mexxi d-daemon lilek innifsek (`sudo systemctl start tailscaled`).
+`tailscaled` teħtieġ għerq. Ipprovdi `sudoPassword` lill-endpoint rilevanti POST, jew mexxi d-daemon lilek innifsek (`sudo systemctl start tailscaled`).
 
 ## Ara wkoll
 

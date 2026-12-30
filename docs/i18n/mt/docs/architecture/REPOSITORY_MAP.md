@@ -75,7 +75,7 @@ Il-fajls kollha traċċati fl-għerq tar-repożitorju (`git ls-files | grep -v /
 | Fajl        | Għan                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Sors waħdieni tal-verità għal kull assistent AI : konvenzjonijiet, gradi ta' kwalità, Regoli Hard |
-| `CLAUDE.md` | Claude Code-deltas speċifiċi; importazzjonijiet `AGENTS.md`                                       |
+| `CLAUDE.md` | Claude Kodiċi-deltas speċifiċi; importazzjonijiet `AGENTS.md`                                     |
 | `GEMINI.md` | Deltas speċifiċi għal Gemini; punti lura lejn `AGENTS.md`                                         |
 
 Jeżistu wkoll gwidi mdaħħla ħdejn il-kodiċi li jiddeskrivu: `open-sse/services/AGENTS.md` u `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Jeżistu wkoll gwidi mdaħħla ħdejn il-kodiċi li jiddeskrivu: `open-sse/servi
 | `eslint.complexity.config.mjs`            | Konfigurazzjoni waħedha bil-qalba `complexity` + `max-lines-per-function` biss (użata mit-testijiet)        |
 | `prettier.config.mjs` / `.prettierignore` | Prettier regoli u esklużjonijiet                                                                            |
 | `.editorconfig`                           | Defaults tal-editur (indentazzjoni ta' 2 spazji)                                                            |
-| `.markdownlint.json`                      | Lint ta' markdown konsultattiv (`npm run lint:md`)                                                          |
+| `.markdownlint.json`                      | Lint ta' markdown konsultattiv (`npm run lint:md`), fajls taqbeż `.markdownlint-cli2.jsonc`                 |
 | `.vale.ini`                               | Advisory prose lint (`npm run lint:prose`), vokabularju fiż- `.vale/`                                       |
 
 ### Testijiet, evalwazzjoni u kopertura
@@ -157,7 +157,7 @@ Jeżistu wkoll gwidi mdaħħla ħdejn il-kodiċi li jiddeskrivu: `open-sse/servi
 | `sonar-project.properties`                   | SonarQube/SonarCloud project config                                                      |
 | `knip.json`                                  | Knip mhux użata files/exports/deps config (feeds `npm run check:dead-code`)              |
 | `.size-limit.json`                           | Baġits ta' daqs ta' mazz                                                                 |
-| `.mergify.yml`                               | Għaqda konfigurazzjoni merge-queue                                                       |
+| `.mergify.yml`                               | Amalgama konfigurazzjoni tal-kju ta' amalgamazzjoni                                      |
 | `.coderabbit.yaml`                           | CodeRabbit review config                                                                 |
 | `.cbmignore`                                 | Injora l-lista għall-indiċi tal-kodiċi codebase-memory-mcp                               |
 | `.gitignore` / `.gitattributes` / `.mailmap` | Injora r-regoli, it-truf tal-linja LF għall-iskripts, l-identitajiet tal-awturi kanoniċi |
@@ -167,7 +167,7 @@ Jeżistu wkoll gwidi mdaħħla ħdejn il-kodiċi li jiddeskrivu: `open-sse/servi
 | Fajl                        | Għan                                                                                    |
 | --------------------------- | --------------------------------------------------------------------------------------- |
 | `.env.example`              | Template kkupjat għal `.env` mal-ewwel installazzjoni; lista ta' referenza ta' vars env |
-| `.env.selfhost.example`     | Template `docker-compose.selfhost.yml`                                                  |
+| `.env.selfhost.example`     | Template for `docker-compose.selfhost.yml`                                              |
 | `.env.homolog.example`      | Mudell għall-omologazzjoni runner (`npm run homolog`)                                   |
 | `.env.devin-bridge.example` | Eżempju ta' fajl env għas-setup tal-pont Devin                                          |
 | `.i18n-state.json`          | Stat tat-traduzzjoni inkrementali (hashes tas-sors għal kull dokument u lokali)         |
@@ -269,7 +269,7 @@ Moduli tal-ogħla livell ta’ min ikun jaf:
 | `db/migrationRunner/` | Migrazzjoni runner                                                                                                                   |
 | `db/adapters/`        | adapters tas-sewwieq SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                        |
 | `db/repositories/`    | Implimentazzjonijiet tar-repożitorju SQLite (combos, presets tal-bitħa, konfigurazzjoni tar-rotot)                                   |
-| `db/<domain>.ts`      | Madwar 213 modulu tad-dominju (fornituri, combos, apiKeys, settings, użu, …) — dejjem jimporta dawn direttament                      |
+| `db/<domain>.ts`      | Madwar 213-il modulu tad-dominju (fornituri, combos, apiKeys, settings, użu, …) — dejjem jimporta dawn direttament                   |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -557,11 +557,12 @@ Matriċi sħiħa: `CONTRIBUTING.md` → "Running Tests" u [COVERAGE_PLAN.md](../
 
 ## `deploy/` — Kubernetes
 
-| Mogħdija                                           | Għan                                                                                                                 |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Ċart tat-tmun (`Chart.yaml`, `values.yaml`, mudelli għall-iskjerament, servizz, dħul, PVC, sigriet, konfigurazzjoni) |
-| `deploy/kubernetes/base/`                          | Kustomize bażi (namespace, iskjerament, servizz, PVC, configmap, `secret.example.yaml`)                              |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Overlays speċifiċi għall-cluster (dħul, klassi tal-ħażna, riżorsi, sondi)                                            |
+| Mogħdija                                           | Għan                                                                                                               |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `deploy/helm/omniroute/`                           | Ċart tat-tmun (`Chart.yaml`, `values.yaml`, mudelli għall-iskjerament, servizz, ingress, PVC, sigriet, konfigmap)  |
+| `deploy/kubernetes/base/`                          | Kustomize bażi (spazju tal-isem, skjerament, servizz, PVC, configmap, politika tan-netwerk, `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Overlays speċifiċi għall-cluster (klassi tal-ħażna, riżorsi, sondi)                                                |
+| `deploy/kubernetes/components/`                    | Opt-in Ingress għal ingress-nginx jew Traefik, kull wieħed biż NetworkPolicy tiegħu jippermetti regola             |
 
 Ara [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

@@ -188,17 +188,16 @@ Ar Stacked:       nosūtīti 10K-2.5K tokenu     (piemērotās RTK+Caveman slodz
 
 ### Informācijas panelis
 
-Pārejiet uz `Dashboard → Context & Cache`:
+Dodieties uz `Dashboard → Context & Cache`:
 
-- **Caveman** — režīma atlase, valodu pakotnes, priekšskatījums un globālie noklusējuma iestatījumi
+- **Alu cilvēks** — režīma izvēle, valodu pakotnes, priekšskatījums un globālie noklusējuma iestatījumi
 - **RTK** — komandu filtra priekšskatījums, RTK drošības iestatījumi un filtru katalogs
-- **Compression Combos** — nosauktas dzinēju konveijera konfigurācijas, kas piešķirtas maršrutēšanas kombinācijām
-- **Auto-Trigger Threshold** — automātiski aktivizē saspiešanu, kad marķieru skaits pārsniedz slieksni
+- **Kompresijas kombinācijas** — nosauca dzinēju cauruļvadus, kas piešķirti maršrutēšanas kombinācijām
+- **Automātiskā palaišanas slieksnis** — automātiski aktivizē saspiešanu, kad marķieru skaits pārsniedz slieksni
 
-### Kombinācijas līmeņa ignorēšana
+### Per-Combo ignorēšana
 
-Sadaļā `Dashboard → Context & Cache → Compression Combos` piešķiriet saspiešanas kombināciju maršrutēšanas
-kombinācijai:
+Programmā `Dashboard → Context & Cache → Compression Combos` maršrutēšanas kombinācijai piešķiriet saspiešanas kombināciju:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -209,69 +208,49 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-Tas ļauj izmantot kombinētu saspiešanu bezmaksas/kodēšanas pakalpojumu sniedzējiem, vienlaikus saglabājot
-vieglā režīma izmantošanu maksas abonementiem.
+Tas ļauj free/coding pakalpojumu sniedzējiem izmantot stacked saspiešanu, vienlaikus saglabājot vienkāršoto režīmu maksas abonementiem.
 
-Šis **Per-Combo Override** piešķīrums ir atšķirīga vadīkla no **routing-combo compression
-mode** ignorēšanas (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — lauka shēma pieņem arī
-`rtk`, `stacked` un `omniglyph`) — šī ignorēšana neizvēlas nosauktu saspiešanas kombinācijas konveijera
-konfigurāciju; tā tikai iestata `compressionMode` lauku, ko izmanto
-`resolveCompressionPlan`. To var iestatīt kombinācijas kartītē (`Dashboard → Combos`) vai, sākot ar
-#6760, katrai maršrutēšanas kombinācijai sarakstā "Assign to routing"
-sadaļā `Dashboard → Context & Cache → Compression Combos`, tieši blakus iepriekš dokumentētajai
-konveijera piešķiršanas izvēles rūtiņai. Abas saskarnes saglabā datus, izmantojot to pašu
-`PUT /api/combos/{id}` galapunktu.
+Šis "Per-Combo Override" uzdevums atšķiras no vadīklas** maršrutēšanas-kombinētais saspiešanas režīms** override (Default/Off/Lite/Standard/Aggressive/Ultra/Codex atbildes — lauka shēmā tiek pieņemti arī `rtk`, `stacked` un `omniglyph`) — kas ignorē, neizvēlas nosauktu kompresijas kombinācijas konveijeru; tas vienkārši iestata `compressionMode` lauku, ar kuru konsultējas `resolveCompressionPlan`. To var iestatīt kombinētajā kartē (`Dashboard → Combos`) vai, kopš #6760, katrai maršrutēšanas kombinācijai `Dashboard → Context & Cache → Compression Combos` sarakstā "Piešķirt maršrutēšanai" tieši blakus iepriekš dokumentētajai konveijera piešķiršanas izvēles rūtiņai. Abas virsmas saglabājas caur to pašu `PUT /api/combos/{id}` beigu punktu.
 
-### Pieprasījuma līmeņa ignorēšana
+### Ignorēšana pēc pieprasījuma
 
-Nosūtiet `x-omniroute-compression` pieprasījuma galveni, lai ignorētu saspiešanas plānu vienam
-pieprasījumam. Tai ir visaugstākā prioritāte — tā ir svarīgāka par maršrutēšanas kombinācijas ignorēšanu, aktīvo profilu,
-automātisko aktivizēšanu un paneļa noklusējuma iestatījumu. Nezināmas vērtības tiek ignorētas (pieprasījums nekad netiek noraidīts), un
-globālais galvenais slēdzis joprojām kontrolē visu: ja saspiešana ir globāli izslēgta, galvene to nevar
-ieslēgt. Vērtības:
+Nosūtiet `x-omniroute-compression` pieprasījuma galveni, lai viena pieprasījuma gadījumā ignorētu saspiešanas plānu. Tam ir visaugstākā prioritāte — kas pārspēj maršrutēšanas kombinācijas ignorēšanu, aktīvo profilu, automātisko palaišanu un paneļa noklusējuma iestatījumu. Nezināmas vērtības tiek ignorētas (pieprasījums nekad netiek noraidīts), un globālais galvenais slēdzis joprojām nodrošina visu: ja saspiešana ir globāli izslēgta, galvene nevar to ieslēgt. Vērtības:
 
-| Vērtība       | Ietekme                                                                                                          |
-| ------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `off`         | Šim pieprasījumam saspiešana netiek izmantota.                                                                   |
-| `default`     | Paneļa atvasinātais Default profils (aktīvais profils tiek ignorēts). Dzinēji ar zudumiem paliek izslēgti.       |
-| `safe`        | Tas pats, kas galvenes nenorādīšana.                                                                             |
-| `allow-lossy` | Saglabā šī pieprasījuma operatora plānu, tostarp kopsavilkumus, atbilstības filtrus un stila pārrakstīšanu.      |
-| `engine:<id>` | Viens iespējots dzinējs, piemēram, `engine:rtk`. Šī ir pieprasījuma līmeņa izvēles iespēja konkrētajam dzinējam. |
-| `<combo>`     | Nosaukta kombinācija, kas vispirms tiek meklēta pēc nosaukuma (neatkarīgi no reģistra), pēc tam pēc ID.          |
+| Vērtība       | Efekts                                                                                                          |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `off`         | Šim pieprasījumam nav saspiešanas.                                                                              |
+| `default`     | No paneļa iegūtais noklusējuma profils (ignorē aktīvo profilu). Zaudējušos dzinējus atstāj.                     |
+| `safe`        | Tāpat kā galvenes izlaišana.                                                                                    |
+| `allow-lossy` | Saglabājiet šī pieprasījuma operatora plānu, tostarp kopsavilkumus, atbilstības filtrus un stila pārrakstīšanu. |
+| `engine:<id>` | Viens dzinējs, kad tas ir iespējots, piemēram, `engine:rtk`. Šī ir katra pieprasījuma izvēle šim dzinējam.      |
+| `<combo>`     | Kombinācija ar nosaukumu, kas vispirms tiek saskaņota ar nosaukumu (reģistrjutīgs) un pēc tam ID.               |
 
-Ja nav norādīts `allow-lossy`, `engine:<id>` vai nosaukta kombinācija, dzinēji ar zudumiem netiek lietoti. Ja
-Default, automātiskās aktivizēšanas vai maršrutēšanas ignorēšanas iestatījums ar zudumiem tiek pazemināts,
-OmniRoute saglabā atpazītos bezzudumu soļus no konfigurētā kombinētā konveijera konfigurācijas konfigurētajā secībā.
-Tas izmanto `session-dedup → lite` tikai tad, ja neviens konfigurētais bezzudumu solis nepaliek.
+Bez `allow-lossy`, `engine:<id>` vai nosauktas kombinācijas netiek lietoti dzinēji ar zaudējumiem. Ja tiek pazemināts zaudējums Noklusējuma, automātiskā aktivizētāja vai maršrutēšanas ignorēšana, OmniRoute saglabā atpazītos bezzudumu soļus no konfigurētā stacked konveijera konfigurētā secībā. Tas atgriežas uz `session-dedup → lite` tikai tad, ja netiek saglabāts neviens konfigurēts bezzudumu solis.
 
-Iestatījumu paneļa priekšskatījumā **Effective pipeline** tiek rādīts parastais plāns miera stāvoklī. Ja
-var tikt izpildīta automātiskā aktivizēšana, tajā pašā priekšskatījumā tiek rādīts arī nosacītais efektīvais konveijers,
-lai paneļa un izpildlaika izšķiršana bez galvenes paliktu saskaņota.
+Iestatījumu panelis** Efektīvs cauruļvads** priekšskatījums parāda parasto atpūtas plānu. Kad var palaist automātisko aktivizētāju, tajā pašā priekšskatījumā tiek rādīts arī tā nosacīti efektīvais konveijers, lai panelis un izpildlaika izšķirtspēja bez galvenes būtu saskaņota.
 
-Piemērotais plāns tiek atgriezts `X-OmniRoute-Compression: <mode>; source=<source>` atbildes
-galvenē, kur `<source>` ir viena no vērtībām `request-header`, `routing-override`, `active-profile`,
-`auto-trigger`, `default` vai `off`.
+Lietotais plāns tiek atbalsots `X-OmniRoute-Compression: <mode>; source=<source>` atbildes galvenē, kur `<source>` ir viens no `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` vai `off`.
 
 ### API
 
 ```bash
-# Iegūt saspiešanas iestatījumus
+# Get compression settings
 curl http://localhost:20128/api/settings/compression
 
-# Atjaunināt saspiešanas iestatījumus
+# Update compression settings
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Priekšskatīt konkrētu RTK/stacked lietderīgo slodzi
+# Preview a specific RTK/stacked payload
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# Uzskaitīt RTK filtru pakotnes
+# List RTK filter packs
 curl http://localhost:20128/api/context/rtk/filters
 
-# Tieši testēt RTK ar neobligātiem komandas metadatiem
+# Test RTK directly with optional command metadata
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -379,7 +358,7 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 Kešatmiņu apzinoša saspiešana ir** vienmēr ieslēgts** — nav nepieciešama konfigurācija. Tas tiek aktivizēts ikreiz, kad ir ieslēgta saspiešana, un mērķa nodrošinātājs atbalsta tūlītēju kešatmiņu (Anthropic, OpenAI utt.); skaidri `cache_control` marķieri nav nepieciešami. — tikai kešatmiņas nodrošinātājs aktivizē pazemināšanu, un tikai marķieri to nekad nedara (marķieru noteikšana nodrošina kešatmiņas telemetrijas plūsmu, nevis stratēģijas lēmumu).
 
-OpenRouter tiek uzskatīts par kešatmiņas nodrošinātāju tikai `anthropic/*` modeļiem: Claude koda pieprasījumos tiek saglabāti `cache_control` pārtraukuma punkti (ne vairāk kā 4), un aizsargs aizsargā prefiksu, savukārt katra pārējā OpenRouter saime (`openai/`, `google/`, `qwen/`, …) paliek noņemta un neapsargāta.
+OpenRouter tiek uzskatīts par kešatmiņas nodrošinātāju tikai `anthropic/*` modeļiem: pieprasījumos tiek saglabāti klienta nosūtītie `cache_control` pārtraukuma punkti (ne vairāk kā 4), un aizsargs aizsargā prefiksu, savukārt katra pārējā OpenRouter saime (`openai/`, `google/`, `qwen/`, …) paliek noņemta un neapsargāta.
 
 #### Prefiksa stabilitāte (slīdošie pārtraukuma punkti)
 
@@ -428,7 +407,7 @@ Progresējoša novecošana ir** vienmēr ieslēgts** `aggressive` režīmam — 
 
 ### Caveman izvades režīms
 
-Tiek pievienots alu cilvēka izvades režīms** sistēmas uzvednes instrukcijas** kas prasa pašam modelim īsu izvadi — `lite` līmenis prasa īsas atbildes, kurās ir pilni teikumi, `full` prasa "atbildēt īsi kā viedais alu cilvēks", un `ultra` prasa telegrāfa izvadi; instrukcijas tikai prasa, viņi to nevar garantēt. Pieprasījumi tos saņem, izmantojot `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` vispirms atrisina atlasi ar back-compat starpliku (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), kas, lai gan `outputStyles` ir tukšs, iezīmē iespējotu `cavemanOutputMode` ar `terse-prose` izvades stilu pie `cavemanOutputMode.intensity` (skatiet tālāk sadaļu Back-compat); `outputStyles` atlase, kas nav tukša, tiek izmantota tāda, kāda tā ir, un `cavemanOutputMode.enabled` un `intensity` tad nav nekādas ietekmes, kamēr tās `autoClarity` pārslēgs joprojām ir spēkā. `outputMode.ts` satur instrukciju tekstus (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), satura apiešanu un izvietošanas palīgu, ko izmanto injekcija; savam `applyCavemanOutputMode()` inžektoram nav ražošanas zvanītāja.
+Tiek pievienots alu cilvēka izvades režīms** sistēmas uzvednes instrukcijas** kas prasa pašam modelim īsu izvadi — `lite` līmenis prasa īsas atbildes, kurās ir pilni teikumi, `full` prasa "atbildēt īsi kā viedais alu cilvēks", un `ultra` prasa telegrāfa izvadi; instrukcijas tikai prasa, viņi to nevar garantēt. Pieprasījumi tos saņem, izmantojot `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` vispirms atrisina atlasi ar back-compat starpliku (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), kas, lai gan `outputStyles` ir tukšs, iezīmē iespējotu `cavemanOutputMode` ar `terse-prose` izvades stilu pie `cavemanOutputMode.intensity` (skatiet tālāk sadaļu Back-compat); `outputStyles` atlase, kas nav tukša, tiek izmantota tāda, kāda tā ir, un tad `cavemanOutputMode.enabled` un `intensity` nav nekādas ietekmes, kamēr tās `autoClarity` pārslēgs joprojām ir spēkā. `outputMode.ts` satur instrukciju tekstus (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), satura apiešanu un izvietošanas palīgu, ko izmanto injekcija; savam `applyCavemanOutputMode()` inžektoram nav ražošanas zvanītāja.
 
 #### Kā tas darbojas
 
@@ -480,7 +459,7 @@ Katrs stils nodrošina trīs intensitātes līmeņus — `lite`, `full`, `ultra`
 
 `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) atrisina atlasi pēc kataloga (nezināmi ID un lokāli neatbilstoši stili tiek atmesti, nekad nav kļūda; atlase, kas atrisina bez stila, atstāj pamattekstu nemainītu, izlaiž kā `no_styles`), savieno atlasītās instrukcijas kataloga secībā, pievieno robežu klauzulu.** vienreiz** (kā arī drošības klauzula, `SAFETY_BOUNDARIES` vai tā tulkojums, ja ir atlasīts `less-code` vai `ponytail` ), un sāk bloku ar vienu idempotences marķieri (`[OmniRoute Output Styles]`), tāpēc atkārtota pieteikšanās ir no-op. Ja atrisinātajai valodai (skatiet tālāk norādīto valodu atlasi) ir tulkojums, angļu valodas vietā tiek ievadīta lokalizēta instrukcija.
 
-Idempotences pārbaude tiek veikta pirms satura apiešanas. Ja `[OmniRoute Output Styles]` marķieris jau parādās augšējā līmeņa `system` laukā, sistēmas ziņojumā ar virknes saturu vai laukā Atbildes `instructions` atbilstošajam pieprasījuma formātam, pamatteksts tiek atstāts nemainīgs kā `already_applied`. The** Automātiskā skaidrības apiešana** pārslēgt (`cavemanOutputMode.autoClarity`, ieslēgts pēc noklusējuma) pārbauda, vai cilvēka lietotāja tekstā nav drošības, neatgriezeniskas darbības, precizēšanas vai pasūtījuma jutīgu atslēgvārdu. Tas izlaiž palīga atbildes, rīku izvadi un izmanto `<system-reminder>` segmentus lietotāja tekstā. Sākotnējais atgādinājuma teksts joprojām sasniedz modeli. Pēc noklusējuma jaunākais cilvēka teksts nosaka katru pagriezienu. Ja `cavemanOutputMode.cacheStableDecision` ir ieslēgts (pēc noklusējuma izslēgts; iestatiet to, izmantojot `PUT /api/settings/compression`), pieprasījums, kura mērķis atbalsta tūlītēju saglabāšanu kešatmiņā vai kas satur kešatmiņas marķieri, ļauj pirmajai cilvēka uzvednei iestatīt sarunas izvēli. Vēlāk teksta uzvednes saglabā to pašu sistēmas prefiksu un stila esošās drošības robežas. Izslēdzot automātisko skaidrību, atslēgvārdu pārbaude tiek izlaista. Lai saglabātu multimodālo zemējumu, pieprasījumos ar datu nesēju joprojām tiek izlaista stila ievadīšana.
+Idempotences pārbaude tiek veikta pirms satura apiešanas. Ja `[OmniRoute Output Styles]` marķieris jau parādās augšējā līmeņa `system` laukā, sistēmas ziņojumā ar virknes saturu vai laukā Atbildes `instructions` atbilstošajam pieprasījuma formātam, pamatteksts tiek atstāts nemainīgs kā `already_applied`. The** Automātiskā skaidrības apiešana** pārslēgt (`cavemanOutputMode.autoClarity`, ieslēgts pēc noklusējuma) pārbauda cilvēka lietotāja teksta drošību, neatgriezenisku darbību, precizējumus vai pasūtījuma jutīgus atslēgvārdus. Tas izlaiž palīga atbildes, rīku izvadi un izmanto `<system-reminder>` segmentus lietotāja tekstā. Sākotnējais atgādinājuma teksts joprojām sasniedz modeli. Pēc noklusējuma jaunākais cilvēka teksts nosaka katru pagriezienu. Ja `cavemanOutputMode.cacheStableDecision` ir ieslēgts (pēc noklusējuma izslēgts; iestatiet to, izmantojot `PUT /api/settings/compression`), pieprasījums, kura mērķis atbalsta tūlītēju saglabāšanu kešatmiņā vai kas satur kešatmiņas marķieri, ļauj pirmajai cilvēka uzvednei iestatīt sarunas izvēli. Vēlāk teksta uzvednes saglabā to pašu sistēmas prefiksu un stila esošās drošības robežas. Izslēdzot automātisko skaidrību, atslēgvārdu pārbaude tiek izlaista. Lai saglabātu multimodālo zemējumu, pieprasījumos ar datu nesēju joprojām tiek izlaista stila ievadīšana.
 
 Kad apvedceļš ļauj pagriezties ar ziņojumiem, `placeSystemInstruction()` izmanto pirmo atbilstošo atrašanās vietu:
 
@@ -508,7 +487,7 @@ Informācijas panelī:** Saspiešanas konteksts → Saspiešanas iestatījumi** 
 
 Back-compat: kamēr `outputStyles` ir tukšs, mantotais `cavemanOutputMode.enabled` iestatījums tiek kartēts uz `terse-prose` pie `cavemanOutputMode.intensity`. Pēc tam bloks sākas ar `[OmniRoute Output Styles]` marķieri, kur mantotais `applyCavemanOutputMode()` inžektors ierakstīja `[OmniRoute Caveman Output Mode]`. Zem marķiera teksts atbilst mantotajai injekcijai en, pt-BR, es, de, fr, it, ru, id un vi; ja un zh ir viena papildu atstarpe pirms robežu klauzulas. `terse-prose` tulko pt-BR, es, de, fr, it, ru, zh, ja, id un vi, tāpēc pieprasījums, kura atrisinātā valoda ir `hu` saņem tekstu angļu valodā, kur mantotais inžektors izmantoja savu ungāru valodu.
 
-Izvades stila valodas atlase (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): ja `languageConfig.enabled` ir ieslēgts, `autoDetect` atlasa cilvēka lietotāja tekstu no `messages` vai atbildes `input` un palaiž Caveman dzinēja valodas detektoru (`detectCompressionLanguage()`). Tas nolasa jaunāko tekstu saturošo lietotāja uzvedni vai pirmo kešatmiņā ievietojamu pieprasījumu, kad ir ieslēgts `cavemanOutputMode.cacheStableDecision`. Detektors atgriež `zh` tekstam ar Han rakstzīmēm un bez kana; pretējā gadījumā tas atgriež jebkuru no `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` un `id` kuram ir visvairāk mājienu atbilstības, un `en` ja neviens neatbilst — tekstam, ko nevar klasificēt, tiek iegūts angļu valodā, nekad netiek atklāts `defaultLanguage` teksts, lai gan `vi` teksts nekad netiek nosūtīts `vi`. Ja pieprasījumam nav cilvēka lietotāja teksta vai `autoDetect` ir izslēgts, tiek lietots `defaultLanguage`, pēc tam angļu valoda. Ja `languageConfig.enabled` ir izslēgts, valoda ir angļu — ja vien pieprasījumam netiek piemērota saspiešanas kombinācija (pieprasījuma maršrutēšanas kombinācijai piešķirtā kombinācija vai noklusējuma saspiešanas kombinācija chatCore tiek izmantota iebūvētajam stacked konveijeram): kombinētās kombinācijas lietošana ieslēdz `languageConfig.enabled` šim pieprasījumam un iestata `defaultLanguage` valodu, ja tā ir pakotnes vērtība. kombinētās pakotnes, pretējā gadījumā kombinācijas pirmā pakotne, kuras noklusējuma vērtība ir `en`), savukārt saglabātais `autoDetect` (ieslēgts pēc noklusējuma) joprojām ir spēkā. Caveman ievades programma katrai teksta daļai izvēlas savu noteikumu pakotnes valodu atšķirīgi — un, ja automātiskā noteikšana ir izslēgta, tiek iestatīta uz `enabledPacks`.
+Izvades stila valodas atlase (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): ja `languageConfig.enabled` ir ieslēgts, `autoDetect` atlasa cilvēka lietotāja tekstu no `messages` vai atbildes `input` un palaiž Caveman dzinēja valodas detektoru (`detectCompressionLanguage()`). Tas nolasa jaunāko tekstu saturošo lietotāja uzvedni vai pirmo kešatmiņā ievietojamu pieprasījumu, kad ir ieslēgts `cavemanOutputMode.cacheStableDecision`. Detektors atgriež `zh` tekstam ar Han rakstzīmēm un bez kana; pretējā gadījumā tas atgriež jebkuru no `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` un `id` kuram ir visvairāk mājienu atbilstības, un `en` ja neviens neatbilst — tekstam, ko nevar klasificēt, tiek iegūts angļu valodā, nekad netiek atklāts `defaultLanguage` teksts, lai gan `vi` teksts nekad netiek nosūtīts `vi`. Ja pieprasījumam nav cilvēka lietotāja teksta vai ja `autoDetect` ir izslēgts, tiek lietots `defaultLanguage`, tad angļu valoda. Ja `languageConfig.enabled` ir izslēgts, valoda ir angļu — ja vien pieprasījumam netiek piemērota saspiešanas kombinācija (pieprasījuma maršrutēšanas kombinācijai piešķirtā kombinācija vai noklusējuma saspiešanas kombinācija chatCore tiek izmantota iebūvētajam stacked konveijeram): kombinētās kombinācijas lietošana ieslēdz `languageConfig.enabled` šim pieprasījumam un iestata `defaultLanguage` valodu, ja tā ir pakotnes vērtība. kombinētās pakotnes, pretējā gadījumā kombinācijas pirmā pakotne, kuras noklusējuma vērtība ir `en`), savukārt saglabātais `autoDetect` (ieslēgts pēc noklusējuma) joprojām ir spēkā. Caveman ievades programma katrai teksta daļai izvēlas savu noteikumu pakotnes valodu atšķirīgi — un, ja automātiskā noteikšana ir izslēgta, tiek iestatīta uz `enabledPacks`.
 
 Stila × valodas matricu piesprauž `tests/unit/compression/output-styles-i18n-matrix.test.ts`: katram kataloga stilam ir nepieciešams ieraksts testa `BASELINE_LANGUAGES`; stilam, kas nav ierobežots ar lokalizāciju, ir jānosūta pt-BR tulkojums (uz lokalizācijas noteikto `terse-cjk` neattiecas šis noteikums), ja vien tas nav norādīts `KNOWN_ENGLISH_ONLY`, kurā var būt tikai stili bez tulkojuma — un stils neiztur testu, kad tas zaudē valodu, kas norādīta tā `BASELINE_LANGUAGES` ierakstā. Lai pievienotu stilu, skatiet [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
@@ -516,11 +495,11 @@ Stila × valodas matricu piesprauž `tests/unit/compression/output-styles-i18n-m
 
 `compressToolResult()` `open-sse/services/compression/toolResultCompressor.ts` saspiež rīka rezultāta tekstu ar** 5 stratēģijas** . Tas izmēģina tos šādā secībā, un pirmā iespējotā stratēģija, kuras pārbaude atbilst saturam, nosaka rezultātu:
 
-1. **`fileContent`** : 3 vai vairāku rindu saturs, kurā vismaz viena rindiņa, ignorējot sākuma atkāpi, sākas ar `import `, `export `, `function `, `class `, `const `, `let `, `var ` vai `return ` (atslēgvārds plus atstarpe), vai ar `if`, `for` vai zq2 vai `while`, kam seko `(` vai ` (`. pēdējās 5 rindiņas ar iezīmētu vidusdaļu.
-2. **`grepSearch`** : saturs ar vismaz vienu rindiņu formā `<path>:<digits>:`, kur tekstā pirms pirmā kola nav atstarpes, tiek saglabātas tikai tās rindas, ne vairāk kā 30, kam seko visu turpmāko atbilstību skaits un atbilstošo failu saraksts; katra otrā rindiņa tiek atmesta. Ar vienu šādu rindiņu pietiek, lai aktivizētu stratēģiju, tāpēc tiek ņemta vērā arī žurnāla rinda, kas sākas ar laikspiedolu, piemēram, `12:30:45`.
+1. **`fileContent`** : 3 vai vairāku rindiņu saturs, kurā vismaz viena rinda, ignorējot sākuma atkāpi, sākas ar `import`, `export`, `function`, `class`, `const`, `let`, `var` vai `return` (atslēgvārds un atstarpe), vai ar `if`, `for` vai `while`, kam seko `(` vai `(`. 20 un pēdējās 5 rindiņas ar atzīmētu vidusdaļu.
+2. **`grepSearch`** : saturs ar vismaz vienu rindiņu formā `<path>:<digits>:`, kur tekstā pirms pirmā kola nav atstarpes, tiek saglabātas tikai tās rindas, ne vairāk kā 30, kam seko visu turpmāko atbilstību skaits un atbilstošo failu saraksts; katra otrā rinda tiek izmesta. Ar vienu šādu rindiņu pietiek, lai aktivizētu stratēģiju, tāpēc tiek ņemta vērā arī žurnāla rinda, kas sākas ar laikspiedolu, piemēram, `12:30:45`.
 3. **`shellOutput`** : izvade, kas satur ANSI CSI secību (`ESC[` pēc tam cipari vai semikoli, pēc tam burts, kā krāsu kodos) vai `$` kam seko atstarpe jebkurā tekstā, šīs secības tiek zaudētas (tiek saglabātas citas atslēgšanās vietas, piemēram, `ESC[?25l` vai OSC loga virsrakstu secība) un tiek saglabātas pēdējās secīgās 50 secīgās rindas. Tā kā šī pārbaude tiek izpildīta pirms `json` un `errorMessage`, JSON vai kļūdas izvade, kas satur šādu `$` nekad tos nesasniedz, kamēr `shellOutput` ir ieslēgts.
 4. **`json`** : JSON lietderīgā slodze, kas pārsniedz 2000 rakstzīmes, kas sākas ar `{` vai `[` (pēc izvēles atstarpes) un parsē, tiek apkopota: masīvs, kurā ir vairāk nekā 7 vienumi, saglabā savus pirmos 5 un pēdējos 2 vienumus un kopējo skaitu, un objekts saglabā savas pirmās 20 atslēgas, katra masīva vērtība tiek aizstāta ar ligzdotu objektu vai masīva vērtību. un `{…N keys}` marķieris `_remaining_<N>_keys` kas skaita atslēgas, kas ir nomestas pāri pirmajām 20. Skalārās vērtības tiek kopētas veselas, tāpēc objekts ar 20 vai mazāk atslēgām bez ligzdotām vērtībām tiek tikai atkārtoti ievilkts. — samazināts viens iegūst rakstzīmes un paliek nemainīgs.
-5. **`errorMessage`** : izvade, kas satur `error:`, `error ` (vārds, kam seko atstarpe, tāpat kā `no error found`), `[error]`, `exception:`, `exception `, `[exception]` vai `traceback` saglabā savu pirmo rindiņu, nākamās 10 rindas un pēdējās 3, starp kurām ir `… [N frames elided] …` marķieris. Marķieris parādās tikai tad, ja pirmajai rindai seko vairāk nekā 13 rindiņas, tāpēc kļūdas izvade līdz 14 rindiņām vai mazāk netiek saīsināta (pie 12 vai 13 rindām pēdējās 3 atkārtotās rindas jau ir saglabātas).
+5. **`errorMessage`** : izvade, kurā jebkur un jebkurā burtu reģistros ir ietverts `error:`, `error` (vārds, kam seko atstarpe, tāpat kā `no error found`), `[error]`, `exception:`, `exception` kam seko atstarpe, `[exception]` vai `traceback` saglabā savu pirmo rindiņu, nākamās 10 rindas un pēdējās 3, starp kurām ir `… [N frames elided] …` rindiņas marķieris. Marķieris parādās tikai tad, ja pirmajai rindai seko vairāk nekā 13 rindiņas, tāpēc kļūdas izvade līdz 14 rindiņām vai mazāk netiek saīsināta (pie 12 vai 13 rindām pēdējās 3 atkārtotās rindas jau ir saglabātas).
 
 Pēc stratēģijas atbilstības, pat tādas, kas neko neglābj, vēlākās stratēģijas netiek izmēģinātas. Ja atbilstības stratēģija nesaglabā aptuvenos marķierus (garums ÷ 4, noapaļots uz augšu) — piemēram, kodam līdzīgs fails ar 25 rindiņām vai mazāk, vai JSON masīvs, kas pārsniedz 2000 rakstzīmes ar 7 vai mazāk vienumiem — agresīvā programma saglabā sākotnējo rīka rezultātu: gan zvanītāji `compressAggressive()` gan `compressAnthropicToolResultBlock()`, kad `saved` zemāk, bet pats `compressToolResult()` joprojām atgriež šīs stratēģijas rezultātu. Rīka-rezultāta darbība nav pēdējais vārds: dzinēja atkāpšanās apkopotājs joprojām var saīsināt `tool` vai `function` ziņojumu, kas ir garāks par 8192 rakstzīmēm (`maxTokensPerMessage`, 2048, 4 reizes).
 

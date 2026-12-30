@@ -14,12 +14,12 @@ Paragun tal-karatteristiċi oġġettivi vs routers AI open-source popolari.
 | **Fornituri b'aċċess b'xejn**                           |               **78 b'aċċess ħieles**                |           n/a            |    passthrough    |     n/a      |
 | **Awto-hostable**                                       |                         ✅                          |            ✅            |        ❌         |  ⚠ mhallsa   |
 | **OAuth entrati fil-katalgu**                           |                       **23**                        |         parzjali         |        ❌         |      ❌      |
-| **Combos auto-fallback**                                |                  **22 strateġija**                  | ibbażat fuq il-prijorità | ibbażat fuq saff  |    peżati    |
+| **Auto-fallback combos**                                |                  **22 strateġija**                  | ibbażat fuq il-prijorità | ibbażat fuq saff  |    peżati    |
 | **Fusion (sinteżi tal-imħallef tal-panel parallel + )** |                         ✅                          |            ❌            |        ❌         |      ❌      |
 | **Tier 1/2/3 fallback (abbonament → cheap → free)**     |                       ✅ + UI                       |          manwal          |        n/a        |    manwal    |
 | **Kompressjoni tat-token**                              | Munzell ta' 12-il magna (RTK + Caveman + LLMLingua) |           xejn           |       xejn        |     xejn     |
 | **Ġenerazzjoni multimodali (speech/music/video)**       |                         ✅                          |            ❌            |    passthrough    |      ❌      |
-| **Server MCP mibni**                                    |              ✅ 110 għodda, 33 ambiti               |            ❌            |        ❌         |      ❌      |
+| **Server MCP mibni**                                    |                ✅ ma ambiti per-key                 |            ❌            |        ❌         |      ❌      |
 | **A2A protokoll**                                       |                     ✅ 6 ħiliet                     |            ❌            |        ❌         |      ❌      |
 | **Memorja (FTS5 + vector)**                             |                         ✅                          |            ❌            |        ❌         |      ❌      |
 | **Guardrails (PII, injezzjoni, viżjoni)**               |                         ✅                          |         parzjali         |        ❌         |  ✅ mhallsa  |
@@ -27,7 +27,7 @@ Paragun tal-karatteristiċi oġġettivi vs routers AI open-source popolari.
 | **Circuit breaker għal kull fornitur**                  |            ✅ 3-state, irkupru għażżien             |          bażiku          |        ❌         |      ✅      |
 | **TLS fingerprint stealth (JA3/JA4)**                   |                     ✅ wreq-js                      |            ❌            |        ❌         |      ❌      |
 | **Qafas ta' evalwazzjoni**                              |                     ✅ built-in                     |            ❌            |        ❌         |  ⚠ mhallsa   |
-| **prokura MITM (interċetta Cursor/Antigravity)**        |                  ✅ cross-platform                  |            ❌            |        ❌         |      ❌      |
+| **MITM proxy (interċetta Cursor/Antigravity)**          |                  ✅ cross-platform                  |            ❌            |        ❌         |      ❌      |
 | **CLI bit-trej tas-sistema (mhux Electron)**            |                         ✅                          |            ❌            |        n/a        |     n/a      |
 | **CLI machine-ID auto-auth**                            |                         ✅                          |            ❌            |        n/a        |     n/a      |
 | **Daxxbord**                                            |                     Next.js 16                      |          bażiku          |   proprjetarja    | proprjetarja |

@@ -37,19 +37,19 @@ Disse udbydere har en tilbagevendende, nøglefri eller ubegrænset fri adgangsst
 
 Disse udbydere tilbyder tilmeldingstilskud eller salgsfremmende kreditter, underlagt deres berettigelsesregler. Som bekræftet den 2026-10-08, kræver [Cerebras priser](https://www.cerebras.ai/pricing) en betalingsmetode for en engangskredit på 5 USD, der udløber efter 30 dage; det er ikke en tilbagevendende token-kvote. [Gemini -satsgrænser](https://ai.google.dev/gemini-api/docs/rate-limits) varierer efter projekt, model og niveau, så de konverteres ikke til en garanteret månedlig token-bevilling.
 
-| Udbyder       | Gratis kreditter                                                        | Modeller                   | Sådan får du                                                      |
-| ------------- | ----------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------- |
-| **Cerebras**  | Engangskredit på 5 USD; udløber efter 30 dage                           | Aktuelt slutningskatalog   | Konto og gyldig betalingsmetode                                   |
-| **DeepSeek**  | 5M gratis tokens                                                        | DeepSeek V4                | Tilmeld dig på platform.deepseek.com                              |
-| **LongCat**   | 10M-token engangsbevilling                                              | LongCat 2.0                | API nøgle + KYC; pay-as-you-go efter bevillingen                  |
-| **Vertex AI** | $300 tilmeldingskredit repræsenteret som ~ 300M tokens i budgetmodellen | Gemini og partner modeller | Google Cloud-konto; Regler for fakturering og berettigelse gælder |
+| Udbyder       | Gratis kreditter                                                        | Modeller                   | Sådan får du                                                    |
+| ------------- | ----------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------- |
+| **Cerebras**  | Engangskredit på 5 USD; udløber efter 30 dage                           | Aktuelt slutningskatalog   | Konto og gyldig betalingsmetode                                 |
+| **DeepSeek**  | 5M gratis tokens                                                        | DeepSeek V4                | Tilmeld dig på platform.deepseek.com                            |
+| **LongCat**   | 10M-token engangsbevilling                                              | LongCat 2.0                | API nøgle + KYC; pay-as-you-go efter bevillingen                |
+| **Vertex AI** | $300 tilmeldingskredit repræsenteret som ~ 300M tokens i budgetmodellen | Gemini og partner modeller | Google Cloud-konto; fakturerings- og berettigelsesregler gælder |
 
 ### Anden begrænset adgang
 
 Disse udbydere har** gratis etager** med specifikke grænser:
 
-| Udbyder                        | Gratis grænse                                                                            | Modeller                             | Bedst til |
-| ------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------ | --------- |
+| Udbyder                        | Gratis grænse                                                                            | Bedst til                            |
+| ------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------ |
 | **GitHub modeller**            | Revideret delt pulje anslår ~ 18M tokens/month                                           | Bred modelvurdering                  |
 | **Krammer ansigt**             | Lille tilbagevendende månedlig pulje                                                     | Eksperimenter og modelvariation      |
 | **OpenRouter gratis modeller** | Delt anmodningsbegrænset pool; valgfri engangsopfyldning øger det tilbagevendende tillæg | Bredt reservekatalog                 |

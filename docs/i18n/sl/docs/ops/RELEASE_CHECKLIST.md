@@ -144,7 +144,7 @@ preskočijo matriko E2E brez kakršne koli oznake.
 Husky kljuke živijo v `.husky/` in se samodejno izvajajo pri operacijah git.
 
 - **vnaprej zavezati:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **predhodni pritisk:** hitra deterministična vrata — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (aktivirana 2026-06-13). Namenoma izključuje `test:unit` (počasen; pokriva opravilo CI `test-unit` ).
+- **predhodni pritisk:** hitra deterministična vrata — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (aktivirana 2026-06-13). Namerno izključuje `test:unit` (počasen; zajet z opravilom CI `test-unit` ).
   - Zaženite `npm run test:unit` ročno, preden potisnete sprostitvene veje.
 
 Če kavelj ne uspe: odpravite osnovno težavo, ne obidite z `--no-verify`.
@@ -157,7 +157,7 @@ Vse objave, vezane na izdajo, morajo slediti formatu `type(scope): subject`.
 
 **Veljavni obsegi:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
 
-Ključne spremembe: dodajte nogo `BREAKING CHANGE:` ali `!` za obseg (npr. `feat(api)!: drop /v0`).
+Prelomne spremembe: dodajte nogo `BREAKING CHANGE:` ali `!` za obseg (npr. `feat(api)!: drop /v0`).
 
 ### Dokumentacija
 
@@ -251,6 +251,7 @@ Ali NOT zažene `npm run build` ki mu sledi ločen `npm run build:cli` za razmes
   - Odpre izdajo GitHub s telesom dnevnika sprememb
   - Priloži namestitvene programe Electron (če so vgrajeni)
 - [ ] Ali ročno:
+
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
@@ -268,7 +269,7 @@ Razmestite veščine, uporabite lahek tok rsync — brez `npm pack`, brez `npm i
 - [ ] Pred uvedbo potrdite `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] Zgradba se mora izvajati tam, kjer je `node_modules` resničen (glavno preverjanje ali `npm ci`'d delovno drevo — NOT simbolično povezano delovno drevo)
 - [ ] Razporejen primerek preizkusa dima:
-  - Odpri `/dashboard/health` → preveri niz različice, ki se ujema z izdajo
+  - Odprite `/dashboard/health` → preverite niz različice, ki se ujema z izdajo
   - Izvedite zahtevo `/v1/chat/completions` proti znanemu ponudniku
   - Preverite `/api/monitoring/health` vrne odklopnike `CLOSED`
   - Potrdite odziv transportov MCP (`/mcp` HTTP, `/mcp-sse` SSE)
@@ -277,7 +278,7 @@ Razmestite veščine, uporabite lahek tok rsync — brez `npm pack`, brez `npm i
 
 - [ ] Zaženi `/capture-release-evidences-cc` (spretnost kode Claude )
   - Zajame WebP screenshots/recordings novih funkcij
-  - Prilaga se opombam ob izdaji / objavi v spletnem dnevniku
+  - Prilaga se opombam ob izdaji/objavi v spletnem dnevniku
 - [ ] Posodobite razprave GitHub / Discord z obvestilom o izdaji
 - [ ] Odprite mejnik za naslednjo različico
 - [ ] Če je kritično: pripnite razpravo ali objavo v `news.json` za pasico v aplikaciji
@@ -335,34 +336,25 @@ Pred izdajo katere koli različice, ki vključuje spremembe vgrajenih storitev, 
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` vrne `403 LOCAL_ONLY`
 - [ ] Odzivi z napakami iz `/api/services/*` ne vsebujejo `err.stack` ali absolutnih poti datotek
 
-## Preverjanja za v3.8.0+
+## v3.8.0 preverjanja +
 
-Pred izdajo katere koli različice v3.8.x preverite še naslednje:
+Preden pošljete katero koli izdajo v3.8.x, preverite te dodatne elemente:
 
-- [ ] `omniroute --tray` se zažene v sistemu macOS (systray2 je nameščen v `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` se zažene v sistemu Linux (zahteva DISPLAY; prijazna napaka, če ni nastavljen)
-- [ ] `omniroute --tray` se zažene v sistemu Windows (PowerShell NotifyIcon, brez dodatnih binarnih datotek)
-- [ ] `omniroute config tray enable` ustvari vnos za samodejni zagon; onemogočanje ga odstrani
-- [ ] `npm install -g omniroute@<this-version>` izvede postinstall brez usodnega izhoda
-- [ ] Pot posodobitve ohrani izbirne odvisnosti: `omniroute update --apply` in samodejni posodabljalnik
-      izvajata `npm install -g … --include=optional`, tako da `optionalDependencies` (better-sqlite3,
-      keytar, tls-client in sklad SLM llmlingua: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) preživijo posodobitev. Raven SLM ultra `modelPath` potrebuje tudi model
-      tinybert, ki se ob prvi uporabi samodejno prenese v `${DATA_DIR}/models/llmlingua`. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) nato izbirno zaprtje SLM namesti skupaj v
-      `dist/node_modules`, tako da izvajalec razreši EN SAM primerek `@huggingface/transformers` ^4.2.0
-      — samostojna sled vsebuje samo transformers, ne pa tudi dinamično uvoženih
-      izbirnih odvisnosti, zato bi izvajalec brez tega naložil llmlingua-2 s korenskim transformers,
-      raven SLM pa bi ob napaki neopazno nadaljevala brez stiskanja.
+- [ ] `omniroute --tray` zažene na macOS (systray2 nameščen v `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` zažene na Linux (zahteva DISPLAY; elegantna napaka, če ni nastavljena)
+- [ ] `omniroute --tray` zažene na Windows (PowerShell NotifyIcon, brez dodatnih binarnih datotek)
+- [ ] `omniroute config tray enable` ustvari vnos samodejnega zagona; onemogoči ga odstrani
+- [ ] `npm install -g omniroute@<this-version>` teče po namestitvi brez usodnega izhoda
+- [ ] Pot posodobitve ohranja izbirne deps: `omniroute update --apply` in program za samodejno posodabljanje zaženeta `npm install -g … --include=optional` tako da `optionalDependencies` (better-sqlite3, keytar in sklad SLM llmlingua: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) preživi posodobitev. Raven ultra `modelPath` SLM potrebuje tudi model tinybert, ki se ob prvi uporabi samodejno prenese v `${DATA_DIR}/models/llmlingua`. Postinstall (`scripts/build/colocateOptionals.mjs`) nato solocira izbirno zaprtje SLM v `dist/node_modules`, tako da delavec razreši SINGLE `@huggingface/transformers` ^4.3.2 instanco — samostojno sledenje združuje samo transformatorje, ne dinamično uvoženih opcij, tako da bi brez tega delavec naložil llmlingua-2 proti korenskim transformatorjem in nivo SLM bi se tiho neuspešno odprl.
 - [ ] `omniroute status` deluje brez `.env` (pot žetona CLI, samo povratna zanka)
 - [ ] `curl http://localhost:20128/api/shutdown` vrne 401 (vedno zaščitena pot)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` vrne 401 (zaščita povratne zanke)
-- [ ] Izvajalno okolje SQLite se ob prvem zagonu razreši v `bundled` (priložena binarna datoteka je veljavna za platformo)
-- [ ] Izvajalno okolje SQLite preklopi na `runtime`, ko je `node_modules/better-sqlite3` izbrisan
-- [ ] Pametni filter MCP stisne dejanski izhod `playwright-mcp browser_snapshot` (≥50-% zmanjšanje)
-- [ ] Vseh 10 datotek `skills/omniroute*/SKILL.md` je javno dostopnih prek neobdelanega URL-ja GitHub
-- [ ] Čarovnik za uvajanje pri sveži namestitvi prikaže korak predstavitve ravni »Kako deluje«
-- [ ] Gradnik pokritosti ravni na domači nadzorni plošči prikaže število konfiguriranih/aktivnih ravni
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` vrne 401 (zaščita proti povratni zanki)
+- [ ] Izvajalno okolje SQLite se ob prvem zagonu razreši v `bundled` (binarni paket velja za platformo)
+- [ ] Ko je `node_modules/better-sqlite3` izbrisan, se izvajalno okolje SQLite vrne na `runtime`
+- [ ] Pametni filter MCP stisne dejanski izhod `playwright-mcp browser_snapshot` (zmanjšanje ≥ 50 %)
+- [ ] Vseh 10 datotek `skills/omniroute*/SKILL.md` je javno dostopnih prek raw GitHub URL
+- [ ] Čarovnik za vkrcanje prikaže korak predstavitve ravni »Kako deluje« pri novi nastavitvi
+- [ ] Pripomoček za pokritost stopnje domače nadzorne plošče prikazuje število configured/active
 
 ---
 

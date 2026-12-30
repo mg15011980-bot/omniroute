@@ -233,7 +233,7 @@
 | ----- | -------------------------------------------------------- |
 | `200` | `{ ok: true, installedVersion: "x.y.z", path: "..." }`   |
 | `400` | بدنه درخواست نامعتبر (عدم اعتبار سنجی Zod )              |
-| `409` | قبلاً نصب شده است (قفل نگه داشته شده است)                |
+| `409` | قبلاً نصب شده است (قفل نگه داشته شده است)                 |
 | `500` | npm نصب نشد — برای خطای دوستانه به `message` مراجعه کنید |
 
 **یادداشت ها:** `execFile('npm', [...])` — بدون پوسته، بدون درون یابی (قاعده سخت #13) استفاده می کند. خطاهای EACCES به عنوان پیام های دوستانه ظاهر می شوند.
@@ -446,7 +446,7 @@ Mux شکل نقطه پایانی مشابه مسیر CLIProxyAPI — no `rotate-
 | `POST` | `/api/services/mux/install`    | نصب Mux از npm (`npm i mux`)         |
 | `POST` | `/api/services/mux/start`      | شروع Mux (`mux server`)              |
 | `POST` | `/api/services/mux/stop`       | ماکس را متوقف کنید                   |
-| `POST` | `/api/services/mux/restart`    | Mux را مجدداً راه اندازی کنید        |
+| `POST` | `/api/services/mux/restart`    | Mux را مجدداً راه اندازی کنید         |
 | `POST` | `/api/services/mux/update`     | به نسخه جدیدتر npm به روز رسانی کنید |
 | `GET`  | `/api/services/mux/status`     | وضعیت + DB زنده                      |
 | `POST` | `/api/services/mux/auto-start` | روشن کردن شروع خودکار                |
@@ -462,13 +462,23 @@ Bifrost یک باطن رله گیتوی Go AI (`@maximhq/bifrost`) است. از 
 | `POST` | `/api/services/bifrost/install`    | نصب Bifrost از npm (`@maximhq/bifrost`)           |
 | `POST` | `/api/services/bifrost/start`      | شروع Bifrost در پورت 8080 (پیشفرض)                |
 | `POST` | `/api/services/bifrost/stop`       | Bifrost را متوقف کنید                             |
-| `POST` | `/api/services/bifrost/restart`    | Bifrost را مجدداً راه اندازی کنید                 |
+| `POST` | `/api/services/bifrost/restart`    | Bifrost را مجدداً راه اندازی کنید                  |
 | `POST` | `/api/services/bifrost/update`     | به نسخه جدیدتر آپدیت کنید                         |
 | `GET`  | `/api/services/bifrost/status`     | وضعیت + DB زنده                                   |
 | `POST` | `/api/services/bifrost/auto-start` | روشن کردن شروع خودکار                             |
 | `GET`  | `/api/services/bifrost/logs`       | دم لگ SSE (از طریق مسیر پویا `[name]/logs` مشترک) |
 
 **سیم کشی مسیریابی:** هنگامی که `BIFROST_BASE_URL` تنظیم نشده است و نمونه نظارت شده Bifrost در حال اجرا است، `getBifrostRoutingConfig()` (در `routingBackend.ts`) به طور خودکار `http://127.0.0.1:{port}` به عنوان پایه رله URL استفاده می کند. `BIFROST_BASE_URL` env صریح همیشه اولویت دارد.
+
+**درخواست هایی که در خط لوله اصلی باقی می مانند:** Bifrost حساب ارائه دهنده خود را انتخاب می کند. درخواست هایی که نیاز به حساب یا سوابق OmniRoute دارند توسط خود OmniRoute ارائه می شود. در `/v1/chat/completions` و `/v1/messages` آنها هدر `X-Routing-Fallback: bifrost-ineligible` حمل می کنند، همچنین زمانی که `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- یک سوئیچ ویرایش روشن است (درخواست PII، پاسخ PII یا اعتبار)؛
+- یک قلاب پیش درخواست جهانی یا یک افزونه فعال است.
+- کلید دارای خروج از سیستم است، یا درخواست `x-omniroute-no-log` را حمل می کند.
+- مدل یک ترکیب ترکیبی یا یک مسیر `auto` است، یا کلید یا درخواست مدل دیگری را اصلاح می کند.
+- کلید API دارای حسابهای مجاز یا ترجیحی، پراکسی خروجی، استخرهای سهمیه، محدودیت در جلسات همزمان، بودجه (خود، گروه یا تیمش)، محدودیت رمزی، یا سهمیه کلید در دقیقه یا ماهانه است.
+
+چنین درخواستی نیاز به یک حساب ارائه دهنده در OmniRoute دارد. حسابی که فقط در پیکربندی Bifrost وجود دارد، به آن سرویس نمی دهد. مدلها، نقاط پایانی، زمانبندی و محدودیتهای درخواست یک کلید قبل از فراخوانی کارگاه کناری بررسی میشوند.
 
 ---
 
@@ -478,7 +488,7 @@ Bifrost یک باطن رله گیتوی Go AI (`@maximhq/bifrost`) است. از 
 
 ### 4.6 نقطه پایانی open-wa (7 مسیر)
 
-open-wa (`@open-wa/wa-automate`) یک نمونه Chromium بدون هد (از طریق Puppeteer) را برای خودکارسازی وب WhatsApp درایو می کند. از همان شکل نقطه پایانی Mux استفاده می کند (هنوز مسیر `rotate-key` وجود ندارد). این فقط — توسط چرخه حیات مدیریت می شود نه یک هدف مسیریابی، نه ورودی executor/provider لایه 4.
+open-wa (`@open-wa/wa-automate`) یک نمونه Chromium بدون هد (از طریق Puppeteer) را برای خودکارسازی وب WhatsApp درایو می کند. از همان شکل نقطه پایانی Mux استفاده می کند (هنوز مسیر `rotate-key` وجود ندارد). این فقط — توسط چرخه حیات مدیریت می شود نه یک هدف مسیریابی، نه ورودی executor/provider در لایه 4.
 
 | روش    | مسیر                              | توضیحات                                           |
 | ------ | --------------------------------- | ------------------------------------------------- |
@@ -535,7 +545,7 @@ sing-box همان شکل نقطه پایانی Mux — بدون مسیر `rotate
 | `POST` | `/api/services/singbox/auto-restart-adopted` | راه اندازی مجدد خودکار را برای یک فرآیند پذیرفته شده (از قبل موجود) تغییر دهید |
 | `GET`  | `/api/services/singbox/logs`                 | دم لگ SSE (از طریق مسیر پویا `[name]/logs` مشترک)                              |
 
-**سیم کشی TPROXY :** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) `config.json` می نویسد و سرپرست را قبل از اینکه `applyTproxy()` قوانین دیوار آتش TPROXY را نصب کند راه اندازی می کند. اگر سرپرست گم شده باشد یا نتواند به `running` برسد، اکنون در سطح خطا ثبت میشود (بهجای اینکه بیصدا شکست را ببلعد)، بنابراین اپراتور میتواند بگوید قوانین TPROXY بدون شنونده فعال در پشت آنها اعمال شدهاند.
+**سیم کشی TPROXY :** `ensureSingboxTproxy()` (`src/mitm/tproxy/setup.ts`) `config.json` TPROXY `applyTproxy()` میکند. اگر سرپرست گم شده باشد یا نتواند به `running` برسد، اکنون در سطح خطا ثبت میشود (بهجای اینکه بیصدا شکست را ببلعد)، بنابراین اپراتور میتواند بگوید قوانین TPROXY بدون شنونده فعال در پشت آنها اعمال شدهاند.
 
 ---
 
@@ -550,14 +560,14 @@ GET|POST|... /dashboard/providers/services/9router/embed/[...path]
 این پروکسی:
 
 - ارسال درخواست به `http://127.0.0.1:{port}/{path}` (فقط حلقه بک)
-- هدرهای `cookie` و `authorization` ورودی را حذف می کند (بدون نشت جلسه OmniRoute )
+- حذف هدرهای `cookie` و `authorization` ورودی (بدون نشت جلسه OmniRoute )
 - `Authorization: Bearer {apiKey}` برای احراز هویت 9 روتر تزریق می کند
 - `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` از پاسخ حذف می کند
 - پاسخ های HTML را برای تزریق `<base href>` و عادی سازی مسیرهای مطلق بازنویسی می کند (`/foo` → `/dashboard/.../embed/foo`)
 
 ارتقاء WebSocket برای داشبورد تعبیه شده توسط یک سرور همراه در یک پورت اختصاصی انجام می شود (به `src/lib/services/embedWsProxy.ts` مراجعه کنید). هر ارتقا قبل از باز شدن تونل مجاز است، با قوانینی مشابه مسیر جاسازی HTTP : همتا باید به صورت حلقه بک بدون هدر ارسال پروکسی معکوس باشد، یک مرورگر `Origin` باید مبدأ داشبورد باشد (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` پیشفرضهای حلقه بک را گسترش میدهد)، و تماسگیرنده به یک جلسه داشبورد یا یک کلید مدیریتی unlogin disdashboard disdashboard API نیاز دارد.
 
-**امنیت:** مسیرهای پروکسی embed تحت `LOCAL_ONLY_API_PREFIXES` طبقه بندی می شوند و فقط از طریق Loopback قابل دسترسی هستند. مهاجمی که JWT از طریق تونل Cloudflare/Ngrok به دست می آورد، نمی تواند به سرویس های جاسازی شده پروکسی کند.
+**امنیت:** مسیرهای پروکسی embed تحت `LOCAL_ONLY_API_PREFIXES` طبقه بندی می شوند و فقط از طریق Loopback قابل دسترسی هستند. مهاجمی که JWT از طریق یک تونل Cloudflare/Ngrok به دست می آورد، نمی تواند به سرویس های جاسازی شده پروکسی کند.
 
 ---
 

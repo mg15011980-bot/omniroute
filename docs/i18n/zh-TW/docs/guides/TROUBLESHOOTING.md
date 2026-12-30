@@ -146,25 +146,20 @@ npm run setup:dev
 
 <a id="gemini-web-and-playwright-chromium"></a>
 
-## Gemini Web 與 Playwright Chromium
+## Gemini Web 和Playwright Chromium
 
-如果 Gemini Web 請求傳回 `503`，並顯示 Playwright Chromium
-尚未安裝，表示 npm 套件已存在，但缺少瀏覽器二進位檔。
-Playwright 刻意將瀏覽器下載與 npm 套件安裝分開，因此在安裝瀏覽器之前，
-出現此回應是正常的。
+對於`gemini-web`和`gweb`， OmniRoute在應用思考預算和有效負載規則後，將`xhigh`或`max`的有效推理工作映射到`high` 。如果這些設定降低或消除了工作量，則該選擇仍然優先。其他不受支援的控制項仍然可以產生`400 unsupported_control_for_provider`。
 
-若使用全域 npm 安裝，請從 OmniRoute 套件的目錄安裝 Chromium，
-讓瀏覽器快取屬於同一個 Playwright 安裝：
+如果Gemini Web 要求傳回`503`並顯示未安裝Playwright Chromium 的訊息，則表示 npm 套件存在，但瀏覽器二進位檔案遺失。 Playwright故意將瀏覽器下載與 npm 套件安裝分開，因此在安裝瀏覽器之前預計會出現此回應。
+
+對於全域 npm 安裝，請從OmniRoute套件的目錄安裝 Chromium，以便瀏覽器快取屬於相同Playwright安裝：
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-安裝完成後重新啟動 OmniRoute，然後再次嘗試 Gemini Web 請求。如果您
-透過 Docker 映像執行 OmniRoute，請使用 `-web` 映像（或 `runner-web`
-建置目標），其中已包含 Chromium 及其相依項目；基礎映像則
-不包含。
+安裝後重新啟動OmniRoute ，然後重試Gemini Web 請求。如果從Docker映像執行OmniRoute ，請使用`-web`鏡像（或`runner-web`建立目標），它捆綁了 Chromium 及其相依性；基礎映像沒有。
 
 ---
 
@@ -216,17 +211,20 @@ Avast 和AVG運行啟發式方法，標記包含許多 HTTP 請求連結的plain
 - `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js`和`workerProcessEntry.js` — [Playwright](https://playwright.dev) ，用於應用內部提供者登入和瀏覽器支援的聊天的瀏覽器自動化庫。
 - `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` —固定的`wreq-js`本機綁定，用於 Web cookie 提供者上的瀏覽器指紋HTTP （`<arch>`是`x64`或`arm64`）。
 
-**為什麼會火：** Windows安裝程式是**尚未進行程式碼簽名**，因此未簽署的NSIS安裝程式的聲譽為零，且行為啟發法以最大攻擊性運作。結合捆綁的本機DLL和在`%LOCALAPPDATA%\Programs\OmniRoute`下編寫的數百個`.js`檔案（包括來自Next.js獨立建構的雜湊後綴的套件目錄），這足以觸發啟發式。已計劃進行程式碼簽名；在它落地之前，新版本可能會重複這一點。
+**為什麼會火：** Windows安裝程式是**尚未進行程式碼簽名**，因此未簽署的NSIS安裝程式的聲譽為零，並且行為啟發法以最大攻擊性運作。結合捆綁的本機DLL和在`%LOCALAPPDATA%\Programs\OmniRoute`下編寫的數百個`.js`檔案（包括來自Next.js獨立建構的雜湊後綴的套件目錄），這足以觸發啟發式。已計劃進行程式碼簽名；在它落地之前，新版本可能會重複這一點。
 
 **怎麼辦：**
 
-1. **首先驗證您的下載**（排除文件被竄改的情況）。每個版本都會發布`latest.yml`，其`sha512`欄位（base64）涵蓋`OmniRoute.Setup.<version>.exe`安裝程式。在PowerShell中，從包含安裝程式的資料夾：
+1. **首先驗證您的下載**（排除文件被竄改的情況）。每個版本都會發布`latest.yml`，其`sha512`欄位（base64）涵蓋`OmniRoute.Setup.<version>.exe`安裝程式。在PowerShell中，從包含安裝程式的資料夾中：
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    輸出必須匹配`latest.yml` → `sha512`。如果沒有，請刪除該檔案並僅從[GitHub發布頁面](https://github.com/cheaper-inference/OmniRoute/releases)重新下載。
+
 2. **恢復+排除**—從隔離區恢復回滾的項目並加入`%LOCALAPPDATA%\Programs\OmniRoute`的排除項（Kaspersky →設定→威脅和排除項），然後重新安裝。
 3. **報告誤報**— <https://opentip.kaspersky.com/>。用戶提交的FP報告真正加快了白名單的速度。
 
@@ -249,10 +247,12 @@ Avast 和AVG運行啟發式方法，標記包含許多 HTTP 請求連結的plain
 **使固定：**
 
 1. 安裝支援的Node.js LTS版本（建議： Node.js 24.x）：
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. 驗證您的版本： `node --version`應在 24.x LTS行上顯示`v24.0.0`或更新版本
 3. 重新安裝OmniRoute: `npm install -g omniroute`
 4. 重新啟動： `omniroute`
@@ -394,36 +394,38 @@ OmniRoute 會自動重新整理 Token。如果問題持續發生：
 
 ---
 
-## Docker 問題
+## Docker問題
 
-### Docker IPv6／連線重設
+### Docker IPv6 / 連線重置
 
 <a name="docker-ipv6"></a>
 
-**症狀：** `curl http://localhost:20128/v1/models` 傳回 `curl: (56) Recv failure: Connection reset by peer`。儀表板和未驗證的端點可正常運作，但需要驗證的端點會失敗——看起來像是驗證問題，但實際上並不是。
+**症狀：** `curl http://localhost:20128/v1/models`返回`curl: (56) Recv failure: Connection reset by peer`。儀表板和未經身份驗證的端點可以工作，但經過身份驗證的端點失敗—它看起來像身份驗證問題，但事實並非如此。
 
-**原因：** `docker run -p 20128:20128` 會同時發佈至 `0.0.0.0`（IPv4）和 `::`（IPv6），但容器內的程序只監聽 IPv4。在 `localhost` 優先解析為 `::1` 的主機上，連線會進入已發佈的 IPv6 連接埠，但其後方沒有監聽程式 → 連線遭到重設。
+**原因：** `docker run -p 20128:20128`在`0.0.0.0` (IPv4) 和`::` (IPv6) 上發布，但容器內的程序僅偵聽IPv4 。在`localhost`首先解析為`::1`主機上，連接到達IPv6發布的端口，後面沒有偵聽器→連接重置。
 
-**修正方式：**
+**使固定：**
 
-1. **快速診斷：** 執行 `curl -4 http://localhost:20128/v1/models`。如果加上 `-4` 後可以運作，但未加時失敗，表示您遇到了 IPv6 繫結不相符的問題。
-2. **永久修正：** 在 `docker run` 命令中使用 `-p 127.0.0.1:20128:20128`，明確繫結至 IPv4：
+1. **Quick diagnostic:** Run `curl -4 http://localhost:20128/v1/models`. If it works with `-4` but fails without, you have an IPv6 bind mismatch.
+2. **永久修復：**透過在`docker run`指令中使用`-p 127.0.0.1:20128:20128`明確綁定到IPv4 ：
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   這會強制使用 IPv4 繫結，也可避免將代理伺服器暴露於主機的所有介面上。
+
+   這會強制IPv4綁定，並避免在所有主機介面上暴露代理。
 
 ---
 
-### CLI 工具顯示未安裝
+### CLI工具顯示未安裝
 
-1. 檢查執行階段欄位：`curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. 若使用可攜式模式：使用映像目標 `runner-cli`（內含 CLI）
-3. 若使用主機掛載模式：設定 `CLI_EXTRA_PATHS`，並以唯讀方式掛載主機的二進位檔目錄
-4. 如果 `installed=true` 且 `runnable=false`：表示已找到二進位檔，但健康檢查失敗
+1. 檢查運行時欄位： `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. 對於便攜式模式：使用影像目標`runner-cli` （捆綁CLIs）
+3. 對於主機掛載模式：設定`CLI_EXTRA_PATHS`並掛載主機bin目錄為唯讀
+4. 如果`installed=true`和`runnable=false`：找到二進位檔案但運行狀況檢查失敗
 
-### 快速驗證執行階段
+### 快速運行時驗證
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -501,16 +503,16 @@ curl http://localhost:20128/api/monitoring/health
 
 ## 音訊轉錄問題
 
-### 「不支援的模型」錯誤
+### “型號不受支援”錯誤
 
-- 使用第一個區段為您已具備認證資訊之提供者的模型 ID（`openai/whisper-1`、`openrouter/deepgram/nova-3`）。單獨使用 `deepgram/nova-3` 需要原生 Deepgram 金鑰。
-- 確認提供者已在 **儀表板 → 提供者** 中連線
+- 使用模型 ID，其第一段是您擁有憑證的提供者（`openai/gpt-transcribe`、 `openrouter/deepgram/nova-3`），或另一個連接的提供者也列出的提供者。
+- 驗證提供者已連接**儀表板→提供者**
 
-### 轉錄結果為空或失敗
+### 轉錄返回空或失敗
 
-- 檢查支援的音訊格式：`mp3`、`wav`、`m4a`、`flac`、`ogg`、`webm`
-- 確認檔案大小未超出提供者的限制（通常小於 25MB）
-- 在提供者卡片中檢查提供者 API 金鑰是否有效
+- 檢查支援的音訊格式： `mp3`、 `wav`、 `m4a`、 `flac`、 `ogg`、 `webm`
+- 驗證檔案大小是否在提供者限制內（通常為< 25MB）
+- 檢查提供者卡中的提供者API金鑰有效性
 
 ---
 

@@ -55,7 +55,7 @@ Tab baru untuk mengekstraksi konten dari URL melalui `POST /v1/web/fetch` (dibua
 - Kirimkan → ambil → render `ScrapeResult.tsx`.
 - `ScrapeResult` merender pratinjau penurunan harga + beralih mentah.
 - Cap: jika badan respons >** 256 KB** , UI menampilkan `(truncated, view raw)` dan dibuka mentah dalam modal Monaco (D21).
-- Panel metadata: penyedia (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latensi, biaya, ukuran respons, jumlah tautan.
+- Panel metadata: penyedia (salah satu `WEB_FETCH_PROVIDERS` di `open-sse/config/webFetchProviders.ts`), latensi, biaya, ukuran respons, jumlah tautan.
 - Menggunakan kait `useScrapeFetch.ts`.
 
 ### Bandingkan Tab
@@ -112,13 +112,13 @@ Gunakan `provider: "deepseek-search"` dengan `POST /v1/search` atau `POST /v1/we
 
 Negara, offset penomoran halaman, rentang per jam, dan `content_options.max_characters` ditolak, bukan diabaikan secara diam-diam. Ambil menerima HTTP(S) URLs tanpa kredensial tertanam, hanya mengembalikan Markdown, membatasi konten yang dikembalikan sebanyak 100.000 karakter, dan tidak mendukung kedalaman perayapan atau menunggu penyeleksi. Kedua titik akhir upstream telah diperbaiki dan pengalihan dinonaktifkan untuk melindungi kunci API.
 
-Setiap permintaan hulu yang tidak kosong akan dikenakan biaya** $0,00075** , tidak bergantung pada jumlah hasil. Hasil pencarian yang kosong dan kegagalan tidak memerlukan biaya; tanggapan pencarian yang di-cache tidak membuat panggilan upstream lainnya. Ini adalah harga API yang berdiri sendiri: penelusuran yang dijalankan model melalui alat sisi server DeepSeek tidak ditagih per permintaan (hanya token model yang dikenakan). Lihat [panduan resmi Pencarian & Ambil](https://api-docs.deepseek.com/guides/search/).
+Setiap permintaan hulu yang tidak kosong akan dikenakan biaya** $0,00075** , tidak bergantung pada jumlah hasil. Hasil pencarian yang kosong dan kegagalan tidak memerlukan biaya; tanggapan pencarian yang di-cache tidak membuat panggilan upstream lainnya. Ini adalah harga API mandiri: penelusuran yang dijalankan model melalui alat sisi server DeepSeek tidak ditagih per permintaan (hanya token model yang dikenakan). Lihat [panduan resmi Pencarian & Ambil](https://api-docs.deepseek.com/guides/search/).
 
 ### Tanggapan katalog
 
 `ProviderCatalog.tsx` memperlihatkan daftar penyedia lengkap dari `GET /api/search/providers` (diperluas di F4 untuk menyertakan penyedia pengambilan):
 
-| `kind` | `"search"` (24 penyedia) atau `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` dalam `open-sse/config/searchRegistry.ts`) atau `"fetch"` (`WEB_FETCH_PROVIDERS` dalam `open-sse/config/webFetchProviders.ts`) |
 
 Statusnya adalah** diperoleh pada waktu permintaan** dengan memeriksa apakah kredensial ada dan apakah semua kunci sedang dalam masa cooldown.
 
@@ -142,7 +142,7 @@ Hanya diperlukan satu perubahan backend untuk fitur ini:
 
 `src/app/api/search/providers/route.ts` diperluas ke:
 
-- Sertakan setiap penyedia pengambilan (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) dalam array.
+- Sertakan setiap penyedia pengambilan (`WEB_FETCH_PROVIDERS` di `open-sse/config/webFetchProviders.ts`) dalam array.
 - Tambahkan `kind: "search" | "fetch"` ke setiap item.
 - Tambahkan `status: "configured" | "missing" | "rate_limited"` yang berasal dari status kredensial aktif.
 - Pertahankan kompatibilitas mundur — bidang yang ada (`id`, `name`, dll.) tidak berubah.

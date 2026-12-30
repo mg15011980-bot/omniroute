@@ -12,22 +12,22 @@ Gwida kompluta għall-konfigurazzjoni tal-fornituri, il-ħolqien ta’ kombinazz
 
 ## Werrej
 
-- [Prezzijiet f'Ħarsa Ġenerali](#-pricing-at-a-glance)
+- [Ipprezzar f'daqqa t'għajn](#-pricing-at-a-glance)
 - [Każijiet ta' Użu](#-use-cases)
-- [Setup tal-Provider](#-provider-setup)
-- [Integrazzjoni tal-CLI](#-cli-integration)
-- [Tqegħid (Deployment)](#-deployment)
+- [Setup tal-Fornitur](#-provider-setup)
+- [CLI Integrazzjoni](#-cli-integration)
+- [Skjerament](#-deployment)
 - [Mudelli Disponibbli](#-available-models)
 - [Karatteristiċi Avvanzati](#-advanced-features)
-- [Routing Awtomatiku (Zero-config)](#-auto-routing-zero-config)
-- [Integrazzjoni MCP & A2A](#-mcp--a2a-integration)
-- [Sistema ta' Ħiliet (Skills)](#-skills-system)
-- [Sistema ta' Memorja](#-memory-system)
+- [Awto-Routing (Zero-config)](#-auto-routing-zero-config)
+- [MCP & A2A Integrazzjoni](#-mcp--a2a-integration)
+- [Sistema ta' Ħiliet](#-skills-system)
+- [Sistema tal-Memorja](#-memory-system)
 - [Webhooks](#-webhooks)
-- [Aġenti Cloud](#-cloud-agents)
-- [Ġestjoni Programmattika](#-programmatic-management)
-- [CLI Intern](#-internal-cli)
-- [Applikazzjoni Desktop (Electron)](#-desktop-application-electron)
+- [Aġenti tas-Cloud](#️-cloud-agents)
+- [Ġestjoni Programmatika](#️-programmatic-management)
+- [CLI interna](#-internal-cli)
+- [Applikazzjoni tad-Desktop (Electron)](#️-desktop-application-electron)
 
 ---
 
@@ -232,6 +232,8 @@ Mudelli: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 ## 🎨 Combos
 
 Tista' terġa' tordna karti combo direttament ġewwa** Dashboard → Combos** billi tkaxkru l-manku fuq kull karta. L-ordni hija maħżuna SQLite u restawrata mal-reload.
+
+Għal combo mingħajr miri ta' Chat, il-karta tagħha turi n-numru ta' miri kkonfigurati għal kull rotta ta' kapaċità mhux vojta. Editja tiftaħ fuq Chat jekk ikollha miri, jew fuq l-ewwel kapaċità kkonfigurata mod ieħor. Fil-modalità Ggwidata, l-istadju tal-Passi juri l-miri tar-rotta magħżula; il-bidla tal-kapaċitajiet minn Steps iżomm dak l-istadju miftuħ.
 
 ### Sib fornitur, mudell, jew kont
 
@@ -517,60 +519,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -578,11 +580,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -625,7 +627,7 @@ Għar-referenza sħiħa tal-varjabbli ambjentali, ara l- [README](../README.md).
 
 > Il-lista t'hawn taħt hija kkurata minn `open-sse/config/providerRegistry.ts` għal v3.8.0. Il-katalgi tas-sħab (Gemini, OpenRouter, eċċ.) huma sinkronizzati b'mod dinamiku — għall-katalgu live sħiħ miftuħ** Dashboard → Fornituri → [fornitur] → Mudelli Disponibbli** jew ċempel `GET /api/models/catalog`.
 >
-> Jekk il-lista inkorporata ta' fornitur tgħaddi, uża** Importazzjoni minn / mudelli** fuq dik il-paġna (jew abilita** Is-sinkronizzazzjoni awtomatika** ) biex tiġbed il-katalgu live upstream. Dan ġie vverifikat f'v3.8.50 għal LLM7.io (`gemini-3.1-flash-lite`) u UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); L-aċċess anonimu għall-pollinazzjonijiet baqa' limitat upstream matul l-istess pass tat-test.
+> Jekk il-lista inkorporata ta' fornitur tgħaddi, uża** Import from /models** fuq dik il-paġna (jew abilita** Is-sinkronizzazzjoni awtomatika** ) biex tiġbed il-katalgu live upstream. Dan ġie vverifikat f'v3.8.50 għal LLM7.io (`gemini-3.1-flash-lite`) u UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); L-aċċess anonimu għall-pollinazzjonijiet baqa' limitat upstream matul l-istess pass tat-test.
 
 **Kodiċi Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
@@ -669,7 +671,7 @@ Għar-referenza sħiħa tal-varjabbli ambjentali, ara l- [README](../README.md).
 
 **Gemini (Google Cloud `gemini/`)** : Sinkronizzat live għal kull ċavetta API minn Google — ebda lista statika. Qabbad ċavetta ġewwa** Dashboard → Fornituri** imbagħad uża** Mudelli Disponibbli** biex timporta l-katalgu kurrenti (eż. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-#### Vertex AI bi Kredenzjali Default tal-Applikazzjoni
+### Vertex AI bi Kredenzjali Default tal-Applikazzjoni
 
 ADC huwa mitfi awtomatikament. Issettja `OMNIROUTE_VERTEX_ADC=true` fuq is-server l-ewwel: tħalli konnessjoni Vertex bla ċavetta tuża l-identità Google Cloud tal-host OmniRoute stess.
 
@@ -680,11 +682,11 @@ gcloud auth application-default login
 export GOOGLE_CLOUD_PROJECT=my-vertex-project
 ```
 
-Ibda OmniRoute b'dak l-ambjent. Fil** Dashboard → Fornituri** , żid a** Vertex AI** jew** Vertex AI Imsieħba** konnessjoni. Ħalli l-qasam tal-kredenzjali vojt, daħħal Google Cloud project ID jekk trid tegħleb il-proġett tas-server, u agħżel reġjun. Ir-reġjun default huwa `us-central1`. Użu** Iċċekkja** biex tikkonferma s-server jista 'jikseb token qabel issalva.
+Ibda OmniRoute b'dak l-ambjent. Fil** Dashboard → Providers** , żid a** Vertiċi AI** jew** Vertex AI Imsieħba** konnessjoni. Ħalli l-qasam tal-kredenzjali vojt, daħħal Google Cloud project ID jekk trid tegħleb il-proġett tas-server, u agħżel reġjun. Ir-reġjun default huwa `us-central1`. Użu** Iċċekkja** biex tikkonferma s-server jista 'jikseb token qabel issalva.
 
 Ċavetta API fornuta jew kredenzjali tal-kont tas-servizz tieħu preċedenza. Meta l-qasam ikun vojt, OmniRoute jiċċekkja `GOOGLE_APPLICATION_CREDENTIALS` għal kont tas-servizz jew fajl JSON tal-utent awtorizzat, imbagħad il-fajl ADC lokali maħluq minn gcloud, imbagħad il-kont tas-servizz mehmuż fuq Google Cloud. Mexxi gcloud fejn il-proċess OmniRoute jista 'jaqra l-fajl ADC tiegħu. Għal server jew kontenitur remot, ipprovdi kredenzjali f'dak l-ambjent.
 
-Il-proġett ta' konnessjoni jieħu preċedenza fuq `GOOGLE_CLOUD_PROJECT` u `GCLOUD_PROJECT`. Jekk xejn ma jkun stabbilit, fajl tal-kont tas-servizz jew ir-runtime ta Google Cloud jistgħu jipprovdu l-proġett tiegħu. Fajl ADC tal-utent ta' gcloud jista' jistabbilixxi proġett ta' kwota separatament mill-proġett tar-riżorsi Vertex. Ara [Google Cloud's ADC setup guide](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) and [REST quota project requirements](https://docs.cloud.google.com/docs/authentication/rest).
+Il-proġett ta' konnessjoni jieħu preċedenza fuq `GOOGLE_CLOUD_PROJECT` u `GCLOUD_PROJECT`. Jekk l-ebda ssettjat, fajl tal-kont tas-servizz jew ir-runtime ta Google Cloud jista' jforni l-proġett tiegħu. Fajl ADC tal-utent ta' gcloud jista' jistabbilixxi proġett ta' kwota separatament mill-proġett tar-riżorsi Vertex. Ara [Google Cloud's ADC setup guide](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) and [REST quota project requirements](https://docs.cloud.google.com/docs/authentication/rest).
 
 **Fornituri oħra kompatibbli** (magħżula): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (via `aws-bedrock`), `azure-ai`, `openrouter` (passthrough catalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra` `friendliai` `vercel-ai-gateway` `bazaarlink`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Kull wieħed iżomm il-lista tal-mudelli tiegħu stess `providerRegistry.ts` u jista' jiġi sinkronizzat awtomatikament meta l-fornitur jesponi endpoint `/models`.
 
@@ -752,7 +754,7 @@ Dawn iċ-ċwievet imorru `providerSpecificData` ta' konnessjoni (per eżempju pe
 
 - `toolNameMaxLength` (numru sħiħ, 1–1024) — għal konnessjonijiet kompatibbli mal-format taċ-chat OpenAI li l-gateway tagħhom jirrifjuta ismijiet twal ta' għodda. Ismijiet itwal jintbagħtu bħala psewdonimi qosra u restawrati fit-tweġiba. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go u Muse Code diġà psewdonimu ismijiet ta 'aktar minn 64 karattru mingħajr ebda setting. Valur ta' konnessjoni jissostitwixxi l-inadempjenza ta' Azure OpenAI / Azure AI Foundry (konnessjoni Azure wara gateway aktar strett) u jistabbilixxi l-limitu għal node kompatibbli apposta; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go u Muse Code iżommu l-limitu tar-reġistru tagħhom u jinjorawh.
 - `quotaEndpoint` — l-endpoint quota/credits tal-gateway, aqra għall-istrixxa tal-kwota tad-dashboard u rotta konxja mill-kwota. Jaħdem kemm fuq konnessjonijiet kompatibbli mal-OpenAI kif ukoll mal-Antropiku; il-forma sħiħa hija dokumentata `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: issettjaha għal `"openai-format"` biex iżżomm il-markers `cache_control` tal-klijenti f'talbiet tal-format OpenAI, għal upstreams li jaċċettawhom bħal LiteLLM jew proxys kompatibbli mal-Antropiku. Huwa mitfi awtomatikament. Konnessjonijiet kompatibbli mal-OpenAI għandhom ukoll fid-dashboard, kif** Passthrough tal-kontroll tal-cache** fid-djalogi tal-konnessjoni Żid u Editja. Dik l-għażla mhix biżżejjed waħedha. Bil** Kontroll tal-Cache tal-Klijent** fuq awtomatiku (l-default), il-markaturi jinżammu biss għal talbiet Claude Code, u biss meta l-konnessjoni tistabbilixxi wkoll `cache.supportsPromptCaching` għal `true`, bħal fl-eżempju hawn taħt. Biex iżżommhom għal kull klijent, agħżel** Dejjem Ippreserva** minflok. `PUT` jissostitwixxi l-oġġett `cache` kollu, għalhekk ibgħat iż-żewġ ċwievet.
+- `cache.cacheControlPassthrough`: issettjaha għal `"openai-format"` biex iżżomm il-markers `cache_control` tal-klijenti f'talbiet tal-format OpenAI, għal upstreams li jaċċettawhom bħal LiteLLM jew proxys kompatibbli mal-Antropiku. Huwa mitfi awtomatikament. Konnessjonijiet kompatibbli mal-OpenAI għandhom ukoll fid-dashboard, kif** Passthrough tal-kontroll tal-cache** fid-djalogi tal-konnessjoni Żid u Editja. Dik l-għażla mhix biżżejjed waħedha. Bil** Kontroll tal-Cache tal-Klijent** fuq awtomatiku (l-default), il-markaturi jinżammu biss meta l-konnessjoni tissettja wkoll `cache.supportsPromptCaching` għal `true`, bħal fl-eżempju hawn taħt. Biex iżżommhom mingħajr dik iċ-ċavetta, ħalli l-passthrough mixgħul u ssettja** Kontroll tal-Cache tal-Klijent** biex** Dejjem Ippreserva** . `PUT` jissostitwixxi l-oġġett `cache` kollu, għalhekk ibgħat iż-żewġ ċwievet.
 
 ```json
 {
@@ -1083,7 +1085,7 @@ Il-paġna tas-settings hija organizzata fi** 7 tabs** għal navigazzjoni faċli:
 | **AI**         | Baġit tal-ħsieb (passthrough / auto-strip / custom / — adattivi ara [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), sistema globali fil-pront, stats tal-cache fil-pront                       |
 | **Sigurtà**    | Login/Password settings, IP Access Control, API auth for `/models`, Provider Blocking, pront-injection guard                                                                                 |
 | **Rotot**      | Strateġija ta’ rotta globali (Imla l-Ewwel / Round Robin / P2C / Random / L-Inqas Użat / Ottimizzata tal-Ispejjeż), psewdonimi tal-mudelli tal-wildcard, ktajjen ta’ riżerva, defaults combo |
-| **Reżiljenza** | Kju talba, cooldown tal-konnessjoni, konfigurazzjoni tal-interruttur tal-fornitur, u mġiba ta 'stennija għat-tkessiħ                                                                         |
+| **Reżiljenza** | Kju talba, cooldown tal-konnessjoni, konfigurazzjoni tal-interruttur tal-fornitur, u mġiba ta’ stennija għat-tkessiħ                                                                         |
 | **Avvanzat**   | Konfigurazzjoni tal-prokura globali (HTTP/SOCKS5), overrides tal-prokura għal kull fornitur                                                                                                  |
 
 Ġenerali m'għadux jidduplika noti tal-qtugħ u l-cache tal-qari biss. Is-settings taż-żamma u l-ottimizzazzjoni tad-database huma persistenti permezz ta `/api/settings/database`; l-ikklerjar manwali tal-cache juża `DELETE /api/cache`. Il-limiti tar-ringieli tar-rikjesti u tal-prokura huma kkontrollati minn `CALL_LOGS_TABLE_MAX_ROWS` u `PROXY_LOGS_TABLE_MAX_ROWS`.
@@ -1126,10 +1128,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` hija r-rotta indiġena ta' Deepgram u teħtieġ ċavetta Deepgram API. Jekk OpenRouter biss huwa kkonfigurat, uża `openrouter/deepgram/nova-3`.
+Il-prefiss jagħżel il-fornitur. Meta dak il-fornitur ma jkollux ċavetta, it-talba tmur għand l-ewwel fornitur konness li jelenka l-istess mudell, għalhekk `deepgram/nova-3` jgħaddi minn OpenRouter jekk OpenRouter biss ikollu ċavetta.
 
 **Diskors għal Test (traskrizzjoni)** fornituri:
 
@@ -1140,6 +1142,10 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` (Parakeet, Canary)
 - `huggingface/` (varjanti tal-whisper)
 - `qwen/`
+- `lemonfox/` (Whisper large-v3)
+- `speechflow/` (jaqra l-awdjo bħala Ingliż sakemm it-talba ma ssemmix lingwa)
+- `voicegain/` (sa 60 sekonda ta' awdjo)
+- `google-cloud-speech/` (madwar minuta awdjo, u l-ebda MP3)
 
 **Test-to-Speech (`POST /v1/audio/speech`)** fornituri:
 
@@ -1151,12 +1157,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` (kull mudell ħlief `tts-ai/kokoro` jeħtieġ `voice` fit-talba)
 
 Formati awdjo appoġġjati għat-traskrizzjoni: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. Il-formati tal-output TTS jiddependu fuq il-fornitur (mp3, wav, opus, pcm, mulaw).
 
@@ -1192,7 +1200,7 @@ Aċċess permezz** Dashboard → Health** . Ħarsa ġenerali tas-saħħa tas-sis
 | **Status tas-Sistema**      | Uptime, verżjoni, użu tal-memorja, direttorju tad-dejta                |
 | **Saħħa tal-Fornitur**      | Stat ta 'runtime ta' circuit breaker tal-fornitur globali              |
 | **Limiti tar-Rata**         | Cooldowns tal-konnessjoni attiva għal kull kont bil-ħin li jifdal      |
-| **Lockouts Attivi**         | Lockouts attivi u esklużjonijiet temporanji skond il-mudell            |
+| **Lockouts Attivi**         | Lockouts attivi skont il-mudell u esklużjonijiet temporanji            |
 | **Cache tal-Firem**         | Statstiċi tal-cache tad-deduplikazzjoni (ċwievet attivi, rata tal-hit) |
 | **Telemetrija tal-Latenza** | p50/p95/p99 latency aggregation għal kull fornitur                     |
 
@@ -1231,19 +1239,19 @@ L-awto-router huwa deskritt bis-sħiħ [AUTO-COMBO.md](../routing/AUTO-COMBO.md)
 
 ---
 
-## 🔌 Integrazzjoni MCP & A2A
+## 🔌 MCP & A2A Integrazzjoni
 
-L-Omniroute huwa kemm **server MCP** (Protokoll tal-Kuntest tal-Mudell) kif ukoll **server A2A** (Agent-to-Agent JSON-RPC 2.0). Kwalunkwe IDE jew provditur tal-aġenti kompatibbli mal-MCP jista’ sejjaħ għall-għodod tal-Omniroute direttament — l-ebda wrapper addizzjonali meħtieġ.
+OmniRoute hija kemm an** server MCP** (Protokoll tal-Kuntest Mudell) u an** server A2A** (JSON-RPC 2.0 minn aġent għal aġent). Kwalunkwe IDE jew aġent ospitanti kompatibbli mal-MCP jistgħu jsejħu OmniRoute tools direttament — l-ebda tgeżwir żejjed meħtieġ.
 
-### Trasporti MCP
+### MCP trasport
 
 - **SSE**: `http://localhost:20128/api/mcp/sse`
-- **Streamable HTTP**: `http://localhost:20128/api/mcp/stream`
-- **stdio**: `omniroute --mcp` (għal plugins tal-IDE li jippreferixxu l-stdio)
+- **Streamable HTTP** : `http://localhost:20128/api/mcp/stream`
+- **stdio** : `omniroute --mcp` (għal plugins IDE li jippreferu stdio)
 
-### Konnetti Claude Desktop
+### Qabbad Claude Desktop
 
-Editja `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) jew l-ekwivalenti fuq Windows/Linux:
+Editja `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) jew l - ekwivalenti fuq Windows/Linux:
 
 ```json
 {
@@ -1256,13 +1264,13 @@ Editja `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 }
 ```
 
-### Konnetti Cursor / Continue / VS Code MCP
+### Qabbad Cursor / Kompli / VS Kodiċi MCP
 
-Ipprovdilhom l-URL SSE `http://localhost:20128/api/mcp/sse` u API key ġenerata f’**Dashboard → API Keys**.
+Uża l- SSE URL `http://localhost:20128/api/mcp/sse` u ċavetta Bearer API ġenerata fi** Dashboard → API Keys** .
 
 ### Ambiti
 
-L-MCP bħalissa jiddefinixxi 32 ambitu magħruf. Kull Bearer key jista’ jiġi limitat għal ambitti speċifiċi — ara [MCP-SERVER.md](../frameworks/MCP-SERVER.md) għall-inventarju awtorevoli tal-ambiti u l-għodod, u [A2A-SERVER.md](../frameworks/A2A-SERVER.md) għas-skema JSON-RPC.
+MCP jiddefinixxi ambiti msemmija. Kull ċavetta Bearer tista' tkun limitata għal ambiti speċifiċi — ara [MCP-SERVER.md](../frameworks/MCP-SERVER.md) għall-ambitu awtorevoli u l-inventarju tal-għodda u [A2A-SERVER.md](../frameworks/A2A-SERVER.md) għall-iskema JSON-RPC.
 
 ---
 

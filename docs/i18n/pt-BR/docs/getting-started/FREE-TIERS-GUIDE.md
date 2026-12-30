@@ -36,7 +36,7 @@ Esses provedores oferecem subsídios de inscrição ou créditos promocionais, s
 
 | Provedor       | Créditos Grátis                                                                               | Modelos                      | Como conseguir                                                       |
 | -------------- | --------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------- |
-| **Cerebras**   | Crédito promocional único de US$ 5; expira após 30 dias                                       | Catálogo de inferência atual | Conta e forma de pagamento válida                                    |
+| **Cerebras**   | Crédito promocional único de US$ 5; expira após 30 dias                                       | Catálogo de inferência atual | Conta e método de pagamento válido                                   |
 | **DeepSeek**   | 5 milhões de tokens grátis                                                                    | DeepSeek V4                  | Inscreva-se em platform.deepseek.com                                 |
 | **LongCat**    | Concessão única de 10 milhões de tokens                                                       | LongCat 2.0                  | chave API + KYC; pré-pagamento após a concessão                      |
 | **Vértice AI** | Crédito de inscrição de US$ 300 representado como tokens ~ 300 milhões no modelo de orçamento | modelos Gemini e parceiros   | conta Google Cloud; regras de faturamento e elegibilidade se aplicam |
@@ -45,8 +45,8 @@ Esses provedores oferecem subsídios de inscrição ou créditos promocionais, s
 
 Esses provedores têm** níveis gratuitos** com limites específicos:
 
-| Provedor                         | Limite Grátis                                                                                     | Modelos                             | Melhor para |
-| -------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------- | ----------- |
+| Provedor                         | Limite Grátis                                                                                     | Melhor para                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------- |
 | **Modelos GitHub**               | Pool compartilhado auditado estima ~ 18 milhões de tokens/month                                   | Avaliação ampla do modelo           |
 | **Abraçando o rosto**            | Pequeno pool mensal recorrente                                                                    | Experimentos e variedade de modelos |
 | **modelos gratuitos OpenRouter** | Pool compartilhado com solicitação limitada; recarga única opcional aumenta o subsídio recorrente | Amplo catálogo de substitutos       |

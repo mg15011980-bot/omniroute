@@ -148,23 +148,18 @@ Checkout memblokir kait siklus hidup secara default. `setup:dev` menyiapkan alat
 
 ## Gemini Web dan Playwright Chromium
 
-Jika permintaan Gemini Web menghasilkan `503` dengan pesan bahwa Playwright Chromium
-belum terinstal, paket npm tersedia tetapi biner browser tidak ada.
-Playwright sengaja memisahkan pengunduhan browser dari instalasi paket npm,
-sehingga respons ini memang akan muncul hingga browser diinstal.
+Untuk `gemini-web` dan `gweb`, OmniRoute memetakan upaya penalaran efektif dari `xhigh` atau `max` ke `high` setelah menerapkan aturan pemikiran anggaran dan muatan. Jika pengaturan tersebut menurunkan atau menghilangkan upaya, pilihan tersebut tetap diutamakan. Kontrol lain yang tidak didukung masih dapat menghasilkan `400 unsupported_control_for_provider`.
 
-Untuk instalasi npm global, instal Chromium dari direktori paket OmniRoute
-agar cache browser menjadi milik instalasi Playwright yang sama:
+Jika permintaan web Gemini mengembalikan `503` dengan pesan bahwa Playwright Chromium tidak diinstal, paket npm ada tetapi biner browser tidak ada. Playwright sengaja memisahkan unduhan browser dari instalasi paket npm, jadi respons ini diharapkan hingga browser diinstal.
+
+Untuk instalasi npm global, instal Chromium dari direktori paket OmniRoute sehingga cache browser termasuk dalam instalasi Playwright yang sama:
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Mulai ulang OmniRoute setelah instalasi, lalu coba kembali permintaan Gemini Web. Jika Anda
-menjalankan OmniRoute dari image Docker, gunakan image `-web` (atau target build
-`runner-web`), yang menyertakan Chromium dan dependensinya; image dasar tidak
-menyertakannya.
+Mulai ulang OmniRoute setelah instalasi, lalu coba lagi permintaan Web Gemini. Jika Anda menjalankan OmniRoute dari image Docker, gunakan image `-web` (atau target build `runner-web` ), yang menggabungkan Chromium dan dependensinya; gambar dasar tidak.
 
 ---
 
@@ -221,12 +216,15 @@ File yang ditandai adalah bagian stok dari dependensi sumber terbuka yang dinyat
 **Apa yang harus dilakukan:**
 
 1. **Verifikasi unduhan Anda terlebih dahulu** (mengesampingkan file yang dirusak). Setiap rilis menerbitkan `latest.yml`, yang bidang `sha512` (base64) mencakup penginstal `OmniRoute.Setup.<version>.exe`. Di PowerShell, dari folder yang berisi penginstal:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    Outputnya harus cocok `latest.yml` → `sha512`. Jika tidak, hapus file dan unduh ulang hanya dari [halaman rilis GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Pulihkan + kecualikan** — memulihkan item yang dibatalkan dari karantina dan menambahkan pengecualian untuk `%LOCALAPPDATA%\Programs\OmniRoute` (Pengaturan Kaspersky → → Ancaman dan Pengecualian), lalu instal ulang.
 3. **Laporkan positif palsu** — <https://opentip.kaspersky.com/>. Laporan FP yang dikirimkan pengguna benar-benar mempercepat proses pemberian izin.
 
@@ -249,10 +247,12 @@ File yang ditandai adalah bagian stok dari dependensi sumber terbuka yang dinyat
 **Memperbaiki:**
 
 1. Instal rilis Node.js LTS yang didukung (disarankan: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Verifikasi versi Anda: `node --version` akan menampilkan `v24.0.0` atau yang lebih baru di baris 24.x LTS
 3. Instal ulang OmniRoute: `npm install -g omniroute`
 4. Mulai ulang: `omniroute`
@@ -396,32 +396,34 @@ lihat [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ## Masalah Docker
 
-### IPv6 Docker / Koneksi Direset
+### Docker IPv6 / Reset Koneksi
 
 <a name="docker-ipv6"></a>
 
-**Gejala:** `curl http://localhost:20128/v1/models` menghasilkan `curl: (56) Recv failure: Connection reset by peer`. Dasbor dan endpoint tanpa autentikasi berfungsi, tetapi endpoint terautentikasi gagal — ini terlihat seperti masalah autentikasi, padahal bukan.
+**Gejala:** `curl http://localhost:20128/v1/models` mengembalikan `curl: (56) Recv failure: Connection reset by peer`. Dasbor dan titik akhir yang tidak diautentikasi berfungsi, tetapi titik akhir yang diautentikasi gagal — sepertinya ada masalah autentikasi padahal sebenarnya tidak.
 
-**Penyebab:** `docker run -p 20128:20128` memublikasikan pada `0.0.0.0` (IPv4) dan `::` (IPv6), tetapi proses di dalam kontainer hanya mendengarkan pada IPv4. Pada host tempat `localhost` di-resolve ke `::1` terlebih dahulu, koneksi masuk ke port IPv6 yang dipublikasikan tanpa listener di belakangnya → koneksi direset.
+**Menyebabkan:** `docker run -p 20128:20128` menerbitkan di `0.0.0.0` (IPv4) dan `::` (IPv6), tetapi proses di dalam penampung hanya mendengarkan di IPv4. Pada host di mana `localhost` memutuskan untuk `::1` terlebih dahulu, koneksi mendarat di port IPv6 yang diterbitkan tanpa pendengar di belakangnya → connection reset.
 
-**Perbaikan:**
+**Memperbaiki:**
 
-1. **Diagnostik cepat:** Jalankan `curl -4 http://localhost:20128/v1/models`. Jika berfungsi dengan `-4` tetapi gagal tanpanya, terdapat ketidakcocokan binding IPv6.
-2. **Perbaikan permanen:** Bind ke IPv4 secara eksplisit dengan menggunakan `-p 127.0.0.1:20128:20128` dalam perintah `docker run` Anda:
+1. **Diagnostik cepat:** Jalankan `curl -4 http://localhost:20128/v1/models`. Jika berfungsi dengan `-4` tetapi gagal tanpanya, Anda mengalami ketidakcocokan pengikatan IPv6.
+2. **Perbaikan permanen:** Ikat ke IPv4 secara eksplisit dengan menggunakan `-p 127.0.0.1:20128:20128` dalam perintah `docker run` Anda:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Ini memaksa binding IPv4 dan juga mencegah proxy terekspos pada semua antarmuka host.
+
+   Hal ini memaksa pengikatan IPv4 dan juga menghindari pemaparan proxy pada semua antarmuka host.
 
 ---
 
-### Alat CLI Ditampilkan sebagai Belum Terinstal
+### CLI Tool Show Tidak Diinstal
 
 1. Periksa bidang runtime: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Untuk mode portabel: gunakan target image `runner-cli` (CLI sudah disertakan)
-3. Untuk mode mount host: atur `CLI_EXTRA_PATHS` dan mount direktori bin host sebagai hanya-baca
-4. Jika `installed=true` dan `runnable=false`: biner ditemukan tetapi gagal dalam pemeriksaan kondisi
+2. Untuk mode portabel: gunakan target gambar `runner-cli` (dibundel CLIs)
+3. Untuk mode pemasangan host: setel `CLI_EXTRA_PATHS` dan pasang direktori host bin sebagai hanya-baca
+4. Jika `installed=true` dan `runnable=false`: biner ditemukan tetapi pemeriksaan kesehatan gagal
 
 ### Validasi Runtime Cepat
 
@@ -502,16 +504,16 @@ Jika penyedia berulang kali memasuki status OPEN:
 
 ## Masalah Transkripsi Audio
 
-### Kesalahan "Model tidak didukung"
+### Kesalahan "Model tidak didukung".
 
-- Gunakan ID model yang segmen pertamanya merupakan penyedia yang kredensialnya Anda miliki (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` saja memerlukan kunci native Deepgram.
-- Pastikan penyedia telah terhubung di **Dasbor → Penyedia**
+- Gunakan id model yang segmen pertamanya adalah penyedia yang kredensialnya Anda miliki (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), atau penyedia lain yang terhubung juga mencantumkannya.
+- Pastikan penyedia terhubung** Penyedia → Dasbor**
 
-### Transkripsi kosong atau gagal
+### Transkripsi kembali kosong atau gagal
 
 - Periksa format audio yang didukung: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Pastikan ukuran file masih dalam batas penyedia (biasanya < 25MB)
-- Periksa validitas kunci API penyedia pada kartu penyedia
+- Pastikan ukuran file berada dalam batas penyedia (biasanya < 25MB)
+- Periksa validitas kunci API penyedia di kartu penyedia
 
 ---
 

@@ -225,23 +225,16 @@ povezana s `createSSEStream` (open-sse/utils/stream.ts):
 TTFT/ITL/stanje prekinitve se prenesejo v `RoutingEvent` (`ttftMs`, `itlMs`) in so
 izvoženi kot atributi razpona GenAI/OmniRoute prek ponora OTel.
 
-## 4. Opazljivost OpenTelemetry / GenAI
+## 4. opazljivost OpenTelemetry / GenAI
 
 Datoteke: `open-sse/services/routing/otel.ts`
 
-- Izvoznik OTLP/HTTP JSON brez odvisnosti (uporablja globalni `fetch`, brez
-  SDK-ja `@opentelemetry/*`).
-- Razponi sledijo semantičnim konvencijam GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) in atributom usmerjanja
-  OmniRoute (izid, stanje, ttft, ponovni poskusi, nadomestna možnost).
-- `record()` samo doda dogodek v omejen medpomnilnik (O(1)); časovnik v ozadju
-  jih asinhrono pošilja prek `POST {endpoint}/v1/traces`. Ob preobremenitvi se
-  najstarejši dogodki zavržejo (števec `dropped`) — brez povratnega pritiska na
-  podatkovno ravnino.
-- **Onemogočeno, če ni konfigurirano.** Nastavljena mora biti spremenljivka
-  `OMNIROUTE_OTEL_ENDPOINT` (ali `OTEL_EXPORTER_OTLP_ENDPOINT`); sicer ponor ni
-  registriran in se ne izvede nobena koda OTel.
+- Izvoznik OTLP/HTTP JSON brez odvisnosti (uporablja globalni `fetch`, ne `@opentelemetry/*` SDK).
+- Razponi sledijo semantičnim konvencijam GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) in atributom usmerjanja OmniRoute (izid, status, ttft, ponovni poskusi, nadomestni).
+- `gen_ai.usage.cache_read.input_tokens` in `gen_ai.usage.cache_creation.input_tokens` sta del `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` je del `gen_ai.usage.output_tokens`. Razpon jih ima samo takrat, ko jih ponudnik prijavi.
+- `gen_ai.request.model` je ime modela, ki ga je poslal odjemalec, na primer kombinirano ime. `gen_ai.response.model` je model, ki ga je poklical OmniRoute. `omniroute.combo.name` je kombinacija, ki je preusmerila zahtevo. Ta imena so enaka kot pri izvozu OTLP dnevnika klicev (`src/lib/logExport/destinations/otlpHttp.ts`).
+- `record()` samo postavi v vrsto v omejen medpomnilnik (O(1)); časovnik v ozadju asinhrono izpira prek `POST {endpoint}/v1/traces`. Pri preobremenitvi so najstarejši dogodki izpuščeni (`dropped` števec) — nikoli ne pritiska na podatkovno ravnino.
+- **Onemogočeno, razen če je konfigurirano.** `OMNIROUTE_OTEL_ENDPOINT` (ali `OTEL_EXPORTER_OTLP_ENDPOINT`) mora biti nastavljen; sicer ponor ni registriran in teče ničelna koda OTel.
 
 ## 5. Razložljivost
 

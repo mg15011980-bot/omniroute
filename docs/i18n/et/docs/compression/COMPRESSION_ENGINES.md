@@ -69,15 +69,15 @@ Eraldi register tihendab MCP tööriista kirjelduse metaandmeid registritasemel 
 
 Lisaks Cavemanile, RTK ja LLMLingua-2 tarnib register mitmeid spetsiaalseid kadudeta / struktuurseid mootoreid (mida kasutavad virnastatud torujuhtmed, mänguväljak ja testid):
 
-| Mootor              | Id               | Mida see teeb                                                                                                                                                                                                          |
-| ------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR                 | `ccr`            | Content-Compress-Retrieve (H4): asendab suured külgnevad tekstiplokid sisuaadressiga viidetega, nii et repeated/large plokid saadetakse üks kord ja seejärel viidatakse.                                               |
-| pearuum             | `headroom`       | SmartCrusher (H3 + N5): homogeensete JSON-massiivi kasulike koormuste kadudeta tabelitihendamine veergukujuliseks `[N rows]` vormiks.                                                                                  |
-| ionisaator          | `ionizer`        | Head/middle/tail rea proovivõtt väga suurte homogeensete plokkide jaoks, salvestades elideeritud keskosa CCR sisu adresseeritud viitena.                                                                               |
-| session-dedup       | `session-dedup`  | Sisuadresseeritud pöördeülene deduplikatsioon (TokenMizerist inspireeritud): eemaldab sama seansi varasemates pööretes juba nähtud teksti.                                                                             |
-| lugemise elutsükkel | `read-lifecycle` | Lubatud, vaikimisi välja lülitatud. Ahendab tööriista lugemise tulemuse lühikeseks stub-ks, kui rangelt hilisem Read/Write puudutab sama rada. Kaotatud ja semantiline: see kirjutab juba varem saadetud sõnumi ümber. |
+| Mootor              | Id               | Mida see teeb                                                                                                                                                                                                        |
+| ------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                 | `ccr`            | Content-Compress-Retrieve (H4): asendab suured külgnevad tekstiplokid sisuaadressiga viidetega, nii et repeated/large plokid saadetakse üks kord ja seejärel viidatakse.                                             |
+| pearuum             | `headroom`       | SmartCrusher (H3 + N5): homogeensete JSON-massiivi kasulike koormuste kadudeta tabelitihendamine veergukujuliseks `[N rows]` vormiks.                                                                                |
+| ionisaator          | `ionizer`        | Head/middle/tail rea proovivõtt väga suurte homogeensete plokkide jaoks, salvestades elideeritud keskosa CCR sisu adresseeritud viitena.                                                                             |
+| session-dedup       | `session-dedup`  | Sisuga käsitletav pöördeülene deduplikatsioon (TokenMizerist inspireeritud): eemaldab sama seansi varasemates pööretes juba nähtud teksti.                                                                           |
+| lugemise elutsükkel | `read-lifecycle` | Lubatud, vaikimisi välja lülitatud. Ahendab lugemistööriista tulemuse lühikeseks tünnaks, kui rangelt hilisem Read/Write puudutab sama rada. Kaotatud ja semantiline: see kirjutab juba varem saadetud sõnumi ümber. |
 
-**CCR otsimisprotokolli juhis (#8033):** Kui CCR asendab esimest korda päringus ploki ≥ 1, lisab mootor ühe idempotentse `system` -teate (mis juhib `[CCR protocol]` valvurit), õpetades helistajale markerit → tööriista lepingut: mida tähendab `[CCR retrieve hash=<24hex> chars=N]` marker, et räsi tuleb sõna-sõnalt kopeerida (kõik 24 hexb-i põhjust ei leitud" jätab vahele) ja — `[dedup:ref sha=...]` marker tähendab "ajalukku tagasivaatamist", mitte "tööriista kutsumist". Märkus süstitakse** ainult siis, kui helistaja reklaamitud `tools[]` tõestab, et see võib tegelikult jõuda `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — tavaline OpenAI-ga ühilduv helistaja ilma selle tööriistata ei saa kunagi käsku helistada millelegi, mida ta kätte ei saa. Idempotentsust jõustatakse, kui enne süstimist skannitakse sõnumite ajalugu valvuri jaoks, nii et mitme pöörde päringud (mis taasesitavad varasemaid sõnumeid) ei virna märget üks kord pöörde kohta.
+**CCR otsimisprotokolli juhis (#8033):** kui tihendamine jätab päringusse, sõnumisse või Claude `tool_result` sisse markeri, lisab konveier ühe idempotentse süsteemimärkuse (mis juhib koos `[CCR protocol]` sentinelliga). Claude -sõnumite keha saab selle ülataseme `system` välja lõpus; teised kehad saavad juhtiva `system` sõnumi. Vestluse esimene marker muudab seetõttu viipa algust ja maksab ühe viipa vahemälu vahelejätmise. Märkus õpetab helistajale markeri → tööriista lepingut: mida tähendab `[CCR retrieve hash=<24hex> chars=N]` marker, et räsi tuleb sõna-sõnalt kopeerida (kõik 24 kuueteistkümnendmärgist — valesti kopeeritud räsid on tõenäoline põhjus, miks plokki ei leitud), ja et `[dedup:ref sha=...]` marker tähendab "vaadake ajalukku tagasi", mitte "tööriista kutsumist". Märkus süstitakse** ainult siis, kui helistaja reklaamitud `tools[]` tõestab, et see võib tegelikult jõuda `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — tavaline OpenAI-ga ühilduv helistaja ilma selle tööriistata ei saa kunagi käsku helistada millelegi, mida ta kätte ei saa. Idempotentsust jõustatakse, kui enne süstimist skannitakse sõnumite ajalugu valvuri jaoks, nii et mitme pöörde päringud (mis taasesitavad varasemaid sõnumeid) ei virna märget üks kord pöörde kohta.
 
 ### Asjakohasus
 
@@ -134,20 +134,23 @@ Vaikimisi mudel on**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 5
 
 ### Valikulised sõltuvused ja nõudmisel installimine
 
-Kärbitav LLMLingua käitusaegne sarnaste rakenduste virn on** valikuline** . Kaks pakki deklareeritakse `optionalDependencies` - `package.json` ja neid hoitakse alles** välised** tootmisjärgu järgi (`scripts/build/prepublish.ts` ei koonda neid):
+LLMLingua käitusaegne pinu on** valikuline** . Kolm pakki deklareeritakse `optionalDependencies` - `package.json` ja neid hoitakse alles** välised** tootmisjärgu järgi (`scripts/build/prepublish.ts` ei koonda neid):
 
-| pakett               | Versioon (pin) | Märkmed                                         |
-| -------------------- | -------------- | ----------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`        | Sissepääsupakett; kuulutab teised eakaaslasteks |
-| `js-tiktoken`        | `^1.0.20`      | Tokenisaator                                    |
+| pakett                      | Versioon  | Märkmed                                         |
+| --------------------------- | --------- | ----------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Sissepääsupakett; kuulutab teised eakaaslasteks |
+| `@huggingface/transformers` | `^4.3.2`  | Laadib ja käivitab ONNX mudeli                  |
+| `js-tiktoken`               | `^1.0.20` | Tokenisaator                                    |
 
-`@huggingface/transformers` on kinnitatud `^4.2.0` -sse (jagatud kohaliku manustamisteega ja jälgitud ka eraldiseisvasse kogumisse); `@atjsh/llmlingua-2@2.0.5` sarnaneb sellel `"^3.5.2 || ^4.0.0"` ga, seega toetatakse nii Transformers.js v3 kui ka v4. Alates versioonist 2.0.4 ei nõua `@atjsh/llmlingua-2` enam `@tensorflow/tfjs`, mis eemaldas SLM pinust suurima üksiku kaastöölise (TensorFlow.js). Ainult kaks ülaltoodud paketti on kärbitavad SLM kaaslased. Tavaline `npm install` (dev) installib valikulise virna automaatselt, kui valikulisi sõltuvusi ei jäeta välja.
+`@huggingface/transformers` on jagatud kohaliku manustamisteega ja jälgitakse ka eraldiseisvas kogumis. `@atjsh/llmlingua-2@3.0.0` võrdub sellega `^4.2.0`, seega ei toeta see enam Transformers.js v3. Alates versioonist 2.0.4 ei nõua `@atjsh/llmlingua-2` enam `@tensorflow/tfjs`, mis eemaldas SLM pinust suurima üksikpanustaja (TensorFlow.js). Tavaline `npm install` (dev) installib valikulise virna automaatselt, kui valikulisi sõltuvusi ei jäeta välja.
 
-**Miks nõudmisel:** npm-i avaldatud pakett, eraldiseisev komplekt ja Docker pildisaadetis** ilma** need depid saledaks jääda. Kui nad puuduvad, siis töötaja sõltuvusvärav ( `@atjsh/llmlingua-2` lahenduse sond `worker.ts`) ebaõnnestub ja mootor** ebaõnnestub-avaneb vaikselt** — LLMLingua valimine muutub no-op (tekst tagastatakse muutmata kujul, viga ei logita). Selle aktiveerimiseks kärbitud keskkonnas installige valikuline virn:
+**Kust nad tulevad:** avaldatud Docker pilt sisaldab neid pakette. Pakett npm ei kanna neid endas: npm installib need OmniRoute kõrvale, välja arvatud juhul, kui valikulised sõltuvused on välja jäetud. Eraldiseisev järg kopeerib need juurtest `node_modules`, kui need sinna installitakse.
+
+Kui nad puuduvad, siis töötaja sõltuvusvärav ( `@atjsh/llmlingua-2` lahenduse sond `worker.ts`) ebaõnnestub ja mootor** ebaõnnestub-avaneb vaikselt** — valimine LLMLingua muutub no-op (tekst tagastatakse muutmata, viga ei logita). Selle aktiveerimiseks kärbitud keskkonnas installige valikuline virn:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs` eemaldamine (2.0.4 +) kõrvaldab varem domineerinud ~ 800 MB kaasautori — järelejäänud jalajälg on transformers.js + onnxruntime-node käitusajad, pluss TinyBERT mudel (~ 57 MB), mis laaditi alla esmakordsel kasutamisel (mitte np kaudu).
@@ -156,7 +159,7 @@ Keskkonna kohta:
 
 - **Arendaja / `npm install`** — installitakse automaatselt, välja arvatud juhul, kui olete läbinud `--omit=optional` (või `--no-optional`). Tegevust pole vaja.
 - **Globaalne npm (`npm i -g omniroute`) / eraldiseisev** — käivitage ülaltoodud installikäsk installitud paketi kataloogis või installige uuesti ilma valikulisi deps-i jätmata.
-- **Docker** — lisab tuletatud pildikihile installikäskluse; avaldatud pilt on disainilt sale.
+- **Docker** — avaldatud pilt sisaldab pakette, seega pole midagi installida. Mudel laaditakse esmakordsel kasutamisel endiselt alla HuggingFace Hubist, välja arvatud juhul, kui `modelPath` osutab kohalikule koopiale.
 - **VPS (PM2)** — installige rakenduse `node_modules`, seejärel taaskäivitage protsess, et töötaja kontrolliks väravat uuesti.
 - **Next.js eraldiseisev (`npm run build` → `.build/next/standalone/server.js`)** . Käsk kontrollib natiivseid sõltuvusi, ehitab Next.js ja käivitab seejärel `scripts/build/colocate-standalone.mjs` pärast ehitamise õnnestumist. Kolokatsiooniskript koondab töötaja esbuildiga ja kopeerib selle valikulised sõltuvused eraldiseisvasse puusse, kuna Next.js jälg jätab need välja. Kolokatsioon on idempotentne ja mootor ei avane, kui selle sõltuvused puuduvad.
 

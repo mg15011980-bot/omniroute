@@ -68,7 +68,11 @@ Izvoz privzeto vsebuje samo polja s povzetkom Dnevniki** seznam** kaže. Vklop**
 | `pipeline_error`                 | Podrobnosti o napaki na ravni cevovoda za neuspeli klic    |
 | `bodies_truncated`               | Res je, ko katero koli polje zgoraj zadene `maxBodyBytes`  |
 
-To je hitra vsebina, tako je** privzeto izklopljeno** in namerno izbiro za posamezno destinacijo. Kaj pošilja, je tisto, kar prikazuje nadzorna plošča, ker si izvoz in `getCallLogById` delita ločljivost podrobnosti: uporabni podatki so že prečiščeni s podatki, ki omogočajo osebno prepoznavo, in tajno redigirani, ko so zapisani, klic, opravljen s ključem `noLog` API pa sploh ne shrani koristnega tovora, zato ni ničesar za izvoz.
+To je hitra vsebina, tako je** privzeto izklopljeno** in namerno izbiro za posamezno destinacijo. Kar se pošilja, je prikazano na nadzorni plošči, saj imata izvoz in `getCallLogById` skupno ločljivost podrobnosti. Redakcija se zgodi, ko je klic zabeležen, ne, ko je izvožen:
+
+- **Poverilnice:** polja, kot so `api_key`, `authorization` in `password` so shranjena kot `[REDACTED]`. Ključ, prilepljen v poziv, je besedilo, ne polje, zato je shranjen kot vnesen.
+- **Osebni podatki:** privzeto shranjeni kot prejeti. Ko `PII_RESPONSE_SANITIZATION` vklopljen, v `redact` (privzeti način) ali `block`, vrste, izbrane v** Nadzorna plošča → Nastavitve → Varnost → PII maskiranje** so prikriti v prošnjah in odgovorih. Samo `PII_REDACTION_ENABLED` ni dovolj: prikrije zahtevo, poslano ponudniku, medtem ko se zahteva, kot jo je poslal odjemalec, in odgovori shranijo kot so prejeti. Vklop zastavice ne spremeni klicev, ki so že zabeleženi.
+- **Ključi brez dnevnika:** klic, opravljen s ključem `noLog` API, sploh ne shrani koristne vsebine, zato ni ničesar za izvoz.
 
 Koristne obremenitve se berejo na vrstico iz artefakta datotečnega sistema, zato se hidracija izvaja samo za cilje, ki so to zahtevali. Manjkajoči ali pokvarjeni artefakt izvozi svoj povzetek z ničelnimi koristnimi obremenitvami, namesto da bi serijo spodletelo in kazalec zastal.
 

@@ -241,19 +241,12 @@ exportés en tant qu’attributs de span GenAI/OmniRoute par le récepteur OTel.
 
 Fichiers : `open-sse/services/routing/otel.ts`
 
-- Exportateur OTLP/HTTP JSON sans dépendance (utilise la fonction globale `fetch`, sans
-  SDK `@opentelemetry/*`).
-- Les spans suivent les conventions sémantiques GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`), ainsi que les attributs de routage
-  OmniRoute (résultat, statut, TTFT, nouvelles tentatives, repli).
-- `record()` se contente d’ajouter les éléments à une mémoire tampon bornée (O(1)) ; un minuteur en arrière-plan
-  les envoie de manière asynchrone via `POST {endpoint}/v1/traces`. En cas de surcharge, les
-  événements les plus anciens sont supprimés (compteur `dropped`) — aucune contre-pression n’est
-  jamais appliquée au plan de données.
-- **Désactivé sauf en cas de configuration.** `OMNIROUTE_OTEL_ENDPOINT` (ou
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) doit être défini ; sinon, le récepteur n’est pas
-  enregistré et aucun code OTel n’est exécuté.
+- Exportateur OTLP/HTTP JSON sans dépendance (utilise global `fetch`, pas `@opentelemetry/*` SDK).
+- Les étendues suivent les conventions sémantiques GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) ainsi que les attributs de routage OmniRoute (résultat, statut, ttft, tentatives, repli).
+- `gen_ai.usage.cache_read.input_tokens` et `gen_ai.usage.cache_creation.input_tokens` font partie de `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` fait partie de `gen_ai.usage.output_tokens`. Un span ne les possède que lorsque le fournisseur les signale.
+- `gen_ai.request.model` est le nom du modèle envoyé par le client, par exemple un nom de combo. `gen_ai.response.model` est le modèle appelé par OmniRoute. `omniroute.combo.name` est le combo qui a acheminé la requête. Ces noms sont les mêmes que dans l'exportation OTLP du journal des appels (`src/lib/logExport/destinations/otlpHttp.ts`).
+- `record()` est uniquement mis en file d'attente dans un tampon délimité (O(1)) ; une minuterie d'arrière-plan se vide via `POST {endpoint}/v1/traces` de manière asynchrone. En cas de surcharge, les événements les plus anciens sont supprimés (compteur `dropped` ), — ne contre-pression jamais le plan de données.
+- **Désactivé sauf configuration.** `OMNIROUTE_OTEL_ENDPOINT` (ou `OTEL_EXPORTER_OTLP_ENDPOINT`) doit être défini ; sinon, le récepteur n'est pas enregistré et aucun code OTel ne s'exécute.
 
 ## 5. Explicabilité
 

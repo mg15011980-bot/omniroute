@@ -55,7 +55,7 @@ Jauna cilne satura izvilkšanai no URL, izmantojot `POST /v1/web/fetch` (izveido
 - Iesniegt → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` atveido atzīmes priekšskatījuma + neapstrādātu pārslēgšanu.
 - Vāciņš: ja atbildes korpuss >** 256 KB** , UI parāda `(truncated, view raw)` un tiek atvērts neapstrādātā veidā Monako modālā (D21).
-- Metadatu panelis: nodrošinātājs (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latentums, maksa, atbildes lielums, saišu skaits.
+- Metadatu panelis: nodrošinātājs (viens no `WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`), latentums, maksa, atbildes lielums, saišu skaits.
 - Izmanto `useScrapeFetch.ts` āķi.
 
 ### Salīdzināt cilni
@@ -102,7 +102,7 @@ Vada to pašu query/URL pāri līdz** 4 pakalpojumu sniedzēji paralēli** (D22)
 
 ### DeepSeek Search and Fetch
 
-The**DeepSeek Meklēt** karte pieder zem** Meklēšanas pakalpojumu sniedzēji** vietnē `/dashboard/providers`, ar meklēšanas un ieneses iespējām. Tas izmanto atsevišķus DeepSeek rīkus APIs neatkarīgi no DeepSeek tērzēšanas modeļa. Pievienojiet DeepSeek API taustiņu `deepseek-search` vai ļaujiet meklēšanas un izgūšanas maršrutiem atkārtoti izmantot aktīvu `deepseek` tērzēšanas savienojumu. API atslēgas savienojuma ierobežojumi joprojām attiecas uz šo atkāpšanos.
+The**DeepSeek Search** karte pieder zem** Meklēšanas pakalpojumu sniedzēji** vietnē `/dashboard/providers`, ar meklēšanas un ieneses iespējām. Tas izmanto atsevišķus DeepSeek rīkus APIs neatkarīgi no DeepSeek tērzēšanas modeļa. Pievienojiet DeepSeek API taustiņu `deepseek-search` vai ļaujiet meklēšanas un izgūšanas maršrutiem atkārtoti izmantot aktīvu `deepseek` tērzēšanas savienojumu. API atslēgas savienojuma ierobežojumi joprojām attiecas uz šo atkāpšanos.
 
 `POST /v1/search` izmanto DeepSeek Search tikai tad, ja pieprasījums to nosauc. Pieprasījums bez `provider` turpina izvēlēties starp citiem meklēšanas nodrošinātājiem, pat ja ir aktīvs DeepSeek savienojums.
 
@@ -116,11 +116,11 @@ Maksa par katru veiksmīgu, neiztukšotu augšupējo pieprasījumu** 0,00075 USD
 
 `ProviderCatalog.tsx` atklāj pilnu pakalpojumu sniedzēju sarakstu no `GET /api/search/providers` (paplašināts F4, lai iekļautu izneses nodrošinātājus):
 
-| `kind` | `"search"` (24 pakalpojumu sniedzēji) vai `"fetch"` (firecrawl, Jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, paralēlā meklēšana, Keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` `open-sse/config/searchRegistry.ts`) vai `"fetch"` (`WEB_FETCH_PROVIDERS` `open-sse/config/webFetchProviders.ts`) |
 
 Statuss ir** atvasināts pēc pieprasījuma laika** pārbaudot, vai pastāv akreditācijas dati un vai visas atslēgas pašlaik ir atdzisušas.
 
-`codex-search` (Codex Web Search) nav savas atslēgas: tā atkārtoti izmanto pievienoto Codex (ChatGPT) kontu, tāpēc katra meklēšana tērē ChatGPT abonēšanas kvotu un aizņem apmēram 10–40 s. Tas darbojas, kad pieprasījums to nosauc; automātiskai atlasei ir nepieciešams `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` līdzekļa karodziņš (pēc noklusējuma izslēgts).
+`codex-search` (Codex Web Search) nav savas atslēgas: tā atkārtoti izmanto pievienoto Codex (ChatGPT) kontu, tāpēc katra meklēšana tērē ChatGPT abonēšanas kvotu un aizņem apmēram 10–40 s. Tas darbojas, kad pieprasījums to nosauc; automātiskajai atlasei ir nepieciešams `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` līdzekļa karodziņš (pēc noklusējuma izslēgts).
 
 ---
 
@@ -140,7 +140,7 @@ API atslēgas vietturis vienmēr ir `$OMNIROUTE_API_KEY` (D11, koplietots ar Pla
 
 `src/app/api/search/providers/route.ts` tika paplašināts līdz:
 
-- Iekļaujiet masīvā visus ieneses nodrošinātājus (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- Iekļaujiet masīvā katru ieneses nodrošinātāju (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`).
 - Pievienojiet `kind: "search" | "fetch"` katram vienumam.
 - Pievienojiet `status: "configured" | "missing" | "rate_limited"` kas iegūts no reāllaika akreditācijas stāvokļa.
 - Saglabājiet atpakaļejošo saderību — nemainoties esošajiem laukiem (`id`, `name` utt.).

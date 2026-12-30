@@ -67,7 +67,7 @@ Dincolo de Caveman, RTK și LLMLingua-2, registrul oferă mai multe motoare spec
 | sesiune-dedus         | `session-dedup`  | Deduplicarea încrucișată încrucișată de conținut (inspirată de TokenMizer): elidează textul deja văzut în rândurile anterioare ale aceleiași sesiuni.                                                                                   |
 | citire-ciclu de viață | `read-lifecycle` | Opt-in, implicit dezactivat. Restrânge rezultatul instrumentului Citire într-un stub scurt odată ce un Read/Write strict ulterioară atinge aceeași cale. Cu pierdere și semantică: rescrie un mesaj cu o tură mai devreme deja trimisă. |
 
-**CCR instrucțiuni de preluare-protocol (#8033):** prima dată când CCR înlocuiește blocul ≥ 1 într-o solicitare, motorul adaugă un singur mesaj `system` idempotent (conducând cu sentinelul `[CCR protocol]` ) învățând apelantul marcatorul instrumentul → contract: ce înseamnă un marker `[CCR retrieve hash=<24hex> chars=N]`, că hash-ul trebuie copiat literal (toate cele 24 de caractere — nu sunt cauzate probabil de erori de blocare). găsit" ratează), și că un marker `[dedup:ref sha=...]` înseamnă "priviți înapoi în istorie", nu "sunați instrumentul". Nota este injectată** numai atunci când `tools[]` anunțat de apelant demonstrează că poate ajunge efectiv `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` în `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — un apelant simplu compatibil OpenAI fără acel instrument nu primește niciodată o instrucțiune să apeleze ceva la care nu poate ajunge. Idempotenta este impusă prin scanarea istoricului mesajelor pentru santinelă înainte de injectare, astfel încât cererile cu mai multe ture (care reda mesajele anterioare) nu stivuiesc nota o dată pe tură.
+**CCR instrucțiuni de preluare-protocol (#8033):** când compresia lasă un marker într-o cerere, într-un mesaj sau în interiorul unui Claude `tool_result`, conducta adaugă o singură notă de sistem idempotent (care conduce cu sentinelul `[CCR protocol]` ). Un corp Claude Messages îl primește la sfârșitul câmpului `system` de nivel superior; alte organisme primesc un mesaj de conducere `system`. Prin urmare, primul marcator dintr-o conversație modifică începutul promptului și costă o pierdere de prompt-cache. Nota îl învață pe apelant contractul instrumentului → : ce înseamnă un marker `[CCR retrieve hash=<24hex> chars=N]`, că hash-ul trebuie copiat literal (toate cele 24 de caractere hexadecimale — copiate greșit sunt cauza probabilă a erorilor „bloc negăsit”) și că un marker `[dedup:ref sha=...]` înseamnă „priviți înapoi în istorie”, nu „apelați instrumentul”. Nota este injectată** numai atunci când `tools[]` anunțat de apelant demonstrează că poate ajunge efectiv `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` în `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — un apelant simplu compatibil cu OpenAI, fără acel instrument, nu primește niciodată instrucțiuni să apeleze ceva la care nu poate ajunge. Idempotenta este impusă prin scanarea istoricului mesajelor pentru santinelă înainte de injectare, astfel încât cererile cu mai multe ture (care reda mesajele anterioare) nu stivuiesc nota o dată pe tură.
 
 ### Relevanţă
 
@@ -124,20 +124,23 @@ Modelul implicit este**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, 
 
 ### Dependențe opționale și instalare la cerere
 
-Stiva de peer time LLMLingua care poate fi tăiată este** opțional** . Două pachete sunt declarate ca `optionalDependencies` în `package.json` și păstrate** extern** prin construcția de producție (`scripts/build/prepublish.ts` nu le grupează):
+Stiva de rulare LLMLingua este** opțional** . Trei pachete sunt declarate ca `optionalDependencies` în `package.json` și păstrate** extern** prin construcția de producție (`scripts/build/prepublish.ts` nu le grupează):
 
-| Pachet               | Versiune (pin) | Note                                                  |
-| -------------------- | -------------- | ----------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`        | Pachetul de intrare; îi declară pe ceilalţi ca semeni |
-| `js-tiktoken`        | `^1.0.20`      | Tokenizer                                             |
+| Pachet                      | Versiune  | Note                                                  |
+| --------------------------- | --------- | ----------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Pachetul de intrare; îi declară pe ceilalţi ca semeni |
+| `@huggingface/transformers` | `^4.3.2`  | Încarcă și rulează modelul ONNX                       |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                             |
 
-`@huggingface/transformers` este fixat la `^4.2.0` (partajat cu calea de încorporare locală și, de asemenea, urmărit în pachetul independent); `@atjsh/llmlingua-2@2.0.5` se conectează cu `"^3.5.2 || ^4.0.0"`, deci sunt acceptate atât Transformers.js v3, cât și v4. Din 2.0.4, `@atjsh/llmlingua-2` nu mai necesită `@tensorflow/tfjs`, care a eliminat cel mai mare contributor unic (TensorFlow.js) din stiva SLM. Doar cele două pachete de mai sus sunt egali SLM care pot fi tăiate. Un `npm install` standard (dev) instalează automat stiva opțională, cu excepția cazului în care dependențele opționale sunt omise.
+`@huggingface/transformers` este partajat cu calea de încorporare locală și, de asemenea, este urmărit în pachetul independent. `@atjsh/llmlingua-2@3.0.0` se conectează cu `^4.2.0`, deci nu mai acceptă Transformers.js v3. Din 2.0.4, `@atjsh/llmlingua-2` nu mai necesită `@tensorflow/tfjs`, care a eliminat cel mai mare contributor unic (TensorFlow.js) din stiva SLM. Un `npm install` standard (dev) instalează automat stiva opțională, cu excepția cazului în care dependențele opționale sunt omise.
 
-**De ce la cerere:** pachetul publicat de npm, pachetul independent și imaginea Docker** fără** aceste deps să rămână subțiri. Când acestea lipsesc, poarta de dependență a lucrătorului (o sondă de rezolvare `@atjsh/llmlingua-2` în `worker.ts`) eșuează și motorul** fail-se deschide în tăcere** — selectând LLMLingua devine un no-op (textul returnat neschimbat, nicio eroare înregistrată). Pentru a-l activa într-un mediu tăiat, instalați stiva opțională:
+**De unde provin:** imaginea Docker publicată include aceste pachete. Pachetul npm nu le poartă în interior: npm le instalează lângă OmniRoute, cu excepția cazului în care dependențele opționale sunt omise. O versiune autonomă le copiază din rădăcina `node_modules` atunci când sunt instalate acolo.
+
+Când acestea lipsesc, poarta de dependență a lucrătorului (o sondă de rezolvare `@atjsh/llmlingua-2` în `worker.ts`) eșuează și motorul** fail-se deschide în tăcere** — selectând LLMLingua devine un no-op (textul returnat neschimbat, nicio eroare înregistrată). Pentru a-l activa într-un mediu tăiat, instalați stiva opțională:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Eliminarea `@tensorflow/tfjs` (2.0.4 +) elimină contributorul ~ 800 MB dominant anterior — amprenta rămasă este timpii de rulare transformers.js + onnxruntime-node, plus modelul TinyBERT (~ 57 MB) descărcat la prima utilizare (nu t).
@@ -146,8 +149,8 @@ Pe mediu:
 
 - **Dev / `npm install`** — instalat automat, cu excepția cazului în care ați trecut `--omit=optional` (sau `--no-optional`). Nu este necesară nicio acțiune.
 - **Npm global (`npm i -g omniroute`) / independent** — rulează comanda de instalare de mai sus în directorul pachetului instalat sau reinstalează fără a omite dep-urile opționale.
-- **Docker** — adaugă comanda de instalare într-un strat de imagine derivat; imaginea publicată este subțire prin design.
-- **VPS (PM2)** — se instalează în `node_modules` al aplicației, apoi repornește procesul, astfel încât lucrătorul să re-sonda poarta.
+- **Docker** — imaginea publicată include pachetele, deci nu este nimic de instalat. Modelul este încă descărcat de pe HuggingFace Hub la prima utilizare, cu excepția cazului în care `modelPath` indică o copie locală.
+- **VPS (PM2)** — se instalează în `node_modules` al aplicației, apoi repornește procesul, astfel încât lucrătorul să verifice din nou poarta.
 - **Next.js independent (`npm run build` → `.build/next/standalone/server.js`)** . Comanda verifică dependențele native, construiește Next.js, apoi rulează `scripts/build/colocate-standalone.mjs` după ce construirea reușește. Scriptul de colocare grupează lucrătorul cu esbuild și copiază dependențele sale opționale în arborele autonom, deoarece urma Next.js le omite. Colocarea este idempotent, iar motorul nu se deschide atunci când dependențele sale sunt absente.
 
 **Verificați că este activ:** cu LLMLingua selectat, proza reală se micșorează de fapt (motorul oprește deschiderea eșuată), iar prima solicitare declanșează descărcarea modelului în `${DATA_DIR}/models/llmlingua`. Poarta sondează în mod intenționat doar `@atjsh/llmlingua-2` — ceilalți colegi sunt doar ESM și `require.resolve` aruncă asupra lor chiar și atunci când este prezent — astfel încât lucrătorul încă nu se deschide dacă vreun peer lipsește cu adevărat la momentul `import()`.

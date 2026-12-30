@@ -148,22 +148,18 @@ npm run setup:dev
 
 ## Gemini Web ve Playwright Chromium
 
-Bir Gemini Web isteği, Playwright Chromium'un yüklü olmadığını belirten bir mesajla birlikte `503` döndürürse npm paketi mevcuttur ancak tarayıcı ikili dosyası eksiktir.
-Playwright, tarayıcı indirmelerini kasıtlı olarak npm paketi
-kurulumundan ayrı tutar; bu nedenle tarayıcı yüklenene kadar bu yanıtın alınması beklenen bir durumdur.
+`gemini-web` ve `gweb` için OmniRoute, düşünme bütçesi ve yük kuralları uygulandıktan sonra `xhigh` veya `max` etkili bir akıl yürütme çabasını `high` eşler. Bu ayarlar eforu azaltır veya ortadan kaldırırsa, bu seçim yine de önceliklidir. Desteklenmeyen diğer kontroller yine de `400 unsupported_control_for_provider` üretebilir.
 
-Global bir npm kurulumu için Chromium'u OmniRoute paketinin
-dizininden yükleyin; böylece tarayıcı önbelleği aynı Playwright kurulumuna ait olur:
+Bir Gemini Web isteği, Playwright Chromium'un yüklü olmadığını bildiren bir mesajla `503` döndürürse, npm paketi mevcuttur ancak tarayıcı ikili dosyası eksiktir. Playwright tarayıcı indirmelerini kasıtlı olarak npm paket kurulumundan ayrı tutar, dolayısıyla bu yanıtın tarayıcı yüklenene kadar beklenir.
+
+Genel bir npm kurulumu için, tarayıcı önbelleğinin aynı Playwright kurulumuna ait olması için Chromium'u OmniRoute paketinin dizininden yükleyin:
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Kurulumdan sonra OmniRoute'u yeniden başlatın, ardından Gemini Web isteğini tekrar deneyin. OmniRoute'u
-bir Docker imajından çalıştırıyorsanız Chromium'u ve bağımlılıklarını içeren `-web` imajını (veya `runner-web`
-derleme hedefini) kullanın; temel imaj bunları
-içermez.
+Kurulumdan sonra OmniRoute yeniden başlatın ve ardından Gemini Web isteğini yeniden deneyin. OmniRoute bir Docker görüntüsünden çalıştırıyorsanız Chromium'u ve bağımlılıklarını bir araya getiren `-web` görüntüsünü (veya `runner-web` derleme hedefini) kullanın; temel görüntü bunu yapmaz.
 
 ---
 
@@ -215,17 +211,20 @@ Dosya, sıfır yürütülebilir içeriğe sahip atıl bir belgedir. Karantinadan
 - `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ve `workerProcessEntry.js` — [Playwright](https://playwright.dev), uygulama içi sağlayıcı oturum açma ve tarayıcı destekli sohbet için kullanılan tarayıcı otomasyon kitaplığı.
 - `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — web çerezi sağlayıcılarındaki tarayıcı parmak izi HTTP için kullanılan sabitlenmiş `wreq-js` yerel bağlamasıdır (`<arch>`, `x64` veya `arm64`).
 
-**Neden patlıyor:** Windows yükleyicisi** henüz kod imzalı değil** yani imzasız bir NSIS yükleyicisinin itibarı sıfırdır ve davranışsal buluşsal yöntemler maksimum saldırganlıkla çalışır. Paketlenmiş bir yerel DLL ve `%LOCALAPPDATA%\Programs\OmniRoute` altında yazılmış yüzlerce `.js` dosyasıyla ( Next.js bağımsız yapısından karma son eklenmiş paket dizinleri dahil) bir araya getirildiğinde bu, buluşsal yöntemi tetiklemek için yeterlidir. Kod imzalanması planlanıyor; inene kadar yeni çıkanlar bunu tekrarlayabilir.
+**Neden patlıyor:** Windows yükleyicisi** henüz kod imzalı değil** yani imzasız bir NSIS yükleyicisinin itibarı sıfırdır ve davranışsal buluşsal yöntemler maksimum düzeyde saldırganlıkla çalışır. Paketlenmiş bir yerel DLL ve `%LOCALAPPDATA%\Programs\OmniRoute` altında yazılmış yüzlerce `.js` dosyasıyla ( Next.js bağımsız yapısından karma son eklenmiş paket dizinleri dahil) bir araya getirildiğinde bu, buluşsal yöntemi tetiklemek için yeterlidir. Kod imzalanması planlanıyor; inene kadar yeni çıkanlar bunu tekrarlayabilir.
 
 **Ne yapalım:**
 
 1. **Önce indirmenizi doğrulayın** (Kurcalanmış bir dosyayı hariç tutar). Her sürüm, `sha512` alanı (base64) `OmniRoute.Setup.<version>.exe` yükleyicisini kapsayan `latest.yml` yayınlar. PowerShell dosyasında yükleyiciyi içeren klasörden:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    Çıktı `latest.yml` → `sha512` ile eşleşmelidir. Aksi takdirde dosyayı silin ve yalnızca [GitHub sürümleri sayfasından](https://github.com/cheaper-inference/OmniRoute/releases) yeniden indirin.
+
 2. **+ hariç tutmayı geri yükle** — geri alınan öğeleri karantinadan geri yükleyin ve `%LOCALAPPDATA%\Programs\OmniRoute` için bir hariç tutma ekleyin (Kaspersky → Ayarları → Tehditler ve Dışlamalar), ardından yeniden yükleyin.
 3. **Yanlış pozitifi bildirin** — <https://opentip.kaspersky.com/>. Kullanıcı tarafından gönderilen FP raporları, izin verilenler listesine eklemeyi gerçekten hızlandırır.
 
@@ -248,10 +247,12 @@ Dosya, sıfır yürütülebilir içeriğe sahip atıl bir belgedir. Karantinadan
 **Düzeltmek:**
 
 1. Desteklenen bir Node.js LTS sürümünü yükleyin (önerilen: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Sürümünüzü doğrulayın: `node --version` 24.x LTS satırında `v24.0.0` veya daha yenisini göstermelidir
 3. OmniRoute yeniden yükleyin: `npm install -g omniroute`
 4. Yeniden başlat: `omniroute`
@@ -399,28 +400,30 @@ içe aktarma akışından herhangi biriyle yeniden ekleyin.
 
 <a name="docker-ipv6"></a>
 
-**Belirtiler:** `curl http://localhost:20128/v1/models`, `curl: (56) Recv failure: Connection reset by peer` hatasını döndürür. Kontrol paneli ve kimlik doğrulaması gerektirmeyen uç noktalar çalışır ancak kimlik doğrulamalı uç noktalar başarısız olur — bu bir kimlik doğrulama sorunu gibi görünse de değildir.
+**Belirtiler:** `curl http://localhost:20128/v1/models` `curl: (56) Recv failure: Connection reset by peer` döndürür. Kontrol paneli ve kimliği doğrulanmamış uç noktalar çalışır, ancak kimliği doğrulanmış uç noktalar başarısız olur — bu bir kimlik doğrulama sorunu gibi görünür ancak değildir.
 
-**Neden:** `docker run -p 20128:20128`, hem `0.0.0.0` (IPv4) hem de `::` (IPv6) üzerinde yayın yapar ancak konteyner içindeki süreç yalnızca IPv4 üzerinde dinler. `localhost` adının önce `::1` olarak çözümlendiği ana makinelerde bağlantı, arkasında dinleyici bulunmayan IPv6 yayın portuna ulaşır → bağlantı sıfırlanır.
+**Neden:** `docker run -p 20128:20128` hem `0.0.0.0` (IPv4) hem de `::` (IPv6) üzerinde yayın yapar, ancak kabın içindeki süreç yalnızca IPv4 dinler. `localhost` önce `::1` çözümlendiği ana bilgisayarlarda bağlantı, → bağlantısını sıfırlamanın arkasında hiçbir dinleyici olmadan IPv6 yayınlanan bağlantı noktasına bağlanır.
 
-**Düzeltme:**
+**Düzeltmek:**
 
-1. **Hızlı tanılama:** `curl -4 http://localhost:20128/v1/models` komutunu çalıştırın. `-4` ile çalışıyor ancak bu seçenek olmadan başarısız oluyorsa bir IPv6 bağlama uyuşmazlığınız vardır.
-2. **Kalıcı düzeltme:** `docker run` komutunuzda `-p 127.0.0.1:20128:20128` kullanarak açıkça IPv4'e bağlayın:
+1. **Hızlı teşhis:** `curl -4 http://localhost:20128/v1/models` çalıştırın. `-4` ile çalışıyor ancak onsuz başarısız oluyorsa IPv6 bağlama uyumsuzluğuna sahipsiniz demektir.
+2. **Kalıcı düzeltme:** `docker run` komutunuzda `-p 127.0.0.1:20128:20128` kullanarak açıkça IPv4 bağlanın:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Bu, IPv4 bağlamasını zorunlu kılar ve ayrıca proxy'nin ana makinenin tüm ağ arayüzlerinde açığa çıkmasını önler.
+
+   Bu, IPv4 bağlanmasını zorlar ve ayrıca proxy'nin tüm ana bilgisayar arayüzlerinde açığa çıkmasını önler.
 
 ---
 
-### CLI Aracı Yüklü Değil Olarak Görünüyor
+### CLI Aracının Kurulu Olmadığını Gösteriyor
 
 1. Çalışma zamanı alanlarını kontrol edin: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Taşınabilir mod için `runner-cli` imaj hedefini kullanın (CLI'lar dâhildir)
-3. Ana makine bağlama modu için `CLI_EXTRA_PATHS` değerini ayarlayın ve ana makinenin bin dizinini salt okunur olarak bağlayın
-4. `installed=true` ve `runnable=false` ise: ikili dosya bulundu ancak sağlık kontrolü başarısız oldu
+2. Taşınabilir mod için: image target `runner-cli` (paketlenmiş CLIs) kullanın
+3. Ana bilgisayar bağlama modu için: `CLI_EXTRA_PATHS` ve ana bilgisayar bin dizinini salt okunur olarak ayarlayın
+4. `installed=true` ve `runnable=false`: ikili dosyası bulundu ancak durum kontrolünde başarısız olduysa
 
 ### Hızlı Çalışma Zamanı Doğrulaması
 
@@ -497,18 +500,18 @@ Bir sağlayıcı tekrar tekrar OPEN durumuna giriyorsa:
 
 ---
 
-## Ses Transkripsiyonu Sorunları
+## Ses Transkripsiyon Sorunları
 
 ### "Desteklenmeyen model" hatası
 
-- İlk bölümü, kimlik bilgilerine sahip olduğunuz bir sağlayıcı olan model kimliğini kullanın (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Yalnızca `deepgram/nova-3` kullanımı, yerel bir Deepgram anahtarı gerektirir.
-- Sağlayıcının **Kontrol Paneli → Sağlayıcılar** bölümünde bağlı olduğunu doğrulayın
+- İlk segmenti, kimlik bilgilerine sahip olduğunuz bir sağlayıcı (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) veya başka bir bağlı sağlayıcının da listelediği bir model kimliğini kullanın.
+- Sağlayıcının bağlı olduğunu doğrulayın** Kontrol Paneli → Sağlayıcıları**
 
 ### Transkripsiyon boş dönüyor veya başarısız oluyor
 
-- Desteklenen ses biçimlerini kontrol edin: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Dosya boyutunun sağlayıcı sınırları içinde olduğunu doğrulayın (genellikle < 25MB)
-- Sağlayıcı kartında API anahtarının geçerliliğini kontrol edin
+- Desteklenen ses formatlarını kontrol edin: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Dosya boyutunun sağlayıcı sınırları dahilinde olduğunu doğrulayın (genellikle < 25MB)
+- Sağlayıcı kartındaki sağlayıcı API anahtarının geçerliliğini kontrol edin
 
 ---
 

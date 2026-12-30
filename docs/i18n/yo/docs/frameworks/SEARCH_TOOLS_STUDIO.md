@@ -47,7 +47,7 @@ Studio onítàbù mẹ́ta tí ó ṣọ̀kan ìṣàwárí wẹ́ẹ̀bù, yíy
 - Ṣewadii itan nipasẹ `SearchHistory.tsx`.
 - Awọn ipe `POST /v1/search` (ojuami ipari ti o wa, ko si awọn ayipada).
 
-### Taabu scrape
+### Scrape Tab
 
 Taabu tuntun fun yiyo akoonu lati URL nipasẹ `POST /v1/web/fetch` (ti a ṣẹda ni ero 05):
 
@@ -55,7 +55,7 @@ Taabu tuntun fun yiyo akoonu lati URL nipasẹ `POST /v1/web/fetch` (ti a ṣẹ
 - Fi → mu → ṣe `ScrapeResult.tsx`.
 - `ScrapeResult` ṣe awotẹlẹ ami isamisi + aise toggle.
 - Fila: ti o ba ti idahun body >** 256 KB** , UI fihan `(truncated, view raw)` si ṣii aise ni awoṣe Monaco (D21).
-- Panel Metadata: olupese (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), airi, iye owo, iwọn esi, awọn ọna asopọ ka.
+- Panel Metadata: olupese (ọkan ninu `WEB_FETCH_PROVIDERS` ni `open-sse/config/webFetchProviders.ts`), lairi, iye owo, iwọn esi, awọn ọna asopọ ka.
 - Nlo `useScrapeFetch.ts` ìkọ.
 
 ### Afiwera Taabu
@@ -106,19 +106,19 @@ Nṣiṣẹ query/URL kanna kọja to** 4 olupese ni ni afiwe** (D22):
 
 Awọn**DeepSeek Search** kaadi je ti labẹ** Awọn olupese wiwa** ni `/dashboard/providers`, pẹlu wiwa mejeeji ati awọn agbara mu. O nlo awọn irinṣẹ DeepSeek standalone APIs, ni ominira ti awoṣe iwiregbe DeepSeek. Fi bọtini DeepSeek API kan kun si `deepseek-search`, tabi jẹ ki wiwa ati mu awọn ipa-ọna tun lo asopọ iwiregbe `deepseek` ti nṣiṣe lọwọ. Awọn ihamọ asopọ bọtini API si tun waye si ipadasẹhin yẹn.
 
-`POST /v1/search` nikan nlo wiwa DeepSeek nigbati ibeere naa ba lorukọ rẹ. Ibeere laisi `provider` ntọju yiyan laarin awọn olupese wiwa miiran, paapaa nigba ti asopọ DeepSeek kan nṣiṣẹ.
+`POST /v1/search` nikan nlo wiwa DeepSeek nigbati ibeere naa ba lorukọ rẹ. Ibere laisi `provider` ntọju yiyan laarin awọn olupese wiwa miiran, paapaa nigba ti asopọ DeepSeek kan n ṣiṣẹ.
 
 Lo `provider: "deepseek-search"` pẹlu `POST /v1/search` tabi `POST /v1/web/fetch` (tun wa nipasẹ awọn irinṣẹ wẹẹbu MCP ti o wa tẹlẹ). Iwadi ni afikun gba ibeere naa inagijẹ `deepseek`. Wiwa ṣe atilẹyin awọn abajade wẹẹbu, awọn abajade 1–50, ati awọn ibeere ti awọn ohun kikọ Unicode 1–128 pẹlu awọn asẹ. `domain_filter`, `language`, ati day/week/month/year `time_range` maapu si awọn oniṣẹ ibeere. Awọn oniṣẹ ibeere ti o wa tẹlẹ wa ni ipamọ. `provider_options` ṣe atilẹyin `need_content`, `ori_question`, ati IP-orisun `localization`; `content_options.full_page` tun mu `need_content` ṣiṣẹ.
 
 Orilẹ-ede, aiṣedeede pagination, awọn sakani wakati, ati `content_options.max_characters` jẹ kọ kuku ju aibikita ni ipalọlọ. Fatch gba HTTP(S) URLs laisi awọn iwe-ẹri ifibọ, pada Markdown nikan, awọn bọtini da akoonu pada ni awọn ohun kikọ 100,000, ati pe ko ṣe atilẹyin ijinle ra tabi nduro fun awọn yiyan. Mejeeji awọn aaye ipari ti oke ni o wa titi ati awọn àtúnjúwe jẹ alaabo lati daabobo bọtini API naa.
 
-Awọn idiyele ibeere ti o ṣaṣeyọri kọọkan ti ko ṣofo** $0.00075** , ominira ti abajade ka. Awọn abajade wiwa ti o ṣofo ati awọn ikuna iye owo odo; awọn idahun wiwa cache ko ṣe ipe oke miiran. Eyi jẹ idiyele API iduroṣinṣin: awọn iwadii awoṣe naa nṣiṣẹ nipasẹ awọn irinṣẹ ẹgbẹ olupin DeepSeek ko ṣe idiyele fun ibeere (awọn ami ami awoṣe nikan ni). Wo [Itọnisọna Wiwa & Mu osise](https://api-docs.deepseek.com/guides/search/).
+Awọn idiyele ibeere ti o ṣaṣeyọri kọọkan ti ko ṣofo** $0.00075** , ominira ti abajade ka. Awọn abajade wiwa ti o ṣofo ati awọn ikuna iye owo odo; awọn idahun wiwa cache ko ṣe ipe oke miiran. Eyi jẹ idiyele API iduroṣinṣin: awọn wiwa awoṣe n ṣiṣẹ nipasẹ awọn irinṣẹ ẹgbẹ olupin DeepSeek kii ṣe idiyele fun ibeere (awọn ami ami awoṣe nikan ni). Wo [Itọnisọna Wiwa & Mu osise](https://api-docs.deepseek.com/guides/search/).
 
 ### Idahun katalogi
 
 `ProviderCatalog.tsx` ṣe afihan atokọ olupese ni kikun lati `GET /api/search/providers` (ti o gbooro sii ni F4 lati pẹlu awọn olupese gbigba):
 
-| `kind` | `"search"` (olupese 24) tabi `"fetch"` (firecrawl, jina-reader, tavily-sear, tinyfish, nimble-sear, anysearch-waari, parallel-sear, deepable-sear) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` ni `open-sse/config/searchRegistry.ts`) tabi `"fetch"` (`WEB_FETCH_PROVIDERS` ninu `open-sse/config/webFetchProviders.ts`) |
 
 Ipo naa jẹ** ti ari ni akoko ìbéèrè** nipa ṣayẹwo boya awọn iwe-ẹri wa ati boya gbogbo awọn bọtini wa lọwọlọwọ ni itutu agbaiye.
 
@@ -142,7 +142,7 @@ Iyipada ẹhin kan ṣoṣo ni a nilo fun ẹya yii:
 
 `src/app/api/search/providers/route.ts` ti gbooro si:
 
-- Fi gbogbo olupese bu (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) ni orun.
+- Fi gbogbo olupese bu (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) sinu orun.
 - Fi `kind: "search" | "fetch"` kun gbogbo nkan.
 - Ṣafikun `status: "configured" | "missing" | "rate_limited"` ti o wa lati ipo ijẹrisi laaye.
 - Ṣe itọju ibaramu sẹhin — awọn aaye ti o wa tẹlẹ (`id`, `name`, ati bẹbẹ lọ) ko yipada.

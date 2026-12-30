@@ -67,7 +67,7 @@ Zaidi ya Caveman, RTK, na LLMLingua-2, usajili husafirisha injini kadhaa maalum 
 | kikao-deup                | `session-dedup`  | Uondoaji wa zamu-tofauti unaoshughulikiwa na maudhui (TokenMizer-inspired): maandishi ya muda mrefu ambayo tayari yameonekana katika zamu za awali za kipindi sawa.                                                    |
 | kusoma mzunguko wa maisha | `read-lifecycle` | Jijumuishe, chaguomsingi imezimwa. Hukunja zana ya Soma-matokeo hadi kidonge kifupi mara Read/Write ya baadaye inapogusa njia sawa. Hasara na kisemantiki: huandika tena ujumbe upande wa awali ambao tayari umetumwa. |
 
-**maagizo CCR ya kupata-itifaki (#8033):** kwa mara ya kwanza CCR inachukua nafasi ya ≥ 1 block katika ombi, injini inatanguliza ujumbe mmoja `system` usio na uwezo (unaoongoza kwa mlinzi `[CCR protocol]` ) kumfundisha mpigaji simu mkataba wa zana → : nini maana ya alama ya `[CCR retrieve hash=<24hex> chars=N]`, kwamba heshi lazima inakiliwe neno moja (zote 24 hex-blocked zisizoweza kusababishwa na herufi 24 za " — -blocked". misses), na kwamba alama `[dedup:ref sha=...]` inamaanisha "angalia nyuma katika historia", sio "piga kifaa". Noti hiyo inadungwa** tu wakati `tools[]` ya mpigaji iliyotangazwa inathibitisha kuwa inaweza kufikia `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — mpigaji simu unaotangamana na OpenAI bila zana hiyo huwa haipokei kamwe maagizo ya kuita kitu ambacho haiwezi kufikia. Kutokuwa na uwezo hutekelezwa kwa kuchanganua historia ya ujumbe kwa mlinzi kabla ya kuingiza, kwa hivyo maombi ya zamu nyingi (ambazo hucheza tena ujumbe wa awali) hazirundi noti mara moja kwa kila zamu.
+**maagizo CCR ya kupata-itifaki (#8033):** wakati mbano huacha alama katika ombi, katika ujumbe au ndani ya Claude `tool_result`, bomba huongeza noti moja ya mfumo isiyo na uwezo (inayoongoza kwa `[CCR protocol]` sentinel). Mwili wa Claude Messages unaipata mwishoni mwa uga wa `system` wa kiwango cha juu; vyombo vingine vinapata ujumbe mkuu `system`. Kwa hivyo, kialama cha kwanza kwenye mazungumzo hubadilisha mwanzo wa kidokezo na hugharimu kukosa akiba moja ya papo hapo. Ujumbe humfundisha mpigaji simu mkataba wa zana → : nini maana ya alama `[CCR retrieve hash=<24hex> chars=N]`, kwamba heshi lazima inakiliwe kwa neno moja (heshi zote 24 za hex — zilizonakiliwa vibaya ndio sababu inayowezekana ya "kizuizi hakipatikani" hukosewa), na kwamba alama ya `[dedup:ref sha=...]` inamaanisha "angalia nyuma katika historia", sio "kuita chombo". Noti hiyo inadungwa** pale tu `tools[]` iliyotangazwa ya mpigaji inapothibitisha kuwa inaweza kufikia `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — mpigaji simu unaotangamana na OpenAI bila zana hiyo huwa haipokei kamwe maagizo ya kupiga simu ambayo haiwezi kufikia. Kutokuwa na uwezo hutekelezwa kwa kuchanganua historia ya ujumbe kwa mlinzi kabla ya kuingiza, kwa hivyo maombi ya zamu nyingi (ambazo hucheza tena ujumbe wa awali) hazirundi noti mara moja kwa kila zamu.
 
 ### Umuhimu
 
@@ -124,20 +124,23 @@ Mfano chaguo-msingi ni**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`,
 
 ### Vitegemezi vya hiari na usakinishaji unapohitaji
 
-Rafu LLMLingua inayoweza kupogoa ni** hiari** . Vifurushi viwili vinatangazwa kama `optionalDependencies` katika `package.json` na kuhifadhiwa** nje** kwa ujenzi wa uzalishaji (`scripts/build/prepublish.ts` haiwafungui):
+Ratiba ya wakati wa LLMLingua ni** hiari** . Vifurushi vitatu vinatangazwa kama `optionalDependencies` katika `package.json` na kuhifadhiwa** nje** kwa ujenzi wa uzalishaji (`scripts/build/prepublish.ts` haiwafungui):
 
-| Kifurushi            | Toleo (pini) | Vidokezo                                                |
-| -------------------- | ------------ | ------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`      | Kifurushi cha kuingia; anawatangaza wengine kama wenzao |
-| `js-tiktoken`        | `^1.0.20`    | Kiashiria                                               |
+| Kifurushi                   | Toleo     | Vidokezo                                                |
+| --------------------------- | --------- | ------------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Kifurushi cha kuingia; anawatangaza wengine kama wenzao |
+| `@huggingface/transformers` | `^4.3.2`  | Inapakia na kuendesha mfano wa ONNX                     |
+| `js-tiktoken`               | `^1.0.20` | Kiashiria                                               |
 
-`@huggingface/transformers` imebandikwa `^4.2.0` (imeshirikiwa na njia ya upachikaji ya ndani na pia kufuatiliwa kwenye kifurushi kilichojitegemea); `@atjsh/llmlingua-2@2.0.5` inafanya kazi nayo `"^3.5.2 || ^4.0.0"`, kwa hivyo Transformers.js v3 na v4 zote zinaungwa mkono. Tangu 2.0.4, `@atjsh/llmlingua-2` haihitaji tena `@tensorflow/tfjs`, ambayo iliondoa mchangiaji mkubwa zaidi (TensorFlow.js) kutoka kwa rafu SLM. Ni vifurushi viwili tu hapo juu vinavyoweza kupogolewa SLM rika. `npm install` ya kawaida (dev) husakinisha rafu ya hiari kiotomatiki isipokuwa vitegemezi vya hiari vimeachwa.
+`@huggingface/transformers` inashirikiwa na njia ya ndani ya upachikaji na pia kufuatiliwa hadi kwenye kifurushi cha pekee. `@atjsh/llmlingua-2@3.0.0` inafanya kazi nayo `^4.2.0`, kwa hivyo haiauni tena Transformers.js v3. Tangu 2.0.4, `@atjsh/llmlingua-2` haihitaji tena `@tensorflow/tfjs`, ambayo iliondoa mchangiaji mmoja mkubwa zaidi (TensorFlow.js) kutoka kwa rafu SLM. `npm install` ya kawaida (dev) husakinisha rafu ya hiari kiotomatiki isipokuwa vitegemezi vya hiari vimeachwa.
 
-**Kwa nini unapohitajika:** kifurushi kilichochapishwa na npm, kifurushi cha pekee, na meli ya picha Docker** bila** hizi deps kukaa slim. Wakati hawapo, lango la utegemezi wa mfanyikazi (uchunguzi wa `@atjsh/llmlingua-2` katika `worker.ts`) hushindwa na injini.** kushindwa-kufungua kimya kimya** — kuchagua LLMLingua inakuwa hakuna-op (maandishi yamerejeshwa bila kubadilika, hakuna hitilafu iliyoingia). Ili kuiwasha katika mazingira yaliyopogolewa, sakinisha rafu ya hiari:
+**Wanakotoka:** picha Docker iliyochapishwa inajumuisha vifurushi hivi. Kifurushi cha npm hakizibebi ndani: npm huzisakinisha karibu na OmniRoute, isipokuwa utegemezi wa hiari umeachwa. Muundo wa pekee huzinakili kutoka kwenye mzizi `node_modules` zinaposakinishwa hapo.
+
+Wakati hawapo, lango la utegemezi wa mfanyakazi (uchunguzi `@atjsh/llmlingua-2` resolution katika `worker.ts`) hushindwa na injini.** kushindwa-kufungua kimya kimya** — kuchagua LLMLingua inakuwa hakuna-op (maandishi yamerejeshwa bila kubadilika, hakuna hitilafu iliyoingia). Ili kuiwasha katika mazingira yaliyopogolewa, sakinisha rafu ya hiari:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Uondoaji wa `@tensorflow/tfjs` (2.0.4 +) huondoa mchangiaji mkuu wa awali wa ~ 800 MB — nyayo iliyosalia ni transformers.js + onnxruntime-nodi ya kukimbia, pamoja na mtindo wa TinyBERT (~ 57 MB) uliopakuliwa kwa matumizi ya kwanza (si kupitia npm).
@@ -145,9 +148,9 @@ Uondoaji wa `@tensorflow/tfjs` (2.0.4 +) huondoa mchangiaji mkuu wa awali wa ~ 8
 Kwa mazingira:
 
 - **Dev / `npm install`** — iliyosanikishwa kiotomatiki isipokuwa umepitisha `--omit=optional` (au `--no-optional`). Hakuna hatua inahitajika.
-- **Global npm (`npm i -g omniroute`) / iliojitegemea** — endesha amri ya kusakinisha hapo juu ndani ya saraka ya kifurushi kilichosanikishwa, au sakinisha tena bila kuacha deps za hiari.
-- **Docker** — ongeza amri ya kusakinisha kwenye safu ya picha inayotokana; picha iliyochapishwa meli ndogo kwa muundo.
-- **VPS (PM2)** — install kwenye programu `node_modules`, kisha uanze upya mchakato ili mfanyikazi achunguze tena lango.
+- **Global npm (`npm i -g omniroute`) / iliojitegemea** — endesha amri ya kusakinisha hapo juu ndani ya saraka ya kifurushi kilichosanikishwa, au usanikishe tena bila kuacha deps za hiari.
+- **Docker** — picha iliyochapishwa inajumuisha vifurushi, kwa hivyo hakuna kitu cha kusanikisha. Mfano bado unapakuliwa kutoka kwa HuggingFace Hub kwa matumizi ya kwanza, isipokuwa `modelPath` inaelekeza kwenye nakala ya ndani.
+- **VPS (PM2)** — install kwenye programu `node_modules`, kisha uanze upya mchakato ili mfanyakazi achunguze tena lango.
 - **Next.js iliojitegemea (`npm run build` → `.build/next/standalone/server.js`)** . Amri hukagua utegemezi asilia, huunda Next.js, kisha huendesha `scripts/build/colocate-standalone.mjs` baada ya ujenzi kufanikiwa. Hati ya kugawanya hukusanya mfanyakazi na esbuild na kunakili tegemezi zake za hiari kwenye mti unaojitegemea kwa sababu ufuatiliaji wa Next.js umeziacha. Colocation haina nguvu, na injini inashindwa kufunguliwa wakati utegemezi wake haupo.
 
 **Thibitisha kuwa inatumika:** na LLMLingua iliyochaguliwa, nathari halisi hupungua (injini huacha kufungua bila kushindwa), na ombi la kwanza huchochea upakuaji wa mfano kwenye `${DATA_DIR}/models/llmlingua`. Lango linachunguza kwa makusudi `@atjsh/llmlingua-2` — tu rika nyingine ni ESM-tu na `require.resolve` inazirusha hata zikiwa — kwa hivyo mfanyakazi bado anashindwa kufunguka ikiwa rika lolote amekosekana kwa wakati wa `import()`.

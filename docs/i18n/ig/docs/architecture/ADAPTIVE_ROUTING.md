@@ -225,23 +225,16 @@ e jikọtara ya na `createSSEStream` (open-sse/utils/stream.ts):
 TTFT/ITL/interrupted na-abanye na `RoutingEvent` (`ttftMs`, `itlMs`) ma a na-ebupụ
 ha dịka àgwà span GenAI/OmniRoute site na sink OTel.
 
-## 4. Nlele OpenTelemetry / GenAI
+## 4. OpenTelemetry / GenAI nleba anya
 
-Faịlụ: `open-sse/services/routing/otel.ts`
+faịlụ: `open-sse/services/routing/otel.ts`
 
-- OTLP/HTTP JSON exporter na-enweghị dependency (na-eji `fetch` zuru ụwa ọnụ, enweghị
-  SDK `@opentelemetry/*`).
-- Spans na-agbaso ụkpụrụ semantic GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) tinyere àgwà routing
-  OmniRoute (outcome, status, ttft, retries, fallback).
-- `record()` na-etinye naanị ihe n'ahịrị nchere buffer nwere oke (O(1)); timer dị
-  n'azụ na-eme flush site na `POST {endpoint}/v1/traces` n'ụzọ asynchronous. Mgbe
-  ibu karịrị akarị, a na-atụfu events kacha ochie (counter `dropped`) — ọ naghị
-  etinye backpressure na data plane ma ọlị.
-- **Agbanyụrụ ya ma ọ bụrụ na ahazighị ya.** A ga-edobe `OMNIROUTE_OTEL_ENDPOINT`
-  (ma ọ bụ `OTEL_EXPORTER_OTLP_ENDPOINT`); ma ọ bụghị ya, a naghị edebanye sink ahụ
-  ma ọ dịghị code OTel ọ bụla ga-agba ọsọ.
+- Onye na-ebupụ OTLP/HTTP JSON enweghị ntụkwasị obi (na-eji `fetch` zuru ụwa ọnụ, enweghị `@opentelemetry/*` SDK).
+- Ogologo oge na-eso usoro mgbakọ semantic GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) gbakwunyere njiri OmniRoute (mpụta, ọkwa, ttft, mbigharị, ọdịda).
+- `gen_ai.usage.cache_read.input_tokens` na `gen_ai.usage.cache_creation.input_tokens` bụ akụkụ nke `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` bụ akụkụ nke `gen_ai.usage.output_tokens`. Ogologo oge nwere ha naanị mgbe onye na-eweta ya na-akọ ha.
+- `gen_ai.request.model` bụ aha ụdị nke onye ahịa zitere, dịka ọmụmaatụ aha ngwakọta. `gen_ai.response.model` bụ ihe nlereanya nke OmniRoute kpọrọ. `omniroute.combo.name` bụ ngwakọta nke mebiri arịrịọ ahụ. Aha ndị a bụ otu na oku-log OTLP mbupụ (`src/lib/logExport/destinations/otlpHttp.ts`).
+- `record()` na-abanye naanị n'ime ebe nchekwa nwere oke (O(1)); Ngụ oge ndabere na-agbagharị site na `POST {endpoint}/v1/traces` n'otu oge. N'okpuru ibufe, a na-atụba ihe omume kacha ochie (`dropped` counter) — anaghị emeghachi azụ azụ ụgbọ elu data.
+- **Agbanyụrụ ọ gwụla ma ahaziri.** `OMNIROUTE_OTEL_ENDPOINT` (ma ọ bụ `OTEL_EXPORTER_OTLP_ENDPOINT`) ga-edozi; Ma ọ bụghị ya edebanyeghị sink na koodu OTel efu na-agba ọsọ.
 
 ## 5. Nkọwa
 

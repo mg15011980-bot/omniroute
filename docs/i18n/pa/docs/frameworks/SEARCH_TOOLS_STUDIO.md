@@ -54,7 +54,7 @@ Search Tools Studio `/dashboard/search-tools` ਨੂੰ ਇੱਕ ਬੁਨਿ�
 - → ਪ੍ਰਾਪਤ ਕਰੋ → ਰੈਂਡਰ `ScrapeResult.tsx` ਸਪੁਰਦ ਕਰੋ।
 - `ScrapeResult` ਮਾਰਕਡਾਊਨ ਪ੍ਰੀਵਿਊ + ਰਾਅ ਟੌਗਲ ਨੂੰ ਰੈਂਡਰ ਕਰਦਾ ਹੈ।
 - ਕੈਪ: ਜੇ ਜਵਾਬ ਸਰੀਰ >** 256 KB** , UI `(truncated, view raw)` ਦਿਖਾਉਂਦਾ ਹੈ ਅਤੇ ਮੋਨਾਕੋ ਮੋਡਲ (D21) ਵਿੱਚ ਕੱਚਾ ਖੋਲ੍ਹਦਾ ਹੈ।
-- ਮੈਟਾਡੇਟਾ ਪੈਨਲ: ਪ੍ਰਦਾਤਾ (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), ਲੇਟੈਂਸੀ, ਲਾਗਤ, ਜਵਾਬ ਦਾ ਆਕਾਰ, ਲਿੰਕਾਂ ਦੀ ਗਿਣਤੀ।
+- ਮੈਟਾਡੇਟਾ ਪੈਨਲ: ਪ੍ਰਦਾਤਾ ( `open-sse/config/webFetchProviders.ts` ਵਿੱਚ `WEB_FETCH_PROVIDERS` ਵਿੱਚੋਂ ਇੱਕ), ਲੇਟੈਂਸੀ, ਲਾਗਤ, ਜਵਾਬ ਦਾ ਆਕਾਰ, ਲਿੰਕਾਂ ਦੀ ਗਿਣਤੀ।
 - `useScrapeFetch.ts` ਹੁੱਕ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ।
 
 ### ਟੈਬ ਦੀ ਤੁਲਨਾ ਕਰੋ
@@ -107,9 +107,9 @@ Search Tools Studio `/dashboard/search-tools` ਨੂੰ ਇੱਕ ਬੁਨਿ�
 
 `POST /v1/search` ਸਿਰਫ DeepSeek ਖੋਜ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ ਜਦੋਂ ਬੇਨਤੀ ਇਸ ਨੂੰ ਨਾਮ ਦਿੰਦੀ ਹੈ। `provider` ਤੋਂ ਬਿਨਾਂ ਇੱਕ ਬੇਨਤੀ ਦੂਜੇ ਖੋਜ ਪ੍ਰਦਾਤਾਵਾਂ ਵਿੱਚੋਂ ਚੁਣਦੀ ਰਹਿੰਦੀ ਹੈ, ਭਾਵੇਂ ਇੱਕ DeepSeek ਕਨੈਕਸ਼ਨ ਕਿਰਿਆਸ਼ੀਲ ਹੋਵੇ।
 
-`provider: "deepseek-search"` ਵਰਤੋਂ `POST /v1/search` ਜਾਂ `POST /v1/web/fetch` ਨਾਲ ਕਰੋ (ਮੌਜੂਦਾ MCP ਵੈੱਬ ਟੂਲਸ ਰਾਹੀਂ ਵੀ ਉਪਲਬਧ ਹੈ)। ਖੋਜ ਇਸ ਤੋਂ ਇਲਾਵਾ ਬੇਨਤੀ ਉਰਫ `deepseek` ਨੂੰ ਸਵੀਕਾਰ ਕਰਦੀ ਹੈ। ਖੋਜ ਵੈੱਬ ਨਤੀਜਿਆਂ, 1–50 ਨਤੀਜਿਆਂ, ਅਤੇ ਫਿਲਟਰਾਂ ਸਮੇਤ 1-128 ਯੂਨੀਕੋਡ ਅੱਖਰਾਂ ਦੀਆਂ ਪੁੱਛਗਿੱਛਾਂ ਦਾ ਸਮਰਥਨ ਕਰਦੀ ਹੈ। `domain_filter`, `language`, ਅਤੇ day/week/month/year `time_range` ਮੈਪ ਨੂੰ ਆਪਰੇਟਰਾਂ ਤੋਂ ਪੁੱਛਗਿੱਛ ਕਰਨ ਲਈ। ਮੌਜੂਦਾ ਪੁੱਛਗਿੱਛ ਆਪਰੇਟਰ ਸੁਰੱਖਿਅਤ ਹਨ। `provider_options` `need_content`, `ori_question`, ਅਤੇ IP-ਅਧਾਰਿਤ `localization` ਸਮਰਥਨ ਕਰਦਾ ਹੈ; `content_options.full_page` `need_content` ਵੀ ਯੋਗ ਕਰਦਾ ਹੈ।
+`provider: "deepseek-search"` ਵਰਤੋਂ `POST /v1/search` ਜਾਂ `POST /v1/web/fetch` ਨਾਲ ਕਰੋ (ਮੌਜੂਦਾ MCP ਵੈੱਬ ਟੂਲਸ ਰਾਹੀਂ ਵੀ ਉਪਲਬਧ ਹੈ)। ਖੋਜ ਵੀ ਬੇਨਤੀ ਉਰਫ `deepseek` ਨੂੰ ਸਵੀਕਾਰ ਕਰਦੀ ਹੈ। ਖੋਜ ਵੈੱਬ ਨਤੀਜਿਆਂ, 1–50 ਨਤੀਜਿਆਂ, ਅਤੇ ਫਿਲਟਰਾਂ ਸਮੇਤ 1-128 ਯੂਨੀਕੋਡ ਅੱਖਰਾਂ ਦੀਆਂ ਪੁੱਛਗਿੱਛਾਂ ਦਾ ਸਮਰਥਨ ਕਰਦੀ ਹੈ। `domain_filter`, `language`, ਅਤੇ day/week/month/year `time_range` ਮੈਪ ਨੂੰ ਆਪਰੇਟਰਾਂ ਤੋਂ ਪੁੱਛਗਿੱਛ ਕਰਨ ਲਈ। ਮੌਜੂਦਾ ਪੁੱਛਗਿੱਛ ਆਪਰੇਟਰ ਸੁਰੱਖਿਅਤ ਹਨ। `provider_options` `need_content`, `ori_question`, ਅਤੇ IP-ਅਧਾਰਿਤ `localization` ਸਮਰਥਨ ਕਰਦਾ ਹੈ; `content_options.full_page` `need_content` ਵੀ ਯੋਗ ਕਰਦਾ ਹੈ।
 
-ਦੇਸ਼, ਪੰਨਾ ਨੰਬਰ ਔਫਸੈੱਟ, ਘੰਟਾਵਾਰ ਰੇਂਜ, ਅਤੇ `content_options.max_characters` ਚੁੱਪਚਾਪ ਅਣਡਿੱਠ ਕਰਨ ਦੀ ਬਜਾਏ ਰੱਦ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। ਪ੍ਰਾਪਤ ਕਰੋ HTTP(S) URLs ਏਮਬੈਡ ਕੀਤੇ ਪ੍ਰਮਾਣ ਪੱਤਰਾਂ ਤੋਂ ਬਿਨਾਂ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ, ਸਿਰਫ਼ ਮਾਰਕਡਾਊਨ ਵਾਪਸ ਕਰਦਾ ਹੈ, 100,000 ਅੱਖਰਾਂ 'ਤੇ ਸਮੱਗਰੀ ਵਾਪਸ ਕਰਦਾ ਹੈ, ਅਤੇ ਕ੍ਰਾਲ ਡੂੰਘਾਈ ਜਾਂ ਚੋਣਕਾਰਾਂ ਦੀ ਉਡੀਕ ਦਾ ਸਮਰਥਨ ਨਹੀਂ ਕਰਦਾ ਹੈ। ਦੋਵੇਂ ਅੱਪਸਟ੍ਰੀਮ ਐਂਡਪੁਆਇੰਟ ਫਿਕਸ ਕੀਤੇ ਗਏ ਹਨ ਅਤੇ API ਕੁੰਜੀ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰਨ ਲਈ ਰੀਡਾਇਰੈਕਟਸ ਅਸਮਰੱਥ ਹਨ।
+ਦੇਸ਼, ਪੰਨਾ ਨੰਬਰ ਔਫਸੈੱਟ, ਘੰਟਾਵਾਰ ਰੇਂਜ, ਅਤੇ `content_options.max_characters` ਚੁੱਪਚਾਪ ਅਣਡਿੱਠ ਕਰਨ ਦੀ ਬਜਾਏ ਰੱਦ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। ਪ੍ਰਾਪਤ ਕਰੋ HTTP(S) URLs ਏਮਬੈਡ ਕੀਤੇ ਪ੍ਰਮਾਣ ਪੱਤਰਾਂ ਤੋਂ ਬਿਨਾਂ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ, ਸਿਰਫ਼ ਮਾਰਕਡਾਊਨ ਵਾਪਸ ਕਰਦਾ ਹੈ, 100,000 ਅੱਖਰਾਂ 'ਤੇ ਸਮੱਗਰੀ ਵਾਪਸ ਕਰਦਾ ਹੈ, ਅਤੇ ਕ੍ਰਾਲ ਡੂੰਘਾਈ ਜਾਂ ਚੋਣਕਾਰਾਂ ਦੀ ਉਡੀਕ ਦਾ ਸਮਰਥਨ ਨਹੀਂ ਕਰਦਾ ਹੈ। ਦੋਵੇਂ ਅੱਪਸਟਰੀਮ ਐਂਡਪੁਆਇੰਟ ਫਿਕਸ ਕੀਤੇ ਗਏ ਹਨ ਅਤੇ API ਕੁੰਜੀ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰਨ ਲਈ ਰੀਡਾਇਰੈਕਟਸ ਅਸਮਰੱਥ ਹਨ।
 
 ਹਰੇਕ ਸਫਲ ਗੈਰ-ਖਾਲੀ ਅੱਪਸਟ੍ਰੀਮ ਬੇਨਤੀ ਦੀ ਲਾਗਤ ਹੁੰਦੀ ਹੈ** $0.00075** , ਨਤੀਜੇ ਦੀ ਗਿਣਤੀ ਤੋਂ ਸੁਤੰਤਰ। ਖਾਲੀ ਖੋਜ ਨਤੀਜੇ ਅਤੇ ਅਸਫਲਤਾਵਾਂ ਦੀ ਕੀਮਤ ਜ਼ੀਰੋ ਹੈ; ਕੈਸ਼ ਕੀਤੇ ਖੋਜ ਜਵਾਬ ਇੱਕ ਹੋਰ ਅੱਪਸਟ੍ਰੀਮ ਕਾਲ ਨਹੀਂ ਕਰਦੇ ਹਨ। ਇਹ ਸਟੈਂਡਅਲੋਨ API ਕੀਮਤ ਹੈ: DeepSeek ਦੇ ਸਰਵਰ-ਸਾਈਡ ਟੂਲਸ ਦੁਆਰਾ ਚੱਲਣ ਵਾਲੇ ਮਾਡਲ ਦੀ ਖੋਜ ਪ੍ਰਤੀ ਬੇਨਤੀ ਬਿਲ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ (ਸਿਰਫ ਮਾਡਲ ਟੋਕਨ ਹਨ)। [ਅਧਿਕਾਰਤ ਖੋਜ ਅਤੇ ਪ੍ਰਾਪਤ ਕਰਨ ਲਈ ਗਾਈਡ](https://api-docs.deepseek.com/guides/search/) ਦੇਖੋ।
 
@@ -117,7 +117,7 @@ Search Tools Studio `/dashboard/search-tools` ਨੂੰ ਇੱਕ ਬੁਨਿ�
 
 `ProviderCatalog.tsx` `GET /api/search/providers` ਤੋਂ ਪੂਰੀ ਪ੍ਰਦਾਤਾ ਸੂਚੀ ਨੂੰ ਉਜਾਗਰ ਕਰਦਾ ਹੈ (ਫਚ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਸ਼ਾਮਲ ਕਰਨ ਲਈ F4 ਵਿੱਚ ਵਿਸਤ੍ਰਿਤ):
 
-| `kind` | `"search"` (24 ਪ੍ਰਦਾਤਾ) ਜਾਂ `"fetch"` (ਫਾਇਰਕ੍ਰੌਲ, ਜੀਨਾ-ਰੀਡਰ, ਟੈਵੀਲੀ-ਸਰਚ, ਟਿਨੀਫਿਸ਼, ਨਿੰਬਲ-ਸਰਚ, ਕੋਈ ਵੀ ਖੋਜ-ਖੋਜ, ਸਮਾਨਾਂਤਰ-ਖੋਜ, ਉਤਸੁਕ-ਖੋਜ) |
+| `kind` | `"search"` ( `open-sse/config/searchRegistry.ts` ਵਿੱਚ `SEARCH_PROVIDERS` ) ਜਾਂ `"fetch"` (`WEB_FETCH_PROVIDERS` ਵਿੱਚ `open-sse/config/webFetchProviders.ts`) |
 
 ਸਥਿਤੀ ਹੈ** ਬੇਨਤੀ ਸਮੇਂ 'ਤੇ ਲਿਆ ਗਿਆ** ਇਹ ਜਾਂਚ ਕੇ ਕਿ ਕੀ ਪ੍ਰਮਾਣ ਪੱਤਰ ਮੌਜੂਦ ਹਨ ਅਤੇ ਕੀ ਸਾਰੀਆਂ ਕੁੰਜੀਆਂ ਇਸ ਸਮੇਂ ਕੂਲਡਾਊਨ ਵਿੱਚ ਹਨ।
 
@@ -141,7 +141,7 @@ API ਕੁੰਜੀ ਲਈ ਪਲੇਸਹੋਲਡਰ ਹਮੇਸ਼ਾ `$OMNI
 
 `src/app/api/search/providers/route.ts` ਨੂੰ ਅੱਗੇ ਵਧਾਇਆ ਗਿਆ ਸੀ:
 
-- ਐਰੇ ਵਿੱਚ ਹਰੇਕ ਪ੍ਰਾਪਤ ਕਰਨ ਵਾਲੇ ਪ੍ਰਦਾਤਾ (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) ਨੂੰ ਸ਼ਾਮਲ ਕਰੋ।
+- ਐਰੇ ਵਿੱਚ ਹਰੇਕ ਪ੍ਰਾਪਤ ਕਰਨ ਵਾਲੇ ਪ੍ਰਦਾਤਾ (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) ਨੂੰ ਸ਼ਾਮਲ ਕਰੋ।
 - ਹਰ ਆਈਟਮ ਵਿੱਚ `kind: "search" | "fetch"` ਸ਼ਾਮਲ ਕਰੋ।
 - ਲਾਈਵ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਸਥਿਤੀ ਤੋਂ ਲਿਆ ਗਿਆ `status: "configured" | "missing" | "rate_limited"` ਸ਼ਾਮਲ ਕਰੋ।
 - — ਮੌਜੂਦਾ ਫੀਲਡਾਂ (`id`, `name`, ਆਦਿ) ਨੂੰ ਬਿਨਾਂ ਕਿਸੇ ਬਦਲਾਅ ਦੇ ਪਿੱਛੇ ਅਨੁਕੂਲਤਾ ਬਣਾਈ ਰੱਖੋ।

@@ -44,7 +44,7 @@ Mavjud `SearchForm` + `ResultsPanel` + `RerankPanel` ni tabga aylantiradi:
 - Qayta tartiblash bo'limi: qayta tartiblash modelini tanlang, natijalarni qayta tartiblang, `positionDelta` ko'rsating.
 - Qidiruv provayderlari sozlanmagan bo'lsa, CTA bilan bo'sh holat.
 - `SearchHistory.tsx` orqali qidiruv tarixi.
-- `POST /v1/search` chaqiradi (mavjud oxirgi nuqta, o'zgarishlar yo'q).
+- `POST /v1/search` chaqiradi (mavjud so'nggi nuqta, o'zgarishlar yo'q).
 
 ### Yorliqni qirib tashlash
 
@@ -54,7 +54,7 @@ Mavjud `SearchForm` + `ResultsPanel` + `RerankPanel` ni tabga aylantiradi:
 - → fetch → render `ScrapeResult.tsx` yuboring.
 - `ScrapeResult` markdown oldindan ko'rish + raw almashuvini ko'rsatadi.
 - Cap: agar javob tanasi >** 256 KB** , UI `(truncated, view raw)` ko'rsatadi va Monako modali (D21) da raw ochadi.
-- Metadata paneli: provayder (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), kechikish, narx, javob hajmi, havolalar soni.
+- Metadata paneli: provayder ( `open-sse/config/webFetchProviders.ts` dagi `WEB_FETCH_PROVIDERS` dan biri), kechikish, narx, javob hajmi, havolalar soni.
 - `useScrapeFetch.ts` kancasidan foydalanadi.
 
 ### Tabni solishtiring
@@ -117,7 +117,7 @@ Har bir muvaffaqiyatli bo'sh bo'lmagan yuqori oqim so'rovi xarajatlari** $0,0007
 
 `ProviderCatalog.tsx` `GET /api/search/providers` dan to‘liq provayderlar ro‘yxatini ochib beradi (F4 da kengaytirilgan, olib keluvchi provayderlarni o‘z ichiga oladi):
 
-| `kind` | `"search"` (24 ta provayder) yoki `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, eenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` da `open-sse/config/searchRegistry.ts`) yoki `"fetch"` (`WEB_FETCH_PROVIDERS` da `open-sse/config/webFetchProviders.ts`) |
 
 Holati shunday** so'rov vaqtida olingan** hisob ma'lumotlari mavjudligini va barcha kalitlar hozirda sovutish rejimida ekanligini tekshirish orqali.
 
@@ -141,7 +141,7 @@ Ushbu xususiyat uchun faqat bitta orqa qismni o'zgartirish kerak edi:
 
 `src/app/api/search/providers/route.ts` kengaytirildi:
 
-- Massivga har bir olib keluvchi provayderni (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) qo'shing.
+- Massivga har bir olib keluvchi provayderni (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) qo'shing.
 - Har bir elementga `kind: "search" | "fetch"` qo'shing.
 - Jonli hisob ma'lumotlari holatidan olingan `status: "configured" | "missing" | "rate_limited"` qo'shing.
 - `id` — `name` va boshqalar) orqaga qarab muvofiqligini o'zgarishsiz saqlang.

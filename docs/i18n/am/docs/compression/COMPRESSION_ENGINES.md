@@ -49,7 +49,7 @@ OmniRoute ውሳኔውን ፈጽሞ አያስተላልፍም፦ አስማሚው 
 
 ## የሞተር መዝገብ ቤት
 
-መዝገቡ በ `open-sse/services/compression/engines/registry.ts` ይኖራል። ሞተሮች የጋራ ውልን ያጋልጣሉ፡-
+መዝገቡ የሚኖረው `open-sse/services/compression/engines/registry.ts` ውስጥ ነው። ሞተሮች የጋራ ውልን ያጋልጣሉ፡-
 
 - `id`: የተረጋጋ የሞተር መታወቂያ እንደ `caveman` ወይም `rtk`
 - `apply(text, config)`: በተደራረቡ የቧንቧ መስመሮች ጥቅም ላይ የሚውል የቆየ የማስፈጸሚያ መንገድ
@@ -77,11 +77,11 @@ OmniRoute ውሳኔውን ፈጽሞ አያስተላልፍም፦ አስማሚው 
 | ክፍለ-ጊዜ ማጥፋት   | `session-dedup`  | የይዘት አድራሻ ተሻጋሪ ማባዛት (TokenMizer-inspired)፡ ቀደም ባሉት ተመሳሳይ ክፍለ ጊዜዎች ላይ የታየውን ጽሑፍ ይሸልማል።                                                          |
 | የንባብ-ህይወት ዑደት | `read-lifecycle` | መርጠው ይግቡ፣ ነባሪ ጠፍቷል። የንባብ መሳሪያን ይሰበስባል - ውጤቱን ወደ አጭር ገለባ አንድ ጊዜ በጥብቅ በኋላ Read/Write ያንኑ መንገድ ይነካል። ኪሳራ እና ትርጉም፡ ቀደም ሲል የተላከውን መልእክት እንደገና ይጽፋል። |
 
-**CCR ሰርስሮ-ፕሮቶኮል መመሪያ (#8033):** ለመጀመሪያ ጊዜ CCR በጥያቄ ውስጥ ≥ 1 ብሎክ ይተካዋል፣ ሞተሩ አንድ ነጠላ ያዘጋጃል፣ idempotent `system` መልእክት (ከ `[CCR protocol]` መልእክተኛ ጋር እየመራ) ጠሪው የ → መሣሪያ ውልን ያስተምራል `[CCR retrieve hash=<24hex> chars=N]` ማርከር ማለት ምን ማለት ነው፣ ሃሽ በቃላት መገለበጥ አለበት (ሁሉም 24 ሄክስ ቁምፊዎች — ያልተገለበጡ ሀሽሶች) `[dedup:ref sha=...]` ማለት "ወደ ታሪክ መለስ ብለህ ተመልከት" እንጂ "መሳሪያውን ጥራ" ማለት አይደለም። ማስታወሻው በመርፌ የተወጋ ነው።** የደዋዩ ያስተዋወቀው `tools[]` በትክክል `omniroute_ccr_retrieve` ሊደርስ እንደሚችል ሲያረጋግጥ ብቻ ነው።** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — ከOpenAI ጋር ተኳሃኝ የሆነ ደዋይ ያለዚያ መሳሪያ በጭራሽ ሊደርስበት የማይችል ነገር ለመጥራት መመሪያ አይደርሰውም። አለመቻል የሚተገበረው መርፌ ከመውሰዱ በፊት የመልእክቱን ታሪክ በመቃኘት ለተላላኪው ሰው ነው፣ ስለዚህ የባለብዙ ዙር ጥያቄዎች (ቀደምት መልዕክቶችን የሚደግሙ) ማስታወሻውን በየተራ አንድ ጊዜ አይቆለሉም።
+**CCR ሰርስሮ-ፕሮቶኮል መመሪያ (#8033):** መጭመቅ በጥያቄ ፣ በመልእክት ወይም በ Claude `tool_result` ውስጥ ጠቋሚውን ሲተው ፣ ቧንቧው አንድ ነጠላ ፣ አቅም ያለው የስርዓት ማስታወሻ ይጨምራል ( `[CCR protocol]` ሴንነል ጋር ይመራል)። Claude መልዕክቶች አካል በከፍተኛ ደረጃ `system` መስክ መጨረሻ ላይ ያገኛል። ሌሎች አካላት መሪ `system` መልእክት ያገኛሉ። በውይይት ውስጥ ያለው የመጀመሪያው ምልክት የጥያቄውን መጀመሪያ ይለውጣል እና አንድ ፈጣን መሸጎጫ ማጣት ያስከፍላል። ማስታወሻው ጠሪው `[CCR retrieve hash=<24hex> chars=N]` → ማለት ምን ማለት ነው፣ ሃሽ በቃል መቅዳት አለበት (ሁሉም 24 hex characters — mis-copied hashes ምናልባት “ብሎክ አልተገኘም” የጠፋበት) ምክንያት ነው፣ እና `[dedup:ref sha=...]` ማርከር ማለት “ወደ ታሪክ መለስ ብለህ ተመልከት” ሳይሆን “መሳሪያውን ጥራ” ማለት አይደለም። ማስታወሻው በመርፌ የተወጋ ነው።** የደዋዩ ያስተዋወቀው `tools[]` በትክክል `omniroute_ccr_retrieve` ሊደርስ እንደሚችል ሲያረጋግጥ ብቻ ነው።** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — ግልጽ የሆነ ከOpenAI ጋር ተኳሃኝ ደዋይ ያለዚያ መሳሪያ ፈጽሞ ሊደርስበት የማይችል ነገር ለመጥራት መመሪያ አይደርሰውም። አለመቻል የሚተገበረው መርፌ ከመውሰዱ በፊት የመልእክቱን ታሪክ በመቃኘት ለተላላኪው ሰው ነው፣ ስለዚህ የባለብዙ ዙር ጥያቄዎች (ቀደምት መልዕክቶችን የሚደግሙ) ማስታወሻውን በየተራ አንድ ጊዜ አይቆለሉም።
 
 ### አግባብነት
 
-የ `compressToolResults` ደረጃ ቅንብር በነባሪ ጠፍቷል። ይህ መርጦ የመግባት የጽሑፍ-ብቻ OpenAI ውይይት እና Anthropic መሣሪያ ቢያንስ 1,000 ቁምፊዎችን ከጽሑፍ ጋር የቅርብ ጊዜውን የተጠቃሚ መታጠፊያ ያስመዘግባል። እንደ ስህተት ምልክት የተደረገባቸው ውጤቶች እና የምንጭ ኮድ የሚመስሉ ውጤቶችን ያስቀምጣል። ባዶ መስመሮች፣ የማርከርድ አርእስቶች፣ የመስመር ውስጥ ኮድ፣ የታጠረ ኮድ ብሎኮች እና መስመሮች ከቁጥሮች፣ ዱካዎች፣ URLs፣ የስህተት ቅድመ ቅጥያዎች፣ ቁልል ክፈፎች ወይም `key=value` ጥንዶች ከገፀ ባህሪ በጀት ውጪ እንዲቆዩ ይደረጋል።
+የ `compressToolResults` ደረጃ ቅንብር በነባሪ ጠፍቷል። ይህ መርጦ የመግባት የጽሑፍ-ብቻ OpenAI ውይይት እና Anthropic መሣሪያ ቢያንስ 1,000 ቁምፊዎችን ከጽሑፍ ጋር የቅርብ ጊዜውን የተጠቃሚ መታጠፊያ ያስመዘግባል። እንደ ስህተት ምልክት የተደረገባቸው ውጤቶች እና የምንጭ ኮድ የሚመስሉ ውጤቶችን ያስቀምጣል። ባዶ መስመሮች፣ የማርከርድ አርእስቶች፣ የመስመር ውስጥ ኮድ፣ የታጠረ ኮድ ብሎኮች፣ እና ቁጥሮች፣ ዱካዎች፣ URLs፣ የስህተት ቅድመ ቅጥያዎች፣ የተደራረቡ ክፈፎች ወይም `key=value` ጥንዶች ያላቸው መስመሮች ከባህሪው በጀት ውጪ እንዲቆዩ ይደረጋል።
 
 ## ዋሻማን
 
@@ -130,24 +130,27 @@ LLMLingua-2 ሁነታ ይሰራል** የትርጉም ቶከን መቁረጥ** �
 
 ### ሞዴሎች
 
-ነባሪው ሞዴል ነው።**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`፣ ~ 57 MB፣ ፈጣን)። ከፍተኛ ትክክለኛነት** BERT-መሰረት** ሞዴል (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) በሞተር ውቅር `model` መስክ በኩል ይገኛል። `@huggingface/transformers` የተመረጠውን ሞዴል በስንፍና ከ HuggingFace Hub ወደ `${DATA_DIR}/models/llmlingua` በመጀመሪያ ጥሪ (`modelStore.ts`) ያወርዳል። የ `modelPath` ውቅር ይሽረው በምትኩ (ከመስመር ውጭ/በአየር ላይ የተጫኑ ጭነቶች) በአካባቢያዊ ቅጂ ላይ ይጠቁመዋል።
+ነባሪው ሞዴል ነው።**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`፣ ~ 57 MB፣ ፈጣን)። ከፍተኛ ትክክለኛነት** BERT-መሰረት** ሞዴል (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) በሞተር ውቅር `model` መስክ በኩል ይገኛል። `@huggingface/transformers` የተመረጠውን ሞዴል በስንፍና ከ HuggingFace Hub ወደ `${DATA_DIR}/models/llmlingua` በመጀመሪያ ጥሪ (`modelStore.ts`) ያወርዳል። የ `modelPath` ውቅረት ይሽረው በምትኩ (ከመስመር ውጭ/በአየር ላይ የተጫኑ ጭነቶች) በአካባቢያዊ ቅጂ ላይ ይጠቁመዋል።
 
 ### አማራጭ ጥገኞች እና በትዕዛዝ መጫን
 
-ሊገረዝ የሚችለው LLMLingua ሩጫ ጊዜ አቻ ቁልል ነው።** አማራጭ** . ሁለት ጥቅሎች በ `package.json` ውስጥ `optionalDependencies` ተብለው ይታወቃሉ እና ይቀመጣሉ።** ውጫዊ** በምርት ግንባታ (`scripts/build/prepublish.ts` አያጠቃልላቸውም)፡-
+የ LLMLingua ሩጫ ጊዜ ቁልል ነው።** አማራጭ** . ሶስት ጥቅሎች በ `package.json` ውስጥ `optionalDependencies` ተብለው ይታወቃሉ እና ይቀመጣሉ።** ውጫዊ** በምርት ግንባታ (`scripts/build/prepublish.ts` አያጠቃልላቸውም)፡-
 
-| ጥቅል                  | ስሪት (ፒን)  | ማስታወሻዎች                       |
-| -------------------- | --------- | ----------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`   | የመግቢያ ጥቅል; ሌሎቹን እንደ እኩያ ያውጃል። |
-| `js-tiktoken`        | `^1.0.20` | ማስመሰያ                         |
+| ጥቅል                         | ሥሪት       | ማስታወሻዎች                       |
+| --------------------------- | --------- | ----------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | የመግቢያ ጥቅል; ሌሎቹን እንደ እኩያ ያውጃል። |
+| `@huggingface/transformers` | `^4.3.2`  | የ ONNX ሞዴልን ይጭናል እና ያስኬዳል     |
+| `js-tiktoken`               | `^1.0.20` | ማስመሰያ                         |
 
-`@huggingface/transformers` በ `^4.2.0` ላይ ተያይዟል (ከአካባቢው የመክተት ዱካ ጋር የተጋራ እና እንዲሁም ወደ ገለልተኛ ጥቅል ውስጥ የገባ)። `@atjsh/llmlingua-2@2.0.5` በላዩ ላይ ከ `"^3.5.2 || ^4.0.0"` ጋር፣ ስለዚህ ሁለቱም Transformers.js v3 እና v4 ይደገፋሉ። ከ2.0.4 ጀምሮ፣ `@atjsh/llmlingua-2` ከአሁን በኋላ `@tensorflow/tfjs` አያስፈልገውም፣ ይህም ትልቁን ነጠላ አበርካች (TensorFlow.js) ከ SLM ቁልል አስወግዷል። ከላይ ያሉት ሁለቱ ጥቅሎች ብቻ ሊቆረጡ የሚችሉ SLM እኩዮች ናቸው። አንድ መደበኛ `npm install` (dev) አማራጭ ጥገኝነቶች ካልተወገዱ በስተቀር የአማራጭ ቁልል በራስ-ሰር ይጭናል።
+`@huggingface/transformers` ከአካባቢው የመክተት ዱካ ጋር ይጋራል እና እንዲሁም ወደ ገለልተኛ ጥቅል ይፈለጋል። `@atjsh/llmlingua-2@3.0.0` በእሱ ላይ ከ `^4.2.0` ጋር ይመሳሰላል፣ ስለዚህ Transformers.js v3 ን አይደግፍም። ከ2.0.4 ጀምሮ፣ `@atjsh/llmlingua-2` ከአሁን በኋላ `@tensorflow/tfjs` አያስፈልገውም፣ ይህም ትልቁን ነጠላ አበርካች (TensorFlow.js) ከ SLM ቁልል አስወገደ። አንድ መደበኛ `npm install` (dev) አማራጭ ጥገኝነቶች ካልተወገዱ በስተቀር የአማራጭ ቁልል በራስ-ሰር ይጭናል።
 
-**ለምን ተጠየቀ፡-** በ npm የታተመ ጥቅል፣ ራሱን የቻለ ጥቅል እና የ Docker ምስል መርከብ** ያለ** እነዚህ deps ቀጭን ለመቆየት. በማይኖሩበት ጊዜ የሰራተኛው ጥገኝነት በር (በ `worker.ts` ውስጥ `@atjsh/llmlingua-2` መፍታት ፍተሻ) ይወድቃል እና ሞተሩ** አልተሳካም - በፀጥታ ይከፈታል** — LLMLingua መምረጥ ምንም-op ይሆናል (ጽሑፍ ሳይለወጥ ተመልሷል፣ ምንም ስህተት አልተመዘገበም)። በተቆረጠ አካባቢ ውስጥ እሱን ለማግበር የአማራጭ ቁልል ይጫኑ፡-
+**ከየት እንደመጡ፡-** የታተመው Docker ምስል እነዚህን ጥቅሎች ያካትታል. የ npm ጥቅል ወደ ውስጥ አይሸከማቸውም: npm ከ OmniRoute አጠገብ ይጫኗቸዋል, አማራጭ ጥገኞች ካልተወገዱ በስተቀር. አንድ ራሱን የቻለ ግንባታ እዚያ ሲጫኑ ከሥሩ `node_modules` ይገለብጣቸዋል።
+
+በማይገኙበት ጊዜ የሰራተኛው ጥገኝነት በር (በ `worker.ts` ውስጥ `@atjsh/llmlingua-2` መፍታት) ይወድቃል እና ሞተሩ** አልተሳካም - በፀጥታ ይከፈታል** — LLMLingua ን መምረጥ ምንም-op ይሆናል (ጽሑፍ ሳይለወጥ ተመለሰ ፣ ምንም ስህተት አልተመዘገበም)። በተቆረጠ አካባቢ ውስጥ እሱን ለማግበር የአማራጭ ቁልል ይጫኑ፡-
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs` ማስወገድ (2.0.4 +) ቀደም ሲል የበላይ የሆነውን ~ 800 MB አስተዋፅዖ አበርካችውን ያስወግዳል — ቀሪው አሻራ የ transformers.js + onnxruntime-node runtimes ነው፣ በተጨማሪም የ TinyBERT ሞዴል (~ 57 MB) በመጀመሪያ ጥቅም ላይ የዋለው (በ npm በኩል አይደለም)።
@@ -156,7 +159,7 @@ npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 
 - **Dev/ `npm install`** `--omit=optional` (ወይም `--no-optional`) ካላለፉ በቀር — በራስ-ሰር ተጭኗል። ምንም እርምጃ አያስፈልግም።
 - **ግሎባል npm (`npm i -g omniroute`) / ለብቻው** — ከላይ ያለውን የመጫኛ ትዕዛዙን በተጫነው የጥቅል ማውጫ ውስጥ ያሂዱ ወይም አማራጭ deps ሳያስቀሩ እንደገና ይጫኑ።
-- **Docker** — በተገኘው የምስል ንብርብር ውስጥ የመጫኛ ትዕዛዙን ይጨምሩ; የታተመው ምስል በንድፍ ቀጭን ይላካል.
+- **Docker** — የታተመው ምስል ጥቅሎችን ያካትታል, ስለዚህ ምንም የሚጫን ነገር የለም. በአካባቢያዊ ቅጂ ላይ `modelPath` ካልጠቆመ በስተቀር ሞዴሉ አሁንም ከ HuggingFace Hub ወርዷል።
 - **VPS (PM2)** — ወደ መተግበሪያው `node_modules` ጫን እና ሰራተኛው በሩን እንደገና እንዲፈትሽ ሂደቱን እንደገና አስጀምር።
 - **Next.js ብቻውን (`npm run build` → `.build/next/standalone/server.js`)** . ትዕዛዙ ቤተኛ ጥገኞችን ይፈትሻል፣ Next.js ይገነባል፣ ግንባታው ከተሳካ በኋላ `scripts/build/colocate-standalone.mjs` ይሰራል። የኮሎክሽን ስክሪፕቱ ሰራተኛውን ከ esbuild ጋር ያጠቃለለ እና አማራጭ ጥገኞቹን ወደ ገለልተኛ ዛፍ ይገለብጣል ምክንያቱም የ Next.js ዱካ ስለዘለላቸው። ቀለም ኃይለኛ ነው፣ እና ሞተሩ ጥገኛዎቹ በማይኖሩበት ጊዜ አይከፈትም።
 

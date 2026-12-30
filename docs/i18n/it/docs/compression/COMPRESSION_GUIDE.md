@@ -184,19 +184,18 @@ Con Stacked:        10K-2.5K token inviati     (intervallo idoneo RTK+Caveman de
 
 ## Configurazione
 
-### Dashboard
+### Pannello di controllo
 
-Vai a `Dashboard → Context & Cache`:
+Naviga verso `Dashboard → Context & Cache`:
 
-- **Caveman** — selezione della modalità, pacchetti linguistici, anteprima e impostazioni predefinite globali
-- **RTK** — anteprima dei filtri dei comandi, impostazioni di sicurezza RTK e catalogo dei filtri
-- **Compression Combos** — pipeline di motori denominate assegnate alle combinazioni di routing
-- **Auto-Trigger Threshold** — attiva automaticamente la compressione quando il numero di token supera la soglia
+- **Cavernicolo** Selezione della modalità —, pacchetti lingua, anteprima e impostazioni predefinite globali
+- **RTK** Anteprima del filtro dei comandi —, impostazioni di sicurezza RTK e catalogo dei filtri
+- **Combo di compressione** — pipeline del motore denominate assegnate alle combinazioni di routing
+- **Soglia di attivazione automatica** — attiva automaticamente la compressione quando il conteggio dei token supera la soglia
 
 ### Override per combo
 
-In `Dashboard → Context & Cache → Compression Combos`, assegna una combinazione di compressione a una
-combinazione di routing:
+In `Dashboard → Context & Cache → Compression Combos`, assegna una combo di compressione a una combo di routing:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -207,69 +206,49 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-Questo consente di usare la compressione combinata con i provider gratuiti/per la programmazione, mantenendo
-la modalità lite sugli abbonamenti a pagamento.
+Ciò ti consente di utilizzare la compressione in pila sui fornitori free/coding mantenendo la modalità Lite sugli abbonamenti a pagamento.
 
-Questa assegnazione di "Override per combo" è un controllo diverso dall'override della **modalità di
-compressione della combinazione di routing** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — lo schema del campo accetta anche
-`rtk`, `stacked` e `omniglyph`) — tale override non seleziona una pipeline di combinazione di compressione
-denominata; imposta semplicemente il campo `compressionMode` consultato da
-`resolveCompressionPlan`. Può essere impostato sulla scheda della combinazione (`Dashboard → Combos`) oppure, a partire da
-#6760, per ciascuna combinazione di routing nell'elenco "Assign to routing" in
-`Dashboard → Context & Cache → Compression Combos`, proprio accanto alla casella di controllo per l'assegnazione della pipeline
-documentata sopra. Entrambe le superfici persistono tramite lo stesso endpoint
-`PUT /api/combos/{id}`.
+Questa assegnazione "Per-Combo Override" è un controllo diverso da** modalità di compressione combo di routing** override (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — lo schema del campo accetta anche `rtk`, `stacked` e `omniglyph`) — that override non seleziona una pipeline di compressione-combo denominata; imposta semplicemente il campo `compressionMode` consultato da `resolveCompressionPlan`. Può essere impostato sulla scheda combinata (`Dashboard → Combos`) o, a partire da #6760, per combo di routing nell'elenco "Assegna al routing" su `Dashboard → Context & Cache → Compression Combos`, proprio accanto alla casella di controllo di assegnazione della pipeline documentata sopra. Entrambe le superfici persistono attraverso lo stesso punto finale `PUT /api/combos/{id}`.
 
 ### Override per richiesta
 
-Invia l'header di richiesta `x-omniroute-compression` per sovrascrivere il piano di compressione per una singola
-richiesta. Ha la precedenza massima: prevale sull'override della combinazione di routing, sul profilo attivo,
-sull'attivazione automatica e sul valore predefinito del pannello. I valori sconosciuti vengono ignorati (la richiesta non viene mai rifiutata) e
-l'interruttore master globale continua a governare tutto: quando la compressione è disattivata globalmente, l'header non può
-attivarla. Valori:
+Invia l'intestazione della richiesta `x-omniroute-compression` per sovrascrivere il piano di compressione per una singola richiesta. Ha la precedenza più alta — batte l'override della combinazione di routing, il profilo attivo, l'attivazione automatica e il pannello Default. I valori sconosciuti vengono ignorati (la richiesta non viene mai rifiutata) e lo switch principale globale controlla comunque tutto: quando la compressione è disattivata a livello globale, l'intestazione non può attivarla. Valori:
 
-| Valore        | Effetto                                                                                                                   |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `off`         | Nessuna compressione per questa richiesta.                                                                                |
-| `default`     | Il profilo Default derivato dal pannello (ignora il profilo attivo). I motori con perdita restano disattivati.            |
-| `safe`        | Uguale a omettere l'header.                                                                                               |
-| `allow-lossy` | Mantiene il piano dell'operatore per questa richiesta, inclusi riepiloghi, filtri di rilevanza e riscritture dello stile. |
-| `engine:<id>` | Un singolo motore quando abilitato, ad esempio `engine:rtk`. È l'abilitazione esplicita per richiesta di quel motore.     |
-| `<combo>`     | Una combinazione denominata, identificata prima per nome (senza distinzione tra maiuscole e minuscole), quindi per ID.    |
+| Valore        | Effetto                                                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `off`         | Nessuna compressione per questa richiesta.                                                                             |
+| `default`     | Il profilo Default derivato dal pannello (ignora il profilo attivo). I motori con perdite vengono lasciati spenti.     |
+| `safe`        | Equivale a omettere l'intestazione.                                                                                    |
+| `allow-lossy` | Conserva il piano dell'operatore di questa richiesta, inclusi riepiloghi, filtri di pertinenza e riscritture di stile. |
+| `engine:<id>` | Un singolo motore quando abilitato, ad esempio `engine:rtk`. Questa è l'attivazione per richiesta per quel motore.     |
+| `<combo>`     | Una combinazione denominata, abbinata prima al nome (senza distinzione tra maiuscole e minuscole), quindi all'ID.      |
 
-Senza `allow-lossy`, `engine:<id>` o una combinazione denominata, i motori con perdita non vengono applicati. Quando un
-Default con perdita, un'attivazione automatica o un override di routing viene declassato, OmniRoute mantiene i
-passaggi senza perdita riconosciuti dalla pipeline combinata configurata, nell'ordine configurato. Ripiega su
-`session-dedup → lite` solo quando nessun passaggio senza perdita configurato rimane disponibile.
+Senza `allow-lossy`, `engine:<id>` o una combo denominata, i motori con perdita di dati non vengono applicati. Quando un valore predefinito con perdita, un trigger automatico o una sostituzione del routing viene declassato, OmniRoute mantiene i passaggi senza perdita riconosciuti dalla pipeline in pila configurata nell'ordine configurato. Ritorna a `session-dedup → lite` solo quando non sopravvive alcun passaggio senza perdite configurato.
 
-L'anteprima **Effective pipeline** del pannello Settings mostra il piano ordinario persistente. Quando è possibile
-eseguire un'attivazione automatica, la stessa anteprima mostra anche la relativa pipeline effettiva condizionale, così
-il pannello e la risoluzione runtime senza header restano allineati.
+Il pannello Impostazioni** Conduttura efficace** l'anteprima mostra il piano ordinario di riposo. Quando è possibile eseguire un trigger automatico, la stessa anteprima mostra anche la sua pipeline effettiva condizionale in modo che la risoluzione del runtime del pannello e senza intestazione rimanga allineata.
 
-Il piano applicato viene restituito nell'header di risposta
-`X-OmniRoute-Compression: <mode>; source=<source>`, dove `<source>` è uno tra `request-header`,
-`routing-override`, `active-profile`, `auto-trigger`, `default` o `off`.
+Il piano applicato viene ripreso nell'intestazione della risposta `X-OmniRoute-Compression: <mode>; source=<source>`, dove `<source>` è uno tra `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` o `off`.
 
 ### API
 
 ```bash
-# Ottieni le impostazioni di compressione
+# Get compression settings
 curl http://localhost:20128/api/settings/compression
 
-# Aggiorna le impostazioni di compressione
+# Update compression settings
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Visualizza in anteprima un payload RTK/stacked specifico
+# Preview a specific RTK/stacked payload
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# Elenca i pacchetti di filtri RTK
+# List RTK filter packs
 curl http://localhost:20128/api/context/rtk/filters
 
-# Testa direttamente RTK con metadati facoltativi sul comando
+# Test RTK directly with optional command metadata
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -378,7 +357,7 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 La compressione in grado di riconoscere la cache è** sempre acceso** — nessuna configurazione necessaria. Si attiva ogni volta che la compressione è attiva e il provider di destinazione supporta la memorizzazione nella cache dei prompt (Anthropic, OpenAI, ecc.); non sono richiesti marcatori `cache_control` espliciti — un provider di memorizzazione nella cache da solo attiva il downgrade e i marcatori da soli non lo fanno mai (il rilevamento dei marcatori alimenta la telemetria della cache, non la decisione sulla strategia).
 
-OpenRouter conta come provider di caching solo per i modelli `anthropic/*` : le richieste di codice Claude mantengono i loro breakpoint `cache_control` (4 al massimo) e la guardia protegge il prefisso, mentre ogni altra famiglia OpenRouter (`openai/`, `google/`, `qwen/`, ...) rimane spoglia e incustodita.
+OpenRouter conta come provider di caching solo per i modelli `anthropic/*` : le richieste mantengono i breakpoint `cache_control` inviati dal client (4 al massimo) e la guardia protegge il prefisso, mentre ogni altra famiglia OpenRouter (`openai/`, `google/`, `qwen/`, ...) rimane spogliata e incustodita.
 
 #### Stabilità del prefisso (punti di interruzione mobili)
 
@@ -392,7 +371,7 @@ Le conversazioni lunghe accumulano molti turni di messaggi, ma i turni più vecc
 
 - **Ultimi 2 giri (distanza ≤ 2)** : Mantenuto alla lettera
 - **Distanza 3** : Compressione cavernicola (rimozione del riempitivo)
-- **Distanza 4 +** : Riepilogo dei messaggi dell'assistente; messaggi utente ridotti alla prima riga, con un limite di 120 caratteri; altri ruoli intatti. I messaggi di sistema, i messaggi già obsoleti e l'ultimo messaggio utente vengono sempre mantenuti alla lettera, indipendentemente dalla distanza. Nulla viene eliminato completamente e la banda `light` non è raggiungibile con le impostazioni predefinite fornite (`light` equals `verbatim`).
+- **Distanza 4 +** : Riepilogo dei messaggi dell'assistente; messaggi utente ridotti alla prima riga, con un limite di 120 caratteri; altri ruoli intatti. I messaggi di sistema, i messaggi già obsoleti e l'ultimo messaggio dell'utente vengono sempre mantenuti alla lettera, indipendentemente dalla distanza. Nulla viene eliminato completamente e la banda `light` non è raggiungibile con le impostazioni predefinite fornite (`light` equals `verbatim`).
 
 #### Esempio di codice
 
@@ -463,15 +442,15 @@ La modalità di output Caveman sopra è la** percorso legacy a stile singolo** .
 
 | Stile                                       | `id`            | Cosa fa                                                                                                                                                                                                                                                                                     | Linguaggi di istruzione                       |
 | ------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Prosa concisa                               | `terse-prose`   | Lascia cadere filler/articles/hedging; mantenere esatta la sostanza tecnica. Stesso testo della modalità di output legacy Caveman (riferito, non riscritto).                                                                                                                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Prosa concisa                               | `terse-prose`   | Lascia cadere filler/articles/hedging; mantenere esatta la sostanza tecnica. Stesso testo della modalità di output legacy caveman (riferito, non riscritto).                                                                                                                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
 | Meno codice                                 | `less-code`     | YAGNI ladder: il minimo cambiamento lavorativo, nessuna astrazioni non richieste.                                                                                                                                                                                                           | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Coda di cavallo (sviluppatore senior pigro) | `ponytail`      | "Il codice migliore è il codice mai scritto": riutilizzo della riscrittura >, causa principale del sintomo >, differenza di funzionamento più breve.                                                                                                                                        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Coda di cavallo (sviluppatore senior pigro) | `ponytail`      | "Il codice migliore è il codice mai scritto": riutilizza riscrittura >, causa principale del sintomo >, differenza di funzionamento più breve.                                                                                                                                              | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
 | Ho ADHD (prima l'azione)                    | `i-have-adhd`   | Prima l'azione (command/path/snippet prima della prosa), passi delimitati e numerati, ONE passo successivo concreto, no preamble/recap/closers. Adattato da [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                                                              | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
 | Filtro UI antisdrucciolo                    | `antislop-ui`   | Ogni tecnica visiva deve superare un test di finalità (gerarchia, identità, leggibilità); nessuna gradients/glass/glow predefinita, tavolozza limitata, nessun layout di modello. Entrambi gli stili antislop aggiungono un limite senza controlli morti/nessuna rivendicazione fabbricata. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
 | Copia antislop e filtro umano               | `antislop-copy` | Testo specifico (nessun trattino, CTAs generico, parole d'ordine, chiusure di chatbot, fatti inventati) più regole relative alle persone: contrasto WCAG AA, focus visibile, portata della tastiera, stati empty/loading/error, riflusso mobile.                                            | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
 | CJK conciso (文言)                          | `terse-cjk`     | risposta `full`/`ultra` in cinese classico (文言); `lite` chiede solo risposte brevi senza parole funzionali, convenevoli o abbellimenti.                                                                                                                                                   | zh (dipendente dalla locale, vedi sotto)      |
 
-Ogni stile fornisce tre livelli di intensità — `lite`, `full`, `ultra` — e ogni livello termina con la clausola dei confini condivisi (`SHARED_BOUNDARIES` in `outputMode.ts`), che mantiene esatti blocchi di codice, percorsi di file, comandi, errori e URLs. I testi di livello `terse-prose` e `terse-cjk` aggiungono identificatori a tale elenco.
+Ogni stile fornisce tre livelli di intensità — `lite`, `full`, `ultra` — e ogni livello termina con la clausola dei confini condivisi (`SHARED_BOUNDARIES` in `outputMode.ts`), che mantiene esatti i blocchi di codice, i percorsi dei file, i comandi, gli errori e URLs. I testi di livello `terse-prose` e `terse-cjk` aggiungono identificatori a tale elenco.
 
 `terse-cjk` è vincolato alle impostazioni locali di `zh` in due posti. La pagina Impostazioni di compressione elenca la sua riga solo quando la lingua UI del dashboard è cinese (`zh-CN` o `zh-TW`) e `applyOutputStyles()` la inserisce solo quando la lingua risolta della richiesta (vedi Selezione della lingua di seguito) è `zh`. Nascondere la riga non cancella una selezione `terse-cjk` salvata: le impostazioni API accettano qualsiasi ID di stile e il salvataggio di altri stili sulla pagina lo mantiene. Al momento della richiesta, il controllo della lingua `applyOutputStyles()` è l'unica porta locale.
 
@@ -486,11 +465,11 @@ Quando la tangenziale consente il passaggio dei messaggi, `placeSystemInstructio
 1. Un messaggio di sistema iniziale con contenuto di stringa: il blocco viene aggiunto dopo il testo.
 2. Il campo `system` di livello superiore: il blocco viene aggiunto dopo il testo di una stringa o aggiunto come nuovo blocco di testo a un array di blocchi di contenuto.
 3. Il primo messaggio di sistema successivo con contenuto di tipo stringa: il blocco viene aggiunto dopo il testo.
-4. Una richiesta di messaggi Claude memorizzabile nella cache senza un prompt di sistema, con `cacheStableDecision` abilitato: il nuovo campo `system` di livello superiore mantiene il blocco nel prefisso.
+4. Una richiesta di messaggi Claude memorizzabile nella cache senza un prompt di sistema, con `cacheStableDecision` abilitato: il nuovo campo `system` di primo livello mantiene il blocco nel prefisso.
 5. Una richiesta di completamento chat memorizzabile nella cache senza un prompt di sistema, con `cacheStableDecision` abilitato: un messaggio di sistema iniziale mantiene il blocco nella stessa posizione.
 6. Altrimenti aggiungi un messaggio di sistema finale. La traduzione Claude lo gestisce in base alla politica di svolta del sistema del percorso.
 
-Per il corpo di una risposta, Auto-Clarity controlla la stringa `input` oppure l'utente umano trasforma un array `input`. Il blocco viene aggiunto alla stringa `instructions` o diventa `instructions` se il corpo porta `input` e non ha una stringa `instructions`. Un corpo senza un campo stringa `instructions` né una stringa o un array `input` viene lasciato invariato e ignorato come `no_messages`.
+Per il corpo di una risposta, Auto-Clarity controlla la stringa `input` oppure l'utente umano trasforma un array `input`. Il blocco viene aggiunto alla stringa `instructions` o diventa `instructions` se il corpo porta `input` e non ha la stringa `instructions`. Un corpo senza un campo stringa `instructions` né una stringa o un array `input` viene lasciato invariato e ignorato come `no_messages`.
 
 #### Come abilitare
 
@@ -515,11 +494,11 @@ La matrice del linguaggio di stile × è fissata da `tests/unit/compression/outp
 
 `compressToolResult()` in `open-sse/services/compression/toolResultCompressor.ts` comprime il testo dei risultati dello strumento con** 5 strategie** . Li prova in questo ordine e la prima strategia abilitata il cui controllo corrisponde al contenuto decide il risultato:
 
-1. **`fileContent`** : contenuto di 3 o più righe in cui almeno una riga, ignorando il rientro iniziale, inizia con `import `, `export `, `function `, `class `, `const `, `let `, `var ` o `return ` (la parola chiave più uno spazio), o con `if`, `for` o `while` seguita da `(` o ` (`, mantiene le prime 20 e le ultime 5 righe, con il centro eliso contrassegnato.
+1. **`fileContent`** : contenuto di 3 o più righe in cui almeno una riga, ignorando il rientro iniziale, inizia con `import`, `export`, `function`, `class`, `const`, `let`, `var` o `return` (la parola chiave più uno spazio), oppure con `if`, `for` o `while` seguita da `(` o uno spazio seguito da `(`, mantiene le prime 20 e le ultime 5 righe, con la parte centrale elisa segnato.
 2. **`grepSearch`** : il contenuto con almeno una riga nella forma `<path>:<digits>:`, dove il testo prima dei primi due punti non ha spazi bianchi, mantiene solo quelle righe, al massimo 30, seguite dal conteggio di eventuali ulteriori corrispondenze e dall'elenco dei file corrispondenti; ogni altra riga viene eliminata. Una di queste righe è sufficiente per attivare la strategia, quindi conta anche una riga di registro che inizia con un timestamp come `12:30:45`.
 3. **`shellOutput`** : l'output che contiene una sequenza ANSI CSI (`ESC[` quindi cifre o punto e virgola quindi una lettera, come nei codici colore) o uno `$` seguito da spazi bianchi in qualsiasi punto del testo perde quelle sequenze (altri escape, come `ESC[?25l` o una sequenza di titoli di finestra OSC, vengono mantenuti) e mantiene le sue ultime 50 righe, con le righe ripetute consecutive compresse. Poiché questo controllo viene eseguito prima `json` e `errorMessage`, JSON o l'output di errore che contiene tale `$` non li raggiunge mai mentre `shellOutput` è attivo.
 4. **`json`** : un payload JSON di oltre 2.000 caratteri che inizia con `{` o `[` (dopo spazi bianchi opzionali) e viene analizzato: un array di più di 7 elementi mantiene i suoi primi 5 e gli ultimi 2 elementi e il relativo conteggio totale, e un oggetto mantiene le sue prime 20 chiavi, con ogni oggetto nidificato o valore di array sostituito da un segnaposto `{…N keys}` (per un array, N è la sua lunghezza) e un indicatore `_remaining_<N>_keys` che conta le chiavi rilasciate oltre le prime 20. I valori scalari vengono copiati interi, quindi un oggetto di 20 chiavi o meno senza valori annidati viene solo rientrato — uno minimizzato ottiene caratteri e rimane invariato.
-5. **`errorMessage`** : output che contiene, ovunque e in qualsiasi lettera, `error:`, `error ` (la parola seguita da uno spazio, come in `no error found`), `[error]`, `exception:`, `exception `, `[exception]` o `traceback` mantiene la sua prima riga, le successive 10 righe e le ultime 3, con un indicatore `… [N frames elided] …` al posto delle righe tra di loro. Il contrassegno appare solo quando più di 13 righe seguono la prima riga, quindi l'output di errore di 14 righe o meno non viene accorciato (a 12 o 13 righe le ultime 3 righe ripetute sono già mantenute).
+5. **`errorMessage`** : output che contiene, ovunque e in qualsiasi lettera, `error:`, `error` (la parola seguita da uno spazio, come in `no error found`), `[error]`, `exception:`, `exception` seguita da uno spazio, `[exception]` o `traceback` mantiene la sua prima riga, le successive 10 righe e le ultime 3, con un indicatore `… [N frames elided] …` al posto delle righe tra di loro. Il contrassegno appare solo quando più di 13 righe seguono la prima riga, quindi l'output di errore di 14 righe o meno non viene accorciato (a 12 o 13 righe le ultime 3 righe ripetute sono già mantenute).
 
 Dopo che una strategia corrisponde, anche se non salva nulla, le strategie successive non vengono provate. Quando la strategia di corrispondenza non salva token stimati (lunghezza ÷ 4, arrotondata per eccesso) — ad esempio un file simile a un codice di 25 righe o meno, o un array JSON di oltre 2.000 caratteri con 7 elementi o meno — il motore aggressivo mantiene il risultato originale dello strumento: entrambi i chiamanti (`compressAggressive()` e `compressAnthropicToolResultBlock()`) mantengono l'originale quando `saved` è 0 o inferiore, mentre `compressToolResult()` stesso restituisce comunque l'output di quella strategia. Il passaggio del risultato dello strumento non è l'ultima parola: il riepilogo di fallback del motore può comunque abbreviare un messaggio `tool` o `function` più lungo di 8.192 caratteri (`maxTokensPerMessage`, 2.048, volte 4).
 

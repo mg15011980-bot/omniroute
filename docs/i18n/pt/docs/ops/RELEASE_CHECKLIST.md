@@ -165,7 +165,7 @@ Alterações importantes: adicione `BREAKING CHANGE:` rodapé ou `!` após o âm
 - [ ] `npm run check:docs-all` passa. O seu aviso `check:deprecated-versions` sinaliza versões explicitamente atribuídas ao OmniRoute (3.6. x e anteriores) e ignora datas.
 - [ ] `npm run check:env-doc-sync` sai 0 código — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env o contrato está intacto
 - [ ] `npm run check:doc-links` sai de 0 — sem referências de remarcação interna quebradas após reestruturação
-- [ ] `docs/architecture/ARCHITECTURE.md` revisto para storage/runtime drift
+- [ ] `docs/architecture/ARCHITECTURE.md` revisto para desvio storage/runtime
 - [ ] `docs/guides/TROUBLESHOOTING.md` revisto para env var e desvio operacional
 - [ ] Se `.env.example` mudou: `docs/reference/ENVIRONMENT.md` atualizado
 - [ ] Se o novo recurso tiver um UI: `docs/guides/USER_GUIDE.md` mencione-o
@@ -214,7 +214,7 @@ Se `electron/` mudou:
 
 ### Layout de construção
 
-O repositório utiliza três diretórios de saída distintos — nunca os confunda:
+O repositório utiliza três diretórios de saída distintos — nunca os mistura:
 
 | Diretório | Finalidade                                                | Rastreado?        |
 | --------- | --------------------------------------------------------- | ----------------- |
@@ -251,6 +251,7 @@ Faça NOT execute `npm run build` seguido de um `npm run build:cli` separado par
   - Abre GitHub Release com o corpo do changelog
   - Anexa instaladores Electron (se construídos)
 - [ ] Ou manualmente:
+
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
@@ -287,7 +288,7 @@ As competências de implantação utilizam o fluxo rsync leve — no `npm pack`,
 O anúncio do Radar foi cometido intencionalmente com `active: false`. A ativação é uma alteração separada após cada item abaixo ser evidenciado:
 
 - [ ] Todos os Radar PRs empilhados são fundidos e a dica de lançamento CI é verde
-- [ ] Implemente e confirme se os ecrãs do radar estão visíveis por defeito e se a sincronização de feeds permanece inativa até à ativação
+- [ ] Implemente e confirme se os ecrãs do radar estão visíveis por defeito e a sincronização de feed permanece inativa até à ativação
 - [ ] Fume `GET /planos`, `/termos`, `/privacidade` e `/reembolso` no host Radar nomeado
 - [ ] Operadora de registo identity/contact/address e revisão legal aprovada pelo proprietário no serviço privado
 - [ ] Exercite o Stripe Checkout e o webhook assinado apenas no modo de teste
@@ -335,34 +336,25 @@ Antes de disponibilizar qualquer versão que inclua alterações aos serviços i
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` devolve `403 LOCAL_ONLY`
 - [ ] As respostas de erro de `/api/services/*` não contêm `err.stack` nem caminhos absolutos de ficheiros
 
-## Verificações da v3.8.0+
+## v3.8.0 verificações +
 
-Antes de disponibilizar qualquer versão v3.8.x, verifique estes itens adicionais:
+Antes de enviar qualquer versão v3.8. x, verifique estes itens adicionais:
 
-- [ ] `omniroute --tray` arranca no macOS (systray2 instalado em `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` arranca no Linux (requer DISPLAY; erro claro caso não esteja definido)
-- [ ] `omniroute --tray` arranca no Windows (PowerShell NotifyIcon, sem binários adicionais)
-- [ ] `omniroute config tray enable` cria uma entrada de arranque automático; a desativação remove-a
-- [ ] `npm install -g omniroute@<this-version>` executa o pós-instalação sem terminar com um erro fatal
-- [ ] O processo de atualização mantém as dependências opcionais: `omniroute update --apply` e o atualizador automático
-      executam `npm install -g … --include=optional` para que as `optionalDependencies` (better-sqlite3,
-      keytar, tls-client e a pilha SLM do llmlingua: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) sejam preservadas após uma atualização. O nível SLM ultra `modelPath` também requer o
-      modelo tinybert, transferido automaticamente para `${DATA_DIR}/models/llmlingua` na primeira utilização. O pós-instalação
-      (`scripts/build/colocateOptionals.mjs`) coloca depois o fecho opcional do SLM em
-      `dist/node_modules`, para que o worker resolva uma ÚNICA instância de `@huggingface/transformers` ^4.2.0
-      — o rastreio autónomo inclui apenas transformers, não as dependências opcionais importadas dinamicamente,
-      pelo que, sem isto, o worker carregaria llmlingua-2 com a versão de transformers da raiz
-      e o nível SLM passaria silenciosamente para o modo aberto em caso de falha.
-- [ ] `omniroute status` funciona sem `.env` (caminho do token da CLI, apenas loopback)
-- [ ] `curl http://localhost:20128/api/shutdown` devolve 401 (rota sempre protegida)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` devolve 401 (proteção de loopback)
-- [ ] O runtime do SQLite é resolvido como `bundled` na primeira execução (binário incluído válido para a plataforma)
-- [ ] O runtime do SQLite passa para `runtime` quando `node_modules/better-sqlite3` é eliminado
-- [ ] O filtro MCP inteligente comprime a saída real de `playwright-mcp browser_snapshot` (redução ≥50%)
-- [ ] Todos os 10 ficheiros `skills/omniroute*/SKILL.md` estão acessíveis publicamente através de um URL raw do GitHub
-- [ ] O assistente de configuração inicial apresenta o passo de visita guiada aos níveis "Como funciona" numa configuração nova
-- [ ] O widget de cobertura dos níveis do painel inicial apresenta as contagens de níveis configurados/ativos
+- [ ] `omniroute --tray` arranca no macOS (systray2 instalado no `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` arranca no Linux (requer DISPLAY; erro normal se não estiver definido)
+- [ ] `omniroute --tray` no Windows (PowerShell NotifyIcon, sem binários extra)
+- [ ] `omniroute config tray enable` cria entrada de arranque automático; desativar remove
+- [ ] `npm install -g omniroute@<this-version>` executa postinstall sem saída fatal
+- [ ] O caminho de atualização mantém os deps opcionais: `omniroute update --apply` e o atualizador automático executa `npm install -g … --include=optional` para que `optionalDependencies` (better-sqlite3, keytar e a pilha llmlingua SLM : `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) sobrevivam a uma atualização. A camada ultra `modelPath` SLM também precisa do modelo tinybert, descarregado automaticamente para `${DATA_DIR}/models/llmlingua` na primeira utilização. Postinstall (`scripts/build/colocateOptionals.mjs`) coloca então o fecho opcional SLM em `dist/node_modules` para que o trabalhador resolva uma instância SINGLE `@huggingface/transformers` ^4.3.2 — o rastreio independente agrupa apenas os transformadores, não os opcionais importados dinamicamente, pelo que, sem este, o trabalhador carregaria llmlingua-2 nos transformadores da raiz e a camada SLM falharia silenciosamente.
+- [ ] `omniroute status` funciona sem `.env` (caminho do token CLI, apenas loopback)
+- [ ] `curl http://localhost:20128/api/shutdown` retorna 401 (percurso sempre protegido)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` retorna 401 (proteção de loopback)
+- [ ] O tempo de execução SQLite resolve para `bundled` na primeira execução (binário empacotado válido para a plataforma)
+- [ ] O tempo de execução SQLite volta `runtime` quando `node_modules/better-sqlite3` é eliminado
+- [ ] O filtro MCP inteligente comprime a saída `playwright-mcp browser_snapshot` real (redução de 50%≥)
+- [ ] Todos os 10 ficheiros `skills/omniroute*/SKILL.md` podem ser obtidos publicamente através do GitHub URL
+- [ ] O assistente de integração mostra a etapa do tour do nível "Como funciona" na nova configuração
+- [ ] O widget de cobertura da camada do painel inicial mostra as contagens configured/active
 
 ---
 

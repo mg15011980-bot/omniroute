@@ -47,19 +47,20 @@ Bu sayı bir tahmin olduğundan:
 Maliyetler [`src/lib/db/settings/pricing.ts`](../../src/lib/db/settings/pricing.ts) birleştirilmiş fiyatlandırma tablosundan bu öncelik sırasına göre gelir (** önce en yüksek** ):
 
 1. **Kullanıcı geçersiz kılmaları** — fiyatları kontrol panelinde veya `PATCH /api/pricing` ( `pricing` ad alanı) aracılığıyla ayarlanır.
-2. **modeller.dev senkronizasyonu** — fiyatlandırması `https://models.dev/api.json` ( `models_dev_pricing` ad alanı) getirildi.
-3. **LiteLLM senkronizasyonu** — fiyatları, LiteLLM genel `model_prices_and_context_window.json` ( `pricing_synced` ad alanı) getirildi.
-4. **Sabit kodlanmış varsayılanlar** — oranları [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/) olarak gönderilir.
+2. **Sağlayıcı kataloğu** — bir sağlayıcının kendi modeli için `/v1/models` yayınladığı ve içe aktarıldığında veya senkronize edildiğinde model listesiyle birlikte saklanan fiyattır. Yalnızca kayıt girdisi `catalogPricing` olarak ayarlanan sağlayıcılar içindir, çünkü kataloglar birim üzerinde aynı fikirde değildir. Bugün bu FreeTheAi. Hesaplarda bir model için farklı fiyatlar görüldüğünde her türden en yüksek oran kullanılır.
+3. **modeller.dev senkronizasyonu** — fiyatlandırması `https://models.dev/api.json` ( `models_dev_pricing` ad alanı) getirildi.
+4. **LiteLLM senkronizasyonu** — fiyatları, LiteLLM genel `model_prices_and_context_window.json` ( `pricing_synced` ad alanı) getirildi.
+5. **Sabit kodlanmış varsayılanlar** — oranları [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/) olarak gönderilir.
 
-Aynı provider/model için, yüksek öncelikli katmanlardan gelen değerler, alt katmanlardaki eşleşen alanların üzerine yazar; üst katmanda bulunmayan alanlar yine de alt katmandan gelebilir. Her iki bağımsız senkronizasyon işi aynı anda çalıştırıldığında bile sıra sabittir. `GET /api/pricing?includeSources=1`, model başına etiketleri (`user`, `modelsDev`, `litellm`, `default`) o modeli içeren en yüksek öncelikli katmanı tanımlayan `pricing` ve `sourceMap` döndürür.
+Aynı provider/model için, yüksek öncelikli katmanlardan gelen değerler, alt katmanlardaki eşleşen alanların üzerine yazar; üst katmanda bulunmayan alanlar yine de alt katmandan gelebilir. Her iki bağımsız senkronizasyon işi aynı anda çalıştırıldığında bile sıra sabittir. `GET /api/pricing?includeSources=1`, model başına etiketleri (`user`, `catalog`, `modelsDev`, `litellm`, `default`) o modeli içeren en yüksek öncelikli katmanı tanımlayan `pricing` ve `sourceMap` döndürür.
 
 **LiteLLM senkronizasyonu** isteğe bağlıdır, varsayılan olarak devre dışıdır. Ortam değişkenleri (bkz. [`.env.example`](../../.env.example) ):
 
-| Ortam değişkeni         | Varsayılan | Amaç                                                                                         |
-| ----------------------- | ---------- | -------------------------------------------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`    | Arka planda LiteLLM fiyatlandırma senkronizasyonunu etkinleştirin.                           |
-| `PRICING_SYNC_INTERVAL` | `86400`    | Saniye cinsinden senkronizasyon aralığı (günlük).                                            |
-| `PRICING_SYNC_SOURCES`  | `litellm`  | Yalnızca bu senkronizasyon için kaynak seçimi; şu anda yalnızca `litellm` desteklenmektedir. |
+| Ortam değişkeni         | Varsayılan | Amaç                                                                                 |
+| ----------------------- | ---------- | ------------------------------------------------------------------------------------ |
+| `PRICING_SYNC_ENABLED`  | `false`    | Arka planda LiteLLM fiyatlandırma senkronizasyonunu etkinleştirin.                   |
+| `PRICING_SYNC_INTERVAL` | `86400`    | Saniye cinsinden senkronizasyon aralığı (günlük).                                    |
+| `PRICING_SYNC_SOURCES`  | `litellm`  | Yalnızca bu senkronizasyon için kaynak seçimi; `litellm` ve `freetheai` desteklenir. |
 
 **modeller.dev senkronizasyonu** LiteLLM senkronizasyonundan ayrıdır ve varsayılan olarak devre dışıdır. Bunu Ayarlar'da etkinleştirin (models.dev senkronizasyonu) veya şu değişkenleri kullanın:
 
@@ -94,14 +95,14 @@ Tüm oranlar 1.000.000 token başına USD olarak yorumlanır. Bir Codex "hızlı
   | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000`    | Milisaniye cinsinden yıkama aralığı.                    |
   | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`     | Temizlemeden önce maksimum ara belleğe alınan girişler. |
 
-Maliyetler, sağlayıcı tarafından bildirilen kesin bir ücreti (`provider_cost_usd`), ardından katalog fiyatlı bir istek anlık görüntüsünü (`calculated_cost_usd`) ve ardından mevcut katalogdan belirtecin yeniden fiyatlandırmasını tercih eder. Saklanan maliyetler, jeton sayımları aracılığıyla yeniden ücretlendirilmez. Yalnızca eski jeton satırları, katalog fiyatları değiştiğinde değişmeye devam eder.
+Maliyetler, sağlayıcı tarafından bildirilen kesin bir ücreti (`provider_cost_usd`), ardından katalog fiyatına göre talep anlık görüntüsünü (`calculated_cost_usd`) ve ardından mevcut katalogdan belirtecin yeniden fiyatlandırmasını tercih eder. Saklanan maliyetler, jeton sayımları aracılığıyla yeniden ücretlendirilmez. Yalnızca eski jeton satırları, katalog fiyatları değiştiğinde değişmeye devam eder.
 
 ### OCR ve yerleştirmeler
 
 - Başarılı `/v1/ocr` istekleri, istenen sayfa aralığını veya döndürülen sayfa nesnelerinin sayısını değil, yukarı akış `usage_info.pages_processed` kullanır. Tahmin sayfa × `ocr_cost_per_page` (mutlak USD/page,** Olumsuz** USD/million).
 - Belge veya sınırlayıcı kutu açıklamaları içeren talepler ayrı bir `ocr_cost_per_annotated_page` tarifesi gerektirir. Onsuz maliyet bilinmiyor; sıradan OCR tarifesi sessizce ikame edilmez.
 - LiteLLM senkronizasyonu, mutlak USD/page değerini ve açık sıfır da dahil olmak üzere yalnızca açıklama girişlerini koruyarak yukarı akış `annotation_cost_per_page` alanını `ocr_cost_per_annotated_page` ile eşler. Sağlanan bir kanonik alan önceliklidir; geçersiz takma ad değerleri göz ardı edilir. Kullanıcı fiyatlandırmasını geçersiz kılma işlemleri normal önceliklerini korur. [LiteLLMOCR fiyatlandırma anahtarlarına](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking) bakın.
-- OCR kullanımı sayfa sayısını, birim fiyatı, hesaplanan USD maliyetini, API anahtarını ve seçilen bağlantıyı saklar. Sayfalar hiçbir zaman belirteç olarak temsil edilmez. Çağrı günlükleri belge URLs, PDF baytlarını veya çıkarılan metni değil, faturalandırma meta verilerini içerir.
+- OCR kullanımı sayfa sayısını, birim fiyatı, hesaplanan USD maliyetini, API anahtarını ve seçilen bağlantıyı saklar. Sayfalar hiçbir zaman belirteç olarak temsil edilmez. Çağrı günlükleri, URLs belgesini, PDF baytlarını veya çıkarılan metni değil, faturalandırma meta verilerini içerir.
 - Başarılı `/v1/embeddings` istekleri, aynı milisaniyede tamamlanan ayrı gruplar da dahil olmak üzere, fiziksel grup başına bir kullanım satırını kaydeder. Sağlayıcı tarafından bildirilen ücretler, jeton tahminlerine göre önceliklidir; Birleşik paketleyiciler ücret eklemez.
 - Kullanım geçmişi, Maliyet analizleri, provider/account pencereleri, API anahtarı harcama limitleri, istek-maliyet defteri ve günlük kullanım özetleri bu ücretleri içerir. Kayıt tutmayan anahtarlar, kaynak metni saklamadan sayısal hesaplamayı korur.
 - Eksik kullanım veya tarifeler** bilinmiyor** , ücretsiz değil: Yanıt maliyeti başlığı atlanır ve mevcut fiyatlandırılmamış kullanım politikası sınırlı API anahtarları için geçerlidir. Açıkça yapılandırılmış sıfır oranlar, geçerli sıfır maliyetli kullanım olarak kalır.
@@ -120,34 +121,31 @@ Hiçbir tarihi speech/image şarjı icat edilmedi veya doldurulmadı. Sağlayıc
 
 ---
 
-## Dashboard: Maliyetler sayfası
+## Kontrol Paneli: Maliyetler sayfası
 
-**Maliyetler** sayfası `/dashboard/costs`
-(`src/app/(dashboard)/dashboard/costs/`) konumundadır.
-Ana görünümü, tüm verileri `GET /api/usage/analytics` üzerinden yükleyen **Maliyet Genel Bakışı** sekmesidir
-(`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`).
+**Maliyetler** sayfa `/dashboard/costs` (`src/app/(dashboard)/dashboard/costs/`) yaşıyor. Onun ana görüşü,** Maliyete Genel Bakış** `GET /api/usage/analytics` öğesinden her şeyi yükleyen sekme (`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`).
 
-Gösterilenler:
+Ne gösteriyor:
 
-- **Harcama kutucukları** — _Bugün (1d)_, _7d_, _30d_ ve seçilen zaman aralığı için tahmini harcama. Aralık seçici: `7d`, `30d`, `90d`, `all`.
-- **Öne çıkan metrikler** — zaman aralığındaki istekler, etkin sağlayıcılar, etkin modeller ve istek başına ortalama maliyet.
-- **Maliyet Gezgini** — **sağlayıcı**, **model**, **API anahtarı**, **hesap** veya **hizmet katmanına** göre gruplandırılmış; maliyet, istekler, token'lar, ortalama istek maliyeti ve toplam içindeki yüzde payını gösteren sıralanabilir/filtrelenebilir bir tablo.
-- **Token kullanımı** — toplam / girdi / çıktı token'ları ve girdi:çıktı oranı.
-- **Yönlendirme verimliliği** — geri dönüş sayısı, geri dönüş oranı ve istenen modelin kapsama oranı.
-- **Aylık tahmin** — son günlük ortalamaya göre ay sonu harcamasını tahmin eder.
-- **Dönem karşılaştırması** — zaman aralığının ilk ve ikinci yarısı arasındaki yüzde değişim.
-- **Grafikler** — günlük maliyet eğilimi, sağlayıcı payı (pasta), en çok kullanılan sağlayıcılar, en çok kullanılan modeller, API anahtarına göre maliyet, hesaba göre maliyet, haftalık kullanım düzeni ve etkinlik ısı haritası.
-- **Dışa aktarma** — geçerli zaman aralığını **CSV** veya **JSON** olarak indirin (düğmeler, sıfırdan büyük maliyet verisi olduğunda görünür).
+- **Fayans harca** _Bugün (1g)_, _7g_, _30d_ ve seçilen pencere için — tahmini harcama. Aralık seçici: `7d`, `30d`, `90d`, `all`.
+- **Başlık metrikleri** Penceredeki — istekleri, etkin sağlayıcılar, etkin modeller, istek başına ortalama maliyet.
+- **Maliyet Gezgini** — a sortable/filterable tablosu şuna göre gruplandırılmıştır:** sağlayıcı** ,** modeli** ,**API anahtarı** ,** hesap** , veya** hizmet katmanı** , maliyet, istekler, belirteçler, ortalama cost/request ve toplam pay yüzdesi ile birlikte.
+- **Jeton kullanımı** — toplam / giriş / çıkış jetonları ve giriş:çıkış oranı.
+- **Yönlendirme verimliliği** — geri dönüş sayısı, geri dönüş oranı ve talep edilen model kapsamı.
+- **Aylık tahmin** — bu ayın şu ana kadarki harcaması artı ay içinde kalan her gün için son günlük ortalama.
+- **Dönem karşılaştırması** — pencerenin birinci ve ikinci yarısı arasındaki % değişim.
+- **Grafikler** — günlük maliyet eğilimi, sağlayıcı payı (pasta), en iyi sağlayıcılar, en iyi modeller, API anahtarına göre maliyet, hesaba göre maliyet, haftalık kullanım düzeni ve etkinlik ısı haritası.
+- **İhracat** — geçerli pencereyi şu şekilde indir:**CSV** veya**JSON** (sıfır olmayan maliyet verileri olduğunda düğmeler görünür).
 
-Ücretlendirilmiş trafik olmadığında satırlar `$0` yerine "Eski / Ücretsiz" etiketiyle görüntülenir; bu, tasarruf izleyici modelini yansıtır.
+Fiyatlandırılmış trafik olmadığında satırlar `$0` yerine "Eski / Ücretsiz" etiketi olarak işlenir ve bu da tasarruf izleyici modelini yansıtır.
 
 ### İlgili Maliyetler alt sayfaları
 
-Maliyetler alanı ayrıca aşağıdakileri de barındırır (tümü `/dashboard/costs/` altında):
+Maliyetler alanı aynı zamanda aşağıdakileri de barındırır (hepsi `/dashboard/costs/` altında):
 
-- **Fiyatlandırma** (`/dashboard/costs/pricing`) — model başına fiyatları görüntüleyin ve geçersiz kılın (paylaşılan Fiyatlandırma sekmesini oluşturur).
-- **Bütçe** (`/dashboard/costs/budget`) — kapsam başına harcama limitleri belirleyin (paylaşılan Bütçe sekmesini oluşturur).
-- **Kota Paylaşımı** (`/dashboard/costs/quota-share`) — paylaşılan kota havuzları ve tüketim oranı görünümleri.
+- **Fiyatlandırma** (`/dashboard/costs/pricing`) — model başına fiyatları görüntüler ve geçersiz kılar (paylaşılan Fiyatlandırma sekmesini oluşturur).
+- **Bütçe** (`/dashboard/costs/budget`) — kapsam başına harcama limitlerini belirler (paylaşılan Bütçe sekmesini oluşturur).
+- **Kota Paylaşımı** (`/dashboard/costs/quota-share`) — paylaşılan kota havuzları ve yazma hızı görünümleri.
 
 ---
 
@@ -174,13 +172,13 @@ Bunların tümü, belirtilmediği sürece yönetim kimlik doğrulaması (loopbac
 | `POST` | `/api/usage/budget`      | Bir API anahtarı için daily/weekly/monthly USD sınırlarını + uyarı eşiğini ayarlayın.           |
 | `GET`  | `/api/usage/budget/bulk` | API anahtarlarında toplu bütçe özetleri.                                                        |
 
-> Bütçe API kapsamı şu şekildedir:**API anahtarı** (`apiKeyId`). `GET /api/usage/budget` tarafından döndürülen sınırlar arasında `dailyLimitUsd`, `weeklyLimitUsd`, `monthlyLimitUsd`, a `warningThreshold` ve değişen toplamlar (`totalCostToday`, `totalCostMonth`,…) bulunur.
+> Bütçe API kapsamı şu şekildedir:**API anahtarı** (`apiKeyId`). `GET /api/usage/budget` tarafından döndürülen sınırlar arasında `dailyLimitUsd`, `weeklyLimitUsd`, `monthlyLimitUsd`, a `warningThreshold` ve değişen toplamlar (`totalCostToday`, `totalCostMonth`, …) bulunur.
 
 ### Fiyatlandırma
 
 | Yöntem   | Uç nokta                | Amaç                                                                                                                                                                                       |
 | -------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`    | `/api/pricing`          | Birleştirilmiş dört katmanlı fiyatlandırma (kullanıcı, models.dev, LiteLLM, varsayılanlar). `?includeSources=1` `pricing` + `sourceMap` değerini döndürür.                                 |
+| `GET`    | `/api/pricing`          | Birleştirilmiş beş katmanlı fiyatlandırma (kullanıcı, sağlayıcı kataloğu, models.dev, LiteLLM, varsayılanlar). `?includeSources=1` `pricing` + `sourceMap` değerini döndürür.              |
 | `PATCH`  | `/api/pricing`          | `{ provider: { model: { input, output, cached, … } } }` için fiyatlandırmayı geçersiz kıl.                                                                                                 |
 | `DELETE` | `/api/pricing`          | Kullanıcı fiyatı geçersiz kılmalarını kaldırın (isteğe bağlı olarak `?provider=&model=` kapsamına alınır); senkronize edilmiş oranlar veya yerleşik varsayılanlar geri dönüş olarak kalır. |
 | `GET`    | `/api/pricing/defaults` | Varsayılan per-1M geri dönüş oranlarını göster.                                                                                                                                            |
@@ -200,38 +198,40 @@ Bunların tümü, belirtilmediği sürece yönetim kimlik doğrulaması (loopbac
 
 ## CLI
 
-OmniRoute CLI'ı, maliyet, kullanım ve fiyatlandırma komutlarını sunar ([`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) dosyasında kaydedilmiştir).
+OmniRouteCLI maliyet, kullanım ve fiyatlandırma komutlarını ( [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) kayıtlı) ortaya çıkarır.
 
 ### `omniroute cost`
 
-`/api/usage/analytics` üzerinden toplanan bir maliyet raporu.
+`/api/usage/analytics` toplanan bir maliyet raporu.
 
 ```bash
-omniroute cost                          # son 30 gün, sağlayıcıya göre gruplandırılmış
-omniroute cost --period 7d              # son 7 gün
-omniroute cost --group-by model         # provider | model | combo | api-key | day değerine göre gruplandır
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
-omniroute cost --api-key <key> --limit 50
+omniroute cost --api-key <name-or-id> --limit 50
 ```
 
-Sütunlar: grup, istekler, giriş/çıkış token'ları, maliyet (USD) ve toplamın yüzdesi. En sonda genel toplam satırı yazdırılır (`--quiet` veya `--output json` ile gizlenir).
+Sütunlar: grup, istekler, belirteçler in/out, maliyet (USD) ve toplamın yüzdesi. Sonunda bir genel toplam satırı yazdırılır ( `--quiet` veya `--output json` ile bastırılır).
+
+`--group-by combo` çağrı günlüğünü okur, bu nedenle yalnızca bir kombinasyondan geçen ve hala çağrı günlüğü saklama kapsamında olan istekleri kapsar.
 
 ### `omniroute usage`
 
 ```bash
 omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
-omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
+omniroute usage logs [--limit 100] [--follow] [--api-key <name-or-id>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
 omniroute usage agy [--json]
-omniroute usage utilization [--api-key <k>]
+omniroute usage utilization
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budgets
+# Budgets: each one belongs to an API key, <key> is its name or ID
 omniroute usage budget list
-omniroute usage budget get [scope]
-omniroute usage budget set <amount> [--scope global] [--period monthly]
-omniroute usage budget reset [scope]
+omniroute usage budget get [key]
+omniroute usage budget set <amount> --scope <key> [--period daily|weekly|monthly]
+omniroute usage budget reset <key> [--yes]   # removes every limit, asks first without --yes
 ```
 
 Antigravity CLI oturum açtığınız makinede `omniroute usage agy` çalıştırın. [Yerel kota raporunu](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) `agy usage` iletir. Hem `--json` hem de `--output json` yerel JSON yanıtını döndürür. Rapor, söz konusu yerel CLI oturum açmış olan hesaba aittir. Satın alınan kredi bakiyeleri için yerel [`/credits` panelini](https://antigravity.google/docs/cli/commands/credits/) açın. Kredi kullanımı isteğe bağlıdır. Plan kotanız dolduktan sonra uygun bir kişisel hesabın kredi harcaması için Antigravity CLI ayarlarında [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) etkinleştirin.
@@ -244,11 +244,12 @@ omniroute pricing get <model>
 omniroute pricing sync [--provider <p>] [--force]   # POST /api/pricing/sync
 omniroute pricing diff [--model <m>]
 omniroute pricing defaults show
-omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
+omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show`, `GET /api/pricing/defaults` üzerinden okur. Bunun yerine ayrı ayrı model
-> fiyatlarını düzenlemek için **Fiyatlandırma** pano sayfasını veya `PATCH /api/pricing` uç noktasını kullanın.
+> `pricing list` `--provider` kimliğe veya takma ada göre ve `--model` model kimliğinin bir kısmına göre eşleştirir. `pricing diff`, yukarı yönlü fiyatın yanında yalnızca değiştirdiğiniz fiyatları yazdırır.
+>
+> `pricing defaults show` reads `GET /api/pricing/defaults`. To edit individual model prices instead, use the **Pricing** dashboard page or `PATCH /api/pricing`.
 
 ---
 
@@ -266,3 +267,13 @@ omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [
 
 Bunun genel pano içindeki yerini görmek için [Kullanıcı Kılavuzu](./USER_GUIDE.md) ve
 [Özellikler Galerisi](./FEATURES.md) belgelerine bakın.
+
+## Daha ucuz Çıkarım PAYG dengesi
+
+Sağlayıcı Limitleri, Ucuz Çıkarım hesabının kullanılabilir ve ayrılmış USD tutarlarını gösterebilir.
+
+1. [Daha Ucuz Çıkarım API Anahtarlarını](https://api.cheaperinference.com/dashboard/keys) açın ve OmniRoute tarafından kullanılan mevcut anahtarı düzenleyin.
+2. Olanak vermek** Hesap verilerini oku** (`account:read`) ve kaydedin. Kale** Çıkarımı çalıştır** bu anahtar aynı zamanda model isteklerine de hizmet ediyorsa etkinleştirilir.
+3. OmniRoute aç** Sağlayıcı Kotası → Sağlayıcı Sınırları** ve yenile** Daha Ucuz Çıkarım** . Sağlayıcı bir yedek anahtar değeri yayınladıysa yenilemeden önce kayıtlı sağlayıcı bağlantısını güncelleyin.
+
+Kart şunun için harcanabilir `available_usd` kullanıyor:** Mevcut** ve uçuş sırasındaki beklemeleri gösterir** Rezerve** .

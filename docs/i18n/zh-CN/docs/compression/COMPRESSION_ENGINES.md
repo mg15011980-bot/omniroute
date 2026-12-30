@@ -67,7 +67,7 @@ OmniRoute 压缩围绕引擎契约构建。一个模式可以直接运行一个�
 | 会话重复数据删除 | `session-dedup`  | 内容寻址的跨回合重复数据删除（受 TokenMizer 启发）：消除在同一会话的早期回合中已经看到的文本。                             |
 | 读取生命周期     | `read-lifecycle` | 选择加入，默认关闭。一旦严格稍后的Read/Write触及相同路径，将读取工具结果折叠为短存根。有损和语义：它重写了先前发送的消息。 |
 
-**CCR检索协议指令 (#8033):** CCR第一次替换请求中的≥ 1 块时，引擎会在前面添加一条幂等`system`消息（以`[CCR protocol]`哨兵开头），向调用者传授标记→工具合约： `[CCR retrieve hash=<24hex> chars=N]`标记的含义是什么，必须逐字复制哈希值（所有 24 个十六进制字符—错误复制的哈希值可能是“未找到块”遗漏的原因），而`[dedup:ref sha=...]`标记的含义是“回头看”在历史中”，而不是“调用工具”。注释被注入**只有当调用者通告的`tools[]`证明它确实可以到达`omniroute_ccr_retrieve`** （ `open-sse/services/compression/engines/ccr/protocolInstruction.ts`中的`callerSupportsCcrRetrieve()` ） —没有该工具的普通 OpenAI 兼容调用者永远不会收到调用其无法到达的内容的指令。幂等性是通过在注入之前扫描哨兵的消息历史记录来强制执行的，因此多轮请求（重放先前的消息）不会每轮堆叠一次注释。
+**CCR检索协议指令 (#8033):**当压缩在请求、消息或Claude `tool_result`中留下标记时，管道会添加单个幂等系统注释（以`[CCR protocol]`标记开头）。 Claude消息正文在顶级`system`字段的末尾获取它；其他机构收到了领先的`system`消息。因此，会话中的第一个标记会更改提示的开始并导致一次提示缓存未命中。该注释向调用者介绍了标记→工具合约： `[CCR retrieve hash=<24hex> chars=N]`标记意味着什么，必须逐字复制哈希（所有 24 个十六进制字符—错误复制的哈希可能是“未找到块”遗漏的原因），并且`[dedup:ref sha=...]`标记意味着“回顾历史”，而不是“调用工具”。注释被注入**仅当调用者广告的`tools[]`证明它确实可以到达`omniroute_ccr_retrieve`** （ `open-sse/services/compression/engines/ccr/protocolInstruction.ts`中的`callerSupportsCcrRetrieve()` ） —一个普通的 OpenAI 兼容调用者，如果没有该工具，永远不会收到调用它无法到达的东西的指令。幂等性是通过在注入之前扫描哨兵的消息历史记录来强制执行的，因此多轮请求（重放先前的消息）不会每轮堆叠一次注释。
 
 ### 关联
 
@@ -124,20 +124,23 @@ LLMLingua-2模式执行**语义标记修剪**在散文上使用小型ONNX标记�
 
 ### 可选依赖项和按需安装
 
-可修剪的LLMLingua运行时对等堆栈是**选修的**。两个包在`package.json`中声明为`optionalDependencies`并保留**外部的**通过生产构建（`scripts/build/prepublish.ts`不捆绑它们）：
+LLMLingua运行时堆栈是**选修的**。三个包在`package.json`中声明为`optionalDependencies`并保留**外部的**通过生产构建（`scripts/build/prepublish.ts`不捆绑它们）：
 
-| 包裹                 | 版本（引脚） | 笔记                     |
-| -------------------- | ------------ | ------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`      | 入门包；声明其他人为同伴 |
-| `js-tiktoken`        | `^1.0.20`    | 分词器                   |
+| 包裹                        | 版本      | 笔记                     |
+| --------------------------- | --------- | ------------------------ |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | 入门包；声明其他人为同伴 |
+| `@huggingface/transformers` | `^4.3.2`  | 加载并运行ONNX模型       |
+| `js-tiktoken`               | `^1.0.20` | 分词器                   |
 
-`@huggingface/transformers`固定在`^4.2.0` （与本地嵌入路径共享，并且也跟踪到独立包中）； `@atjsh/llmlingua-2@2.0.5`与`"^3.5.2 || ^4.0.0"`对等，因此Transformers.js v3 和 v4 都受支持。从 2.0.4 开始， `@atjsh/llmlingua-2`不再需要`@tensorflow/tfjs`，这从SLM堆栈中删除了最大的单一贡献者 (TensorFlow.js)。只有上面的两个包是可修剪的SLM对等体。标准`npm install` (dev) 会自动安装可选堆栈，除非省略可选依赖项。
+`@huggingface/transformers`与本地嵌入路径共享，并且也跟踪到独立包中。 `@atjsh/llmlingua-2@3.0.0`与`^4.2.0`对等，因此它不再支持Transformers.js v3。从 2.0.4 开始， `@atjsh/llmlingua-2`不再需要`@tensorflow/tfjs`，这从SLM堆栈中删除了最大的单一贡献者 (TensorFlow.js)。标准`npm install` (dev) 会自动安装可选堆栈，除非省略可选依赖项。
 
-**为什么按需：** npm 发布的包、独立包和Docker镜像**没有**这些部门保持苗条。当它们不存在时，工作人员的依赖门（ `worker.ts`中的`@atjsh/llmlingua-2`解析探针）将失败并且引擎**失败时静默打开**—选择LLMLingua变为无操作（文本返回不变，没有记录错误）。要在修剪的环境中激活它，请安装可选堆栈：
+**Where they come from:** the published Docker image includes these packages. The npm package does not carry them inside: npm installs them next to OmniRoute, unless optional dependencies are omitted. A standalone build copies them from the root `node_modules` when they are installed there.
+
+当它们不存在时，工作人员的依赖门（ `worker.ts`中的`@atjsh/llmlingua-2`解析探针）将失败并且引擎**失败时静默打开**—选择LLMLingua变为无操作（文本返回不变，没有记录错误）。要在修剪的环境中激活它，请安装可选堆栈：
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs`删除 (2.0.4 +) 消除了以前占主导地位的~ 800 MB贡献者—剩余的足迹是transformers.js + onnxruntime-node 运行时，加上第一次使用时下载的TinyBERT模型 (~ 57 MB) (不是通过 npm)。
@@ -146,7 +149,7 @@ npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 
 - **开发/ `npm install`**除非您通过`--omit=optional` （或`--no-optional`），否则—会自动安装。无需采取任何行动。
 - **全局 npm (`npm i -g omniroute`) / 独立**—在已安装的软件包目录中运行上面的安装命令，或者重新安装而不省略可选的 deps。
-- **Docker** —在派生镜像层添加install命令；发布的图像在设计上显得很薄。
+- **Docker** —发布的映像包含软件包，因此无需安装任何内容。首次使用时仍会从HuggingFace Hub 下载模型，除非`modelPath`指向本地副本。
 - **VPS (PM2)** —安装到应用程序的`node_modules`中，然后重新启动进程，以便工作人员重新探测门。
 - **Next.js独立 (`npm run build` → `.build/next/standalone/server.js`)** 。该命令检查本机依赖项，构建Next.js，然后在构建成功后运行`scripts/build/colocate-standalone.mjs` 。托管脚本将工作线程与 esbuild 捆绑在一起，并将其可选依赖项复制到独立树中，因为Next.js跟踪忽略了它们。托管是幂等的，当其依赖项不存在时，引擎将无法打开。
 

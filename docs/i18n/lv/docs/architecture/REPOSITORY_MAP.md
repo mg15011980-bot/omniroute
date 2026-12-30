@@ -75,7 +75,7 @@ Visi izsekotie faili repozitorija saknē (`git ls-files | grep -v /`), sagrupēt
 | Fails       | Mērķis                                                                                      |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Viens patiesības avots katram AI palīgam: konvencijas, kvalitatīvi vārti, stingri noteikumi |
-| `CLAUDE.md` | Claude Code specifiskas deltas; imports `AGENTS.md`                                         |
+| `CLAUDE.md` | Claude Kodam raksturīgās deltas; imports `AGENTS.md`                                        |
 | `GEMINI.md` | Dvīņiem raksturīgas deltas; norāda atpakaļ uz `AGENTS.md`                                   |
 
 Blakus kodam, ko tie apraksta, ir arī ligzdoti ceļveži: `open-sse/services/AGENTS.md` un `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Blakus kodam, ko tie apraksta, ir arī ligzdoti ceļveži: `open-sse/services/AG
 | `eslint.complexity.config.mjs`            | Savrupa konfigurācija ar tikai kodolu `complexity` + `max-lines-per-function` (izmantota testos)              |
 | `prettier.config.mjs` / `.prettierignore` | Prettier noteikumi un izņēmumi                                                                                |
 | `.editorconfig`                           | Redaktora noklusējuma iestatījumi (atkāpe ar 2 atstarpēm)                                                     |
-| `.markdownlint.json`                      | Konsultatīvas atzīmes savārstījums (`npm run lint:md`)                                                        |
+| `.markdownlint.json`                      | Konsultatīvas atzīmes savārstījums (`npm run lint:md`), faili, kurus tas izlaiž `.markdownlint-cli2.jsonc`    |
 | `.vale.ini`                               | Konsultatīvās prozas lint (`npm run lint:prose`), vārdnīca `.vale/`                                           |
 
 ### Testi, novērtējums un pārklājums
@@ -265,11 +265,11 @@ Augstākā līmeņa moduļi, par kuriem ir vērts zināt:
 | Ceļš                  | Mērķis                                                                                                                             |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                       |
-| `db/migrations/`      | Numurētas, idempotentas `.sql` migrācijas (281 faili rakstīšanas laikā; `check-migration-numbering.mjs` aizsargu numerācija)       |
+| `db/migrations/`      | Numurētas, idempotentas `.sql` migrācijas (281 fails rakstīšanas laikā; `check-migration-numbering.mjs` aizsargu numerācija)       |
 | `db/migrationRunner/` | Migrācijas skrējējs                                                                                                                |
 | `db/adapters/`        | SQLite draiveru adapteri (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                         |
 | `db/repositories/`    | SQLite repozitorija implementācijas (kombinācijas, rotaļu laukuma sākotnējie iestatījumi, maršrutēšanas konfigurācija)             |
-| `db/<domain>.ts`      | Aptuveni 213 domēna moduļi (pakalpojumu sniedzēji, kombinācijas, apiKeys, iestatījumi, lietojums utt.) — vienmēr importē tos tieši |
+| `db/<domain>.ts`      | Aptuveni 213 domēna moduļi (pakalpojumu sniedzēji, kombinācijas, apiKeys, iestatījumi, lietojums utt.) — vienmēr tos importē tieši |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -285,8 +285,8 @@ Augstākā līmeņa moduļi, par kuriem ir vērts zināt:
 | `shared/components/`                                           | Informācijas paneļa komponenti un adapteri, izmantojot `packages/ui-kit` — skatiet [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                             |
 | `shared/constants/`                                            | Pakalpojumu sniedzēju katalogs (`providers.ts`), maršrutēšanas stratēģijas, CLI rīki, ikonu karte, augšpuses galvenes aizliegumu saraksts,…                         |
 | `shared/validation/`                                           | Zod shēmas un validācijas palīgi                                                                                                                                    |
-| `shared/utils/`                                                | Strāvas slēdzis, API atslēgas autentifikācija, ielādes taimauta, funkciju karodziņi,…                                                                               |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Tērzēšanas uzņemšanas starpprogrammatūra, tīkla palīgi, klientu pakalpojumi, React āķi                                                                              |
+| `shared/utils/`                                                | Strāvas slēdzis, API atslēgas autentifikācija, ieneses taimauta, funkciju karodziņi,…                                                                               |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Tērzēšanas piekļuves starpprogrammatūra, tīkla palīgi, klientu pakalpojumi, React āķi                                                                               |
 
 ---
 
@@ -560,8 +560,9 @@ Pilna matrica: `CONTRIBUTING.md` → "Running Tests" un [COVERAGE_PLAN.md](../op
 | Ceļš                                               | Mērķis                                                                                                                         |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `deploy/helm/omniroute/`                           | Stūres diagramma (`Chart.yaml`, `values.yaml`, izvietošanas veidnes, pakalpojums, ieeja, PVC, noslēpums, konfigurācijas karte) |
-| `deploy/kubernetes/base/`                          | Kustomize bāze (nosaukumvieta, izvietošana, pakalpojums, PVC, konfigurācijas karte, `secret.example.yaml`)                     |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klasteriem raksturīgi pārklājumi (ieeja, krātuves klase, resursi, zondes)                                                      |
+| `deploy/kubernetes/base/`                          | Kustomize bāze (nosaukumvieta, izvietošana, pakalpojums, PVC, konfigurācijas karte, tīkla politika, `secret.example.yaml`)     |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klasteriem raksturīgi pārklājumi (krātuves klase, resursi, zondes)                                                             |
+| `deploy/kubernetes/components/`                    | Izvēlēties Ingress ingress-nginx vai Traefik, katrs ar savu NetworkPolicy atļauju noteikumu                                    |
 
 Skatiet [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

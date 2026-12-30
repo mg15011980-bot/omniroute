@@ -56,7 +56,7 @@ Studio sa tri kartice koji objedinjuje veb-pretragu, prikupljanje sadržaja sa v
 - Субмит → фетцх → рендер `ScrapeResult.tsx`.
 - `ScrapeResult` приказује мардовн преглед + рав прекидач.
 - Цап: ако тело одговора >** 256 KB** , UI приказује `(truncated, view raw)` и отвара се сирово у модалном стилу Монако (Д21).
-- Табла са метаподацима: провајдер (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), кашњење, цена, величина одговора, број веза.
+- Панел метаподатака: провајдер (један од `WEB_FETCH_PROVIDERS` у `open-sse/config/webFetchProviders.ts`), кашњење, цена, величина одговора, број веза.
 - Користи `useScrapeFetch.ts` куку.
 
 ### Цомпаре Таб
@@ -105,7 +105,7 @@ Studio sa tri kartice koji objedinjuje veb-pretragu, prikupljanje sadržaja sa v
 
 ### DeepSeek Претрага и преузимање
 
-Тхе**DeepSeek Сеарцх** картица припада под** Сеарцх Провидерс** на `/dashboard/providers`, са могућностима претраживања и преузимања. Користи самосталне DeepSeek алате APIs, независно од DeepSeek модела ћаскања. Додајте DeepSeek API кључ у `deepseek-search` или пустите да претрага и преузимање рута поново користе активну `deepseek` везу за ћаскање. Ограничења везе са АПИ кључем и даље важе за тај резервни.
+Тхе**DeepSeek Сеарцх** картица припада под** Сеарцх Провидерс** на `/dashboard/providers`, са могућностима претраживања и преузимања. Користи самосталне DeepSeek алате APIs, независно од DeepSeek модела ћаскања. Додајте DeepSeek API кључ у `deepseek-search` или пустите да претражује и преузима руте поново користи активну `deepseek` везу за ћаскање. Ограничења везе са АПИ кључем и даље важе за тај резервни.
 
 `POST /v1/search` користи DeepSeek претрагу само када га захтев именује. Захтев без `provider` наставља да бира између осталих провајдера претраге, чак и када је DeepSeek веза активна.
 
@@ -119,11 +119,11 @@ Studio sa tri kartice koji objedinjuje veb-pretragu, prikupljanje sadržaja sa v
 
 `ProviderCatalog.tsx` излаже пуну листу добављача из `GET /api/search/providers` (проширено у Ф4 да би укључило добављаче преузимања):
 
-| `kind` | `"search"` (24 провајдера) или `"fetch"` (фирецравл, јина-реадер, тавили-сеарцх, тинифисх, окретна претрага, анисеарцх-сеарцх, паралелна-претрага, кеенабле-сеарцх) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` у `open-sse/config/searchRegistry.ts`) или `"fetch"` (`WEB_FETCH_PROVIDERS` у `open-sse/config/webFetchProviders.ts`) |
 
 Статус је** изведено у време захтева** провером да ли постоје акредитиви и да ли су сви кључеви тренутно у фази хлађења.
 
-`codex-search` (Codex Веб Сеарцх) нема сопствени кључ: поново користи повезани Codex (ChatGPT) налог, тако да свака претрага троши ChatGPT квоту претплате и траје око 10–40 с. Покреће се када га захтев именује; за аутоматски избор потребна је заставица функције `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (подразумевано искључена).
+`codex-search` (Codex Веб Сеарцх) нема сопствени кључ: поново користи повезани Codex (ChatGPT) налог, тако да свака претрага троши ChatGPT квоту претплате и траје око 10–40 с. Покреће се када га захтев именује; за аутоматско бирање потребна је заставица функције `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (подразумевано искључена).
 
 ---
 
@@ -143,7 +143,7 @@ curl / Python / TypeScript исечке за позиве ка `/v1/search` и `
 
 `src/app/api/search/providers/route.ts` је проширена на:
 
-- Укључите све добављаче преузимања (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) у низ.
+- Укључите све добављаче преузимања (`WEB_FETCH_PROVIDERS` у `open-sse/config/webFetchProviders.ts`) у низ.
 - Додајте `kind: "search" | "fetch"` свакој ставци.
 - Додајте `status: "configured" | "missing" | "rate_limited"` изведену из стања акредитива уживо.
 - Одржавајте компатибилност уназад — постојећа поља (`id`, `name`, итд.) непромењена.
